@@ -1876,6 +1876,12 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
                         || x.Status == BorrowStatus.Overdue
                         || x.Status == BorrowStatus.PendingExtension))
                 .ExecuteUpdateAsync(x => x.SetProperty(y => y.Status, BorrowStatus.Cancelled));
+            await db.Fines
+                .Where(x => x.ReaderId == reader.Id
+                    && (x.Status == FineStatus.Unpaid
+                        || x.Status == FineStatus.PartiallyPaid
+                        || x.Status == FineStatus.PendingApproval))
+                .ExecuteUpdateAsync(x => x.SetProperty(y => y.Status, FineStatus.Cancelled));
         }
 
         var staffUser = await EnsureUserAsync(users, StaffEmail, StaffPassword, AccountKind.Internal, "Staff");

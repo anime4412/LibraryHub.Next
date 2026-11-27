@@ -103,13 +103,13 @@
                                 <button class="button button-small danger-button circulation-action" data-endpoint="/api/v1/borrows/@slip.Id/reject" data-body='{"reason":"Không đáp ứng điều kiện mượn"}' type="button">Từ chối</button>
                             }
                             @if (slip.Status == BorrowStatus.ApprovedAwaitingPickup) { <button class="button button-small circulation-action" data-endpoint="/api/v1/borrows/@slip.Id/deliver" type="button">Giao sách</button> }
-                            @if (slip.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue)
+                            @if (slip.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension)
                             {
                                 <button class="button button-small open-return" type="button">Ghi nhận trả sách</button>
                             }
                             <a class="button button-small button-secondary" href="/admin/circulation/print/@slip.Id" target="_blank" rel="noopener">In phiếu</a>
                         </div>
-                        @if (slip.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue)
+                        @if (slip.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension)
                         {
                             <form class="admin-form return-form" hidden data-endpoint="/api/v1/borrows/@slip.Id/returns">
                                 <h3>Tình trạng từng cuốn</h3>

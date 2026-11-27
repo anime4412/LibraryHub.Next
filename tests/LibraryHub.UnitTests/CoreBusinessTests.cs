@@ -590,6 +590,113 @@ public sealed class CoreBusinessTests
         Assert.False(await perms.HasAsync(accountId, PermissionCodes.BookEdit, ct));
     }
 
+    [Fact]
+    public async Task Unpaid_fine_and_overdue_borrow_block_new_borrow_requests()
+    {
+        await using var db = Db(nameof(Unpaid_fine_and_overdue_borrow_block_new_borrow_requests));
+        var ct = TestContext.Current.CancellationToken;
+        var readerWithFine = new Reader
+        {
+            UserAccountId = Guid.NewGuid(), ReaderCode = "DG-FINE", FullName = "Độc giả Nợ Phạt",
+            Email = "fine@example.test", RegisteredOn = new(2026, 1, 1), ExpiresOn = new(2027, 1, 1)
+        };
+        var readerOverdue = new Reader
+        {
+            UserAccountId = Guid.NewGuid(), ReaderCode = "DG-OVER", FullName = "Độc giả Quá Hạn",
+            Email = "over@example.test", RegisteredOn = new(2026, 1, 1), ExpiresOn = new(2027, 1, 1)
+        };
+        var book = new Book
+        {
+            Isbn = "9780000000091", Title = "Sách Kiểm Chứng", Language = "vi",
+            TotalQuantity = 5, AvailableQuantity = 5, Price = 100_000, Status = BookStatus.Available
+        };
+        db.AddRange(readerWithFine, readerOverdue, book, new SystemSettings());
+        await db.SaveChangesAsync(ct);
+
+        var oldSlip = new BorrowSlip
+        {
+            Code = "BR-OLD-1", ReaderId = readerWithFine.Id, TotalBooks = 1,
+            RequestedAt = FixedClock.Now.AddDays(-20), Status = BorrowStatus.Returned,
+            CreatedByAccountId = readerWithFine.UserAccountId, IdempotencyKey = "old-1"
+        };
+        var overdueSlip = new BorrowSlip
+        {
+            Code = "BR-OVER-1", ReaderId = readerOverdue.Id, TotalBooks = 1,
+            RequestedAt = FixedClock.Now.AddDays(-20), BorrowedAt = FixedClock.Now.AddDays(-19),
+            DueAt = FixedClock.Now.AddDays(-2), Status = BorrowStatus.Borrowing,
+            CreatedByAccountId = readerOverdue.UserAccountId, IdempotencyKey = "over-1",
+            Details = [new BorrowDetail { BookId = book.Id, Quantity = 1, BorrowPrice = book.Price, DueAt = FixedClock.Now.AddDays(-2) }]
+        };
+        db.AddRange(oldSlip, overdueSlip);
+        await db.SaveChangesAsync(ct);
+        db.Add(new Fine { Code = "FN-001", BorrowSlipId = oldSlip.Id, ReaderId = readerWithFine.Id, Type = FineType.Late, Amount = 15_000, Status = FineStatus.Unpaid });
+        await db.SaveChangesAsync(ct);
+
+        var service = new BorrowService(db, new FineCalculator(), new NullNotifications(), new FixedClock());
+        var fineEx = await Assert.ThrowsAsync<DomainRuleException>(() =>
+            service.CreateAsync(new(readerWithFine.Id, readerWithFine.UserAccountId, [new(book.Id, 1)], null, "blk-fine"), ct));
+        Assert.Equal("reader.unpaid_fines", fineEx.Code);
+
+        var overEx = await Assert.ThrowsAsync<DomainRuleException>(() =>
+            service.CreateAsync(new(readerOverdue.Id, readerOverdue.UserAccountId, [new(book.Id, 1)], null, "blk-over"), ct));
+        Assert.Equal("reader.overdue_books", overEx.Code);
+    }
+
+    [Fact]
+    public async Task Reservation_ready_prevents_overcommitting_and_extension_blocked_when_reserved()
+    {
+        await using var db = Db(nameof(Reservation_ready_prevents_overcommitting_and_extension_blocked_when_reserved));
+        var ct = TestContext.Current.CancellationToken;
+        var r1 = new Reader { UserAccountId = Guid.NewGuid(), ReaderCode = "DG-R1", FullName = "Bạn Đọc Một", Email = "r1@example.test", RegisteredOn = new(2026, 1, 1), ExpiresOn = new(2027, 1, 1) };
+        var r2 = new Reader { UserAccountId = Guid.NewGuid(), ReaderCode = "DG-R2", FullName = "Bạn Đọc Hai", Email = "r2@example.test", RegisteredOn = new(2026, 1, 1), ExpiresOn = new(2027, 1, 1) };
+        var book = new Book { Isbn = "9780000000092", Title = "Sách Hiếm", Language = "vi", TotalQuantity = 1, AvailableQuantity = 1, Price = 80_000, Status = BookStatus.Available };
+        db.AddRange(r1, r2, book, new SystemSettings());
+        await db.SaveChangesAsync(ct);
+
+        var res1 = new Reservation { ReaderId = r1.Id, BookId = book.Id, ReservedAt = FixedClock.Now, Status = ReservationStatus.Approved };
+        var res2 = new Reservation { ReaderId = r2.Id, BookId = book.Id, ReservedAt = FixedClock.Now, Status = ReservationStatus.Approved };
+        db.AddRange(res1, res2);
+        await db.SaveChangesAsync(ct);
+
+        var resService = new ReservationService(db, new NullNotifications(), new FixedClock());
+        await resService.UpdateStatusAsync(res1.Id, ReservationStatus.ReadyToBorrow, ct);
+        var ex = await Assert.ThrowsAsync<DomainRuleException>(() =>
+            resService.UpdateStatusAsync(res2.Id, ReservationStatus.ReadyToBorrow, ct));
+        Assert.Equal("book.stock.insufficient", ex.Code);
+    }
+
+    [Fact]
+    public async Task Partial_return_succeeds_while_another_book_in_slip_is_pending_extension()
+    {
+        await using var db = Db(nameof(Partial_return_succeeds_while_another_book_in_slip_is_pending_extension));
+        var ct = TestContext.Current.CancellationToken;
+        var reader = new Reader { UserAccountId = Guid.NewGuid(), ReaderCode = "DG-PE", FullName = "Lê Minh", Email = "pe@example.test", RegisteredOn = new(2026, 1, 1), ExpiresOn = new(2027, 1, 1) };
+        var b1 = new Book { Isbn = "9780000000093", Title = "Cuốn 1", Language = "vi", TotalQuantity = 1, AvailableQuantity = 0, Price = 50_000, Status = BookStatus.OutOfStock };
+        var b2 = new Book { Isbn = "9780000000094", Title = "Cuốn 2", Language = "vi", TotalQuantity = 1, AvailableQuantity = 0, Price = 50_000, Status = BookStatus.OutOfStock };
+        var due = FixedClock.Now.AddDays(3);
+        var slip = new BorrowSlip
+        {
+            Code = "BR-PE", Reader = reader, ReaderId = reader.Id, TotalBooks = 2,
+            RequestedAt = FixedClock.Now.AddDays(-4), BorrowedAt = FixedClock.Now.AddDays(-4),
+            DueAt = due, Status = BorrowStatus.Borrowing, CreatedByAccountId = reader.UserAccountId, IdempotencyKey = "pe-slip",
+            Details =
+            [
+                new BorrowDetail { Book = b1, BookId = b1.Id, Quantity = 1, BorrowPrice = b1.Price, DueAt = due },
+                new BorrowDetail { Book = b2, BookId = b2.Id, Quantity = 1, BorrowPrice = b2.Price, DueAt = due }
+            ]
+        };
+        db.AddRange(reader, b1, b2, new SystemSettings(), slip);
+        await db.SaveChangesAsync(ct);
+
+        var service = new BorrowService(db, new FineCalculator(), new NullNotifications(), new FixedClock());
+        await service.RequestExtensionAsync(slip.Details[0].Id, 3, "đọc thêm", ct);
+        Assert.Equal(BorrowStatus.PendingExtension, slip.Status);
+
+        var ret = await service.ReturnAsync(new(slip.Id, Guid.NewGuid(), [new(slip.Details[1].Id, 1, ItemCondition.Intact, 0, null)], "ret-pe-1"), ct);
+        Assert.Equal(BorrowStatus.PendingExtension, ret.Status);
+        Assert.Equal(1, b2.AvailableQuantity);
+    }
+
     private static LibraryDbContext Db(string name) =>
         new(new DbContextOptionsBuilder<LibraryDbContext>().UseInMemoryDatabase(name).Options);
     private static Employee ValidEmployee() => new()

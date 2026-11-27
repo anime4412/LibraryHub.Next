@@ -216,6 +216,17 @@ public static class Api
             if (item is null) return Results.NotFound();
             if (input.TotalQuantity < 0 || input.AvailableQuantity < 0 || input.AvailableQuantity > input.TotalQuantity)
                 throw new DomainRuleException("book.quantity.invalid", "Số lượng sách không hợp lệ.");
+            var activeOut = await (
+                from d in db.BorrowDetails.AsNoTracking()
+                join s in db.BorrowSlips.AsNoTracking() on d.BorrowSlipId equals s.Id
+                where d.BookId == id
+                    && (s.Status == BorrowStatus.Borrowing
+                        || s.Status == BorrowStatus.Overdue
+                        || s.Status == BorrowStatus.PendingExtension)
+                select (int?)(d.Quantity - d.ReturnedQuantity)).SumAsync(ct) ?? 0;
+            if (input.TotalQuantity - input.AvailableQuantity < activeOut)
+                throw new DomainRuleException("book.quantity.in_use",
+                    $"Hiện có {activeOut} bản đang được độc giả mượn, số lượng khả dụng không thể vượt quá {Math.Max(0, input.TotalQuantity - activeOut)}.");
             if (!IsSafeUrl(input.CoverImagePath))
                 return ValidationProblem(new Dictionary<string, string[]> { ["coverImagePath"] = ["Đường dẫn ảnh bìa không hợp lệ."] });
             var refError = await ValidateBookReferencesAsync(db, input.CategoryId, input.AuthorId, input.PublisherId, input.ShelfId, ct);
@@ -696,6 +707,8 @@ public static class Api
             var readerId = await ReaderIdAsync(http.User, db, ct);
             if (!readerId.HasValue) return Results.Forbid();
             if (r.Stars is < 1 or > 5) return ValidationProblem(new Dictionary<string, string[]> { ["stars"] = ["Số sao từ 1 đến 5."] });
+            if (r.Review?.Trim().Length > 2_000)
+                return ValidationProblem(new Dictionary<string, string[]> { ["review"] = ["Nội dung đánh giá không được vượt quá 2.000 ký tự."] });
             if (!await db.Books.AnyAsync(x => x.Id == bookId && !x.IsDeleted, ct))
                 return Results.NotFound();
             var item = await db.BookRatings.SingleOrDefaultAsync(
@@ -1270,20 +1283,40 @@ public static class Api
             return Results.Accepted(value: new { group, recipients = items.Count });
         }).RequireAuthorization("AdministratorOnly");
 
-        WithPermission(api.MapGet("/reports/overview", async (LibraryDbContext db) => Results.Ok(new
+        WithPermission(api.MapGet("/reports/overview", async (LibraryDbContext db, CancellationToken ct) =>
         {
-            books = await db.Books.CountAsync(x => !x.IsDeleted),
-            readers = await db.Readers.CountAsync(x => !x.IsDeleted),
-            borrowing = await db.BorrowSlips.CountAsync(x => x.Status == BorrowStatus.Borrowing
-                || x.Status == BorrowStatus.Overdue
-                || x.Status == BorrowStatus.PendingExtension),
-            overdue = await db.BorrowSlips.CountAsync(x => x.DueAt < DateTimeOffset.UtcNow
-                && (x.Status == BorrowStatus.Borrowing || x.Status == BorrowStatus.Overdue)),
-            topBooks = await db.BorrowDetails.GroupBy(x => x.BookId).Select(x => new { bookId = x.Key, count = x.Sum(y => y.Quantity) })
-                .OrderByDescending(x => x.count).Take(10).ToListAsync(),
-            topReaders = await db.BorrowSlips.GroupBy(x => x.ReaderId).Select(x => new { readerId = x.Key, count = x.Count() })
-                .OrderByDescending(x => x.count).Take(10).ToListAsync()
-        })).RequireAuthorization("InternalOnly"), PermissionCodes.ReportView);
+            var now = DateTimeOffset.UtcNow;
+            BorrowStatus[] realizedStatuses =
+            [
+                BorrowStatus.Borrowing,
+                BorrowStatus.Overdue,
+                BorrowStatus.PendingExtension,
+                BorrowStatus.Returned,
+                BorrowStatus.Completed,
+                BorrowStatus.LostOrDamaged
+            ];
+            return Results.Ok(new
+            {
+                books = await db.Books.CountAsync(x => !x.IsDeleted, ct),
+                readers = await db.Readers.CountAsync(x => !x.IsDeleted, ct),
+                borrowing = await db.BorrowSlips.CountAsync(x => x.Status == BorrowStatus.Borrowing
+                    || x.Status == BorrowStatus.Overdue
+                    || x.Status == BorrowStatus.PendingExtension, ct),
+                overdue = await db.BorrowSlips.CountAsync(x => x.Status == BorrowStatus.Overdue
+                    || ((x.Status == BorrowStatus.Borrowing || x.Status == BorrowStatus.PendingExtension)
+                        && x.Details.Any(d => d.ReturnedQuantity < d.Quantity && (d.DueAt ?? x.DueAt) < now)), ct),
+                topBooks = await (from d in db.BorrowDetails.AsNoTracking()
+                                  join s in db.BorrowSlips.AsNoTracking() on d.BorrowSlipId equals s.Id
+                                  where realizedStatuses.Contains(s.Status)
+                                  group d by d.BookId into g
+                                  select new { bookId = g.Key, count = g.Sum(y => y.Quantity) })
+                    .OrderByDescending(x => x.count).Take(10).ToListAsync(ct),
+                topReaders = await db.BorrowSlips.AsNoTracking()
+                    .Where(x => realizedStatuses.Contains(x.Status))
+                    .GroupBy(x => x.ReaderId).Select(x => new { readerId = x.Key, count = x.Count() })
+                    .OrderByDescending(x => x.count).Take(10).ToListAsync(ct)
+            });
+        }).RequireAuthorization("InternalOnly"), PermissionCodes.ReportView);
 
         api.MapGet("/notifications", async (HttpContext http, LibraryDbContext db) =>
             Results.Ok(await db.Notifications.AsNoTracking().Where(x => x.RecipientAccountId == AccountId(http.User))

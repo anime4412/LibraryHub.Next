@@ -167,7 +167,9 @@
         <div class="book-grid">
             @foreach (var book in Model.Books)
             {
-                var rating = Model.Ratings.TryGetValue(book.Id, out var r) ? r : 4.8m;
+                var hasRating = Model.Ratings.TryGetValue(book.Id, out var rating);
+                var filledStars = hasRating ? Math.Clamp((int)Math.Round(rating, MidpointRounding.AwayFromZero), 0, 5) : 0;
+                var starDisplay = new string('★', filledStars) + new string('☆', 5 - filledStars);
                 var isAvailable = book.Status == BookStatus.Available && book.AvailableQuantity > 0;
                 <article class="book-card"
                          data-tilt-card
@@ -196,8 +198,8 @@
                         <h3><a href="/books/@book.Id">@book.Title</a></h3>
                         <p class="pp-book-author">@book.Author?.Name</p>
                         <div class="pp-book-rating">
-                            <span class="pp-stars" aria-hidden="true">★★★★★</span>
-                            <span>@rating.ToString("0.0") (@book.ViewCount)</span>
+                            <span class="pp-stars" aria-hidden="true">@starDisplay</span>
+                            <span>@(hasRating ? rating.ToString("0.0") : "Chưa đánh giá") · @book.ViewCount lượt xem</span>
                         </div>
                         <div class="pp-book-footer">
                             <span class="pp-stock-label @(isAvailable ? "is-available" : "is-out")">

@@ -33,7 +33,11 @@
         <span class="eyebrow">@book.Category?.Name · @book.PublicationYear</span>
         <h1>@book.Title</h1>
         <p class="author">bởi <strong>@book.Author?.Name</strong></p>
-        <div class="rating"><strong>@Model.AverageRating.ToString("0.0")</strong><span>★★★★★</span><small>@Model.RatingCount đánh giá</small></div>
+        @{
+            var filledBookStars = Model.RatingCount > 0 ? Math.Clamp((int)Math.Round(Model.AverageRating, MidpointRounding.AwayFromZero), 0, 5) : 0;
+            var bookStarText = new string('★', filledBookStars) + new string('☆', 5 - filledBookStars);
+        }
+        <div class="rating"><strong>@Model.AverageRating.ToString("0.0")</strong><span>@bookStarText</span><small>@Model.RatingCount đánh giá</small></div>
         <p class="description">@book.Description</p>
         <dl class="facts">
             <div><dt>Ngôn ngữ</dt><dd>@book.Language</dd></div>

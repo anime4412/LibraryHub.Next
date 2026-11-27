@@ -176,12 +176,12 @@ public sealed class AdminController(LibraryDbContext db, IPermissionService perm
         var walkInReaders = await db.Readers.AsNoTracking()
             .Where(x => !x.IsDeleted)
             .OrderBy(x => x.FullName)
-            .Take(100)
+            .Take(500)
             .ToListAsync();
         var walkInBooks = await db.Books.AsNoTracking()
             .Where(x => !x.IsDeleted && x.Status == BookStatus.Available && x.AvailableQuantity > 0)
             .OrderBy(x => x.Title)
-            .Take(150)
+            .Take(500)
             .ToListAsync();
 
         return View(new AdminCirculationViewModel(
@@ -254,7 +254,18 @@ public sealed class AdminController(LibraryDbContext db, IPermissionService perm
     [HttpGet("/admin/exports/{kind}.csv")]
     public async Task<IActionResult> ExportCsv(string kind)
     {
-        if (!await HasAny(PermissionCodes.ReportView, PermissionCodes.BookCreate, PermissionCodes.BorrowApprove, PermissionCodes.ReaderView))
+        var normalizedKind = kind.Trim().ToLowerInvariant();
+        var allowed = normalizedKind switch
+        {
+            "books" => await HasAny(PermissionCodes.ReportView, PermissionCodes.BookCreate, PermissionCodes.BookEdit),
+            "readers" => await HasAny(PermissionCodes.ReportView, PermissionCodes.ReaderView),
+            "borrows" => await HasAny(PermissionCodes.ReportView, PermissionCodes.BorrowApprove, PermissionCodes.BorrowConfirmPickup, PermissionCodes.BorrowConfirmReturn),
+            "fines" => await HasAny(PermissionCodes.ReportView, PermissionCodes.BorrowConfirmReturn),
+            _ => false
+        };
+        if (normalizedKind is not ("books" or "readers" or "borrows" or "fines"))
+            return NotFound();
+        if (!allowed)
             return Forbid();
 
         var sb = new System.Text.StringBuilder();
@@ -269,7 +280,7 @@ public sealed class AdminController(LibraryDbContext db, IPermissionService perm
             return s;
         }
 
-        switch (kind.Trim().ToLowerInvariant())
+        switch (normalizedKind)
         {
             case "books":
                 sb.AppendLine("ISBN,Ten sach,Tac gia,Danh muc,Gia,Kha dung,Tong so,Trang thai");

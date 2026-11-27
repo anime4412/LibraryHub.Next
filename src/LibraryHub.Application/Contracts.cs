@@ -46,7 +46,11 @@ public interface ILibraryStore
     Task<Reader?> FindReaderAsync(int id, CancellationToken cancellationToken);
     Task<Reader?> FindReaderForUpdateAsync(int id, CancellationToken cancellationToken);
     Task<int> CountReaderActiveBorrowBooksAsync(int readerId, CancellationToken cancellationToken);
+    Task<decimal> GetReaderUnpaidFineBalanceAsync(int readerId, CancellationToken cancellationToken);
+    Task<bool> HasReaderOverdueBorrowAsync(int readerId, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<bool> HasActiveReservationByOtherReaderAsync(int bookId, int excludeReaderId, CancellationToken cancellationToken);
     Task<int> CountCommittedBookQuantityAsync(int bookId, int? excludeSlipId, CancellationToken cancellationToken);
+    Task<int> CountCommittedBookQuantityExcludingReservationAsync(int bookId, int excludeReservationId, CancellationToken cancellationToken);
     Task<IReadOnlyDictionary<int, Reader>> FindReadersByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
     Task<IReadOnlyDictionary<int, Book>> FindBooksByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
     Task<Book?> FindBookAsync(int id, CancellationToken cancellationToken);

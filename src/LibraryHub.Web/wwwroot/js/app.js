@@ -358,15 +358,21 @@ document.querySelectorAll('.quick-login-item-form').forEach((qlForm) => {
   });
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (document.querySelector(".admin-shell, .portal-layout")) return;
   const targets = [
-    ...document.querySelectorAll(".pp-hero-copy, .pp-hero-stage, .pp-pillars-bar > *, .category-card, .book-card, .metric, .panel, .admin-heading, .record-row, .data-table tbody tr")
+    ...document.querySelectorAll(".pp-hero-copy, .pp-hero-stage, .pp-pillars-bar > *, .category-card, .book-card")
   ].slice(0, 60);
   if (!targets.length || typeof IntersectionObserver !== "function") return;
 
   targets.forEach((el, idx) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < (window.innerHeight || 900) * 0.98) return;
     el.classList.add("reveal-ready");
     el.style.setProperty("--reveal-delay", `${Math.min((idx % 8) * 35, 240)}ms`);
   });
+
+  const hiddenTargets = targets.filter((el) => el.classList.contains("reveal-ready"));
+  if (!hiddenTargets.length) return;
 
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -374,9 +380,9 @@ document.querySelectorAll('.quick-login-item-form').forEach((qlForm) => {
       entry.target.classList.add("is-visible");
       observer.unobserve(entry.target);
     }
-  }, { rootMargin: "0px 0px -24px 0px", threshold: 0.04 });
+  }, { rootMargin: "0px 0px -12px 0px", threshold: 0.01 });
 
-  targets.forEach((el) => observer.observe(el));
+  hiddenTargets.forEach((el) => observer.observe(el));
 })();
 
 document.addEventListener("submit", event => {

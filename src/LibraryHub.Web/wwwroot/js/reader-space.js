@@ -136,8 +136,12 @@ document.querySelector("#submit-borrow")?.addEventListener("click", async event 
     borrowIdempotencyKey = null;
     writeCart([]);
     await renderCart();
-    LibraryHub.message(messageBox, `Đã tạo phiếu ${result.code}.`);
-    setTimeout(() => location.reload(), 800);
+    const successText = `Đã tạo phiếu mượn ${result.code}. Đang chuyển tới danh sách phiếu…`;
+    try {
+      sessionStorage.setItem("libraryhub-flash-message", JSON.stringify({ text: `Đã tạo phiếu mượn ${result.code} thành công.` }));
+    } catch { /* ignore */ }
+    LibraryHub.message(messageBox, successText);
+    setTimeout(() => location.assign(`/me/borrows#borrow-${result.id}`), 650);
   } catch (error) { LibraryHub.message(messageBox, error.message, true); }
   finally {
     LibraryHub.setBusy(button, false);

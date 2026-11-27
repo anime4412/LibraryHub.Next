@@ -312,12 +312,7 @@ public sealed class HomeController(
         var borrows = await db.BorrowSlips.AsNoTracking()
             .Include(x => x.Details).ThenInclude(x => x.Book)
             .AsSplitQuery()
-            .Where(x => x.ReaderId == reader.Id && (
-                x.Status == BorrowStatus.PendingApproval
-                || x.Status == BorrowStatus.ApprovedAwaitingPickup
-                || x.Status == BorrowStatus.Borrowing
-                || x.Status == BorrowStatus.Overdue
-                || x.Status == BorrowStatus.PendingExtension))
+            .Where(x => x.ReaderId == reader.Id)
             .OrderByDescending(x => x.RequestedAt).Take(50).ToListAsync(ct);
 
         var fines = await db.Fines.AsNoTracking().Include(x => x.Details)
@@ -329,9 +324,6 @@ public sealed class HomeController(
                 from reservation in db.Reservations.AsNoTracking()
                 join book in db.Books.AsNoTracking() on reservation.BookId equals book.Id
                 where reservation.ReaderId == reader.Id
-                    && (reservation.Status == ReservationStatus.Waiting
-                        || reservation.Status == ReservationStatus.Approved
-                        || reservation.Status == ReservationStatus.ReadyToBorrow)
                 orderby reservation.ReservedAt descending
                 select new ReaderReservationRow(reservation, book))
                 .Take(50).ToListAsync(ct)
@@ -480,13 +472,26 @@ public sealed class HomeController(
                     || x.Status == BorrowStatus.PendingExtension)
                 .OrderByDescending(x => x.RequestedAt).Take(8).ToListAsync(ct),
             await (from detail in db.BorrowDetails.AsNoTracking()
+                join slip in db.BorrowSlips.AsNoTracking() on detail.BorrowSlipId equals slip.Id
                 join book in db.Books.AsNoTracking() on detail.BookId equals book.Id
+                where slip.Status == BorrowStatus.Borrowing
+                    || slip.Status == BorrowStatus.Overdue
+                    || slip.Status == BorrowStatus.PendingExtension
+                    || slip.Status == BorrowStatus.Returned
+                    || slip.Status == BorrowStatus.Completed
+                    || slip.Status == BorrowStatus.LostOrDamaged
                 group detail by new { book.Id, book.Title } into grouped
                 orderby grouped.Sum(x => x.Quantity) descending
                 select new BookPopularityRow(grouped.Key.Id, grouped.Key.Title, grouped.Sum(x => x.Quantity)))
                 .Take(5).ToListAsync(ct),
             await (from slip in db.BorrowSlips.AsNoTracking()
                 join reader in db.Readers.AsNoTracking() on slip.ReaderId equals reader.Id
+                where slip.Status == BorrowStatus.Borrowing
+                    || slip.Status == BorrowStatus.Overdue
+                    || slip.Status == BorrowStatus.PendingExtension
+                    || slip.Status == BorrowStatus.Returned
+                    || slip.Status == BorrowStatus.Completed
+                    || slip.Status == BorrowStatus.LostOrDamaged
                 group slip by new { reader.Id, reader.FullName } into grouped
                 orderby grouped.Count() descending
                 select new ReaderActivityRow(grouped.Key.Id, grouped.Key.FullName, grouped.Count()))

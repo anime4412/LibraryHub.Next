@@ -20,7 +20,7 @@ public sealed class BorrowService(
             replay = await store.FindBorrowByKeyAsync(command.IdempotencyKey, ct);
             if (replay is not null) return new BorrowResult(replay.Id, replay.Code, replay.Status, true);
             var reader = await store.FindReaderForUpdateAsync(command.ReaderId, ct) ?? throw Rule("reader.not_found", "Không tìm thấy độc giả.");
-            EnsureReaderEligible(reader);
+            await EnsureReaderEligibleAsync(reader, ct);
             var settings = await store.GetSettingsAsync(ct);
             var lines = command.Lines
                 .GroupBy(x => x.BookId)
@@ -50,6 +50,11 @@ public sealed class BorrowService(
                     throw Rule("book.not_found", "Không tìm thấy sách.");
                 if (book.IsDeleted || book.Status is not (BookStatus.Available or BookStatus.OutOfStock))
                     throw Rule("book.unavailable", $"Sách '{book.Title}' không khả dụng.");
+                if (book.Status == BookStatus.OutOfStock || book.AvailableQuantity <= 0)
+                    throw Rule("book.out_of_stock", $"Sách '{book.Title}' hiện đã hết bản khả dụng. Vui lòng sử dụng chức năng Đặt trước.");
+                if (line.Quantity > book.TotalQuantity)
+                    throw Rule("book.stock.insufficient", $"Số lượng yêu cầu vượt quá tổng số bản của sách '{book.Title}'.");
+                EnsureMinimumAge(reader, book);
                 slip.Details.Add(new BorrowDetail { BookId = book.Id, Quantity = line.Quantity, BorrowPrice = book.Price });
             }
             store.Add(slip);
@@ -72,7 +77,7 @@ public sealed class BorrowService(
             replay = await store.FindBorrowByKeyAsync(command.IdempotencyKey, ct);
             if (replay is not null) return new BorrowResult(replay.Id, replay.Code, replay.Status, true);
             var reader = await store.FindReaderForUpdateAsync(command.ReaderId, ct) ?? throw Rule("reader.not_found", "Không tìm thấy độc giả.");
-            EnsureReaderEligible(reader);
+            await EnsureReaderEligibleAsync(reader, ct);
             var settings = await store.GetSettingsAsync(ct);
             var lines = command.Lines
                 .GroupBy(x => x.BookId)
@@ -106,6 +111,7 @@ public sealed class BorrowService(
             foreach (var line in lines)
             {
                 var book = await store.FindBookForUpdateAsync(line.BookId, ct) ?? throw Rule("book.not_found", "Không tìm thấy sách.");
+                EnsureMinimumAge(reader, book);
                 if (book.IsDeleted || book.Status is not BookStatus.Available)
                     throw Rule("book.stock.insufficient", $"Sách '{book.Title}' không đủ số lượng khả dụng.");
                 var committed = await store.CountCommittedBookQuantityAsync(book.Id, null, ct);
@@ -313,6 +319,11 @@ public sealed class BorrowService(
             if (days is <= 0 || days > settings.MaxExtensionDays) throw Rule("extension.days", "Số ngày gia hạn không hợp lệ.");
             if (detail.ExtensionCount >= settings.MaxExtensionCount) throw Rule("extension.count", "Đã đạt số lần gia hạn tối đa.");
             if (detail.DueAt <= clock.UtcNow) throw Rule("extension.overdue", "Không thể gia hạn sách đã quá hạn.");
+            var unpaidFine = await store.GetReaderUnpaidFineBalanceAsync(slip.ReaderId, ct);
+            if (unpaidFine > 0)
+                throw Rule("reader.unpaid_fines", $"Bạn còn khoản phạt chưa thanh toán ({unpaidFine:N0}đ), không thể gia hạn.");
+            if (await store.HasActiveReservationByOtherReaderAsync(detail.BookId, slip.ReaderId, ct))
+                throw Rule("extension.reserved_by_other", "Sách này đang có độc giả khác đặt trước nên không thể gia hạn.");
             detail.RequestedExtensionDays = days;
             detail.ExtensionReason = reason;
             slip.Status = BorrowStatus.PendingExtension;
@@ -369,7 +380,7 @@ public sealed class BorrowService(
             if (replay is not null)
                 return new ReturnResult(replay.ResultSlipId, replay.ResultStatus, replay.FineId, replay.FineAmount, true);
             var slip = await RequireSlip(command.BorrowSlipId, ct);
-            Ensure(slip, BorrowStatus.Borrowing, BorrowStatus.Overdue);
+            Ensure(slip, BorrowStatus.Borrowing, BorrowStatus.Overdue, BorrowStatus.PendingExtension);
             var settings = await store.GetSettingsAsync(ct);
             var lineDetails = command.Lines
                 .Select(line => (
@@ -398,7 +409,8 @@ public sealed class BorrowService(
                 if (line.Condition == ItemCondition.Intact
                     && book.Status is BookStatus.Available or BookStatus.OutOfStock)
                     book.Release(line.Quantity);
-                if (line.Condition == ItemCondition.Lost)
+                if (line.Condition == ItemCondition.Lost
+                    || (line.Condition == ItemCondition.Damaged && line.DamagePercent >= 100m))
                 {
                     book.TotalQuantity = Math.Max(0, book.TotalQuantity - line.Quantity);
                     if (book.AvailableQuantity > book.TotalQuantity)
@@ -407,6 +419,11 @@ public sealed class BorrowService(
                         book.Status = BookStatus.OutOfStock;
                 }
                 detail.ReturnedQuantity += line.Quantity;
+                if (detail.ReturnedQuantity >= detail.Quantity)
+                {
+                    detail.RequestedExtensionDays = null;
+                    detail.ExtensionReason = null;
+                }
                 var returnEntry = new BorrowReturn
                 {
                     BorrowDetailId = detail.Id,
@@ -441,9 +458,13 @@ public sealed class BorrowService(
                 || await store.HasDamagedOrLostReturnAsync(slip.Id, ct);
             var anyRemainingOverdue = !complete && slip.Details.Any(d =>
                 d.ReturnedQuantity < d.Quantity && (d.DueAt ?? slip.DueAt) < clock.UtcNow);
+            var anyPendingExtension = !complete && slip.Details.Any(d =>
+                d.ReturnedQuantity < d.Quantity && d.RequestedExtensionDays.HasValue);
             slip.Status = complete
                 ? (hasDamageOrLoss ? BorrowStatus.LostOrDamaged : BorrowStatus.Returned)
-                : (anyRemainingOverdue ? BorrowStatus.Overdue : BorrowStatus.Borrowing);
+                : (anyRemainingOverdue
+                    ? BorrowStatus.Overdue
+                    : (anyPendingExtension ? BorrowStatus.PendingExtension : BorrowStatus.Borrowing));
             if (complete) slip.ReturnedAt = clock.UtcNow;
             if (fine is null)
             {
@@ -510,13 +531,29 @@ public sealed class BorrowService(
         return expiredSlips.Count;
     }
 
-    private void EnsureReaderEligible(Reader reader)
+    private async Task EnsureReaderEligibleAsync(Reader reader, CancellationToken ct)
     {
         if (reader.IsDeleted)
             throw Rule("reader.not_found", "Không tìm thấy độc giả.");
         var today = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
         if (reader.ExpiresOn < today)
             throw Rule("reader.expired", "Thẻ độc giả đã hết hạn, vui lòng gia hạn thẻ trước khi mượn.");
+        var unpaidFine = await store.GetReaderUnpaidFineBalanceAsync(reader.Id, ct);
+        if (unpaidFine > 0)
+            throw Rule("reader.unpaid_fines", $"Bạn còn khoản phạt chưa thanh toán ({unpaidFine:N0}đ). Vui lòng thanh toán trước khi mượn sách mới.");
+        if (await store.HasReaderOverdueBorrowAsync(reader.Id, clock.UtcNow, ct))
+            throw Rule("reader.overdue_books", "Bạn đang có sách quá hạn chưa trả. Vui lòng hoàn trả trước khi mượn thêm.");
+    }
+
+    private void EnsureMinimumAge(Reader reader, Book book)
+    {
+        if (book.MinimumAge <= 0 || !reader.DateOfBirth.HasValue) return;
+        var today = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+        var dob = reader.DateOfBirth.Value;
+        var age = today.Year - dob.Year;
+        if (today < dob.AddYears(age)) age--;
+        if (age < book.MinimumAge)
+            throw Rule("book.minimum_age", $"Sách '{book.Title}' yêu cầu độc giả từ {book.MinimumAge} tuổi trở lên.");
     }
 
     private async Task<BorrowSlip> RequireSlip(int id, CancellationToken ct) =>

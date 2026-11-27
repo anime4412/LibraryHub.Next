@@ -275,6 +275,27 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
                  || s.Status == BorrowStatus.Overdue
                  || s.Status == BorrowStatus.PendingExtension)
          select d.Quantity - d.ReturnedQuantity).SumAsync(ct);
+    public async Task<decimal> GetReaderUnpaidFineBalanceAsync(int readerId, CancellationToken ct) =>
+        await Fines.AsNoTracking()
+            .Where(x => x.ReaderId == readerId
+                && (x.Status == FineStatus.Unpaid
+                    || x.Status == FineStatus.PartiallyPaid
+                    || x.Status == FineStatus.PendingApproval))
+            .Select(x => (decimal?)(x.Amount - x.PaidAmount))
+            .SumAsync(ct) ?? 0m;
+    public Task<bool> HasReaderOverdueBorrowAsync(int readerId, DateTimeOffset now, CancellationToken ct) =>
+        BorrowSlips.AsNoTracking()
+            .AnyAsync(s => s.ReaderId == readerId
+                && (s.Status == BorrowStatus.Overdue
+                    || ((s.Status == BorrowStatus.Borrowing || s.Status == BorrowStatus.PendingExtension)
+                        && s.Details.Any(d => d.ReturnedQuantity < d.Quantity && (d.DueAt ?? s.DueAt) < now))), ct);
+    public Task<bool> HasActiveReservationByOtherReaderAsync(int bookId, int excludeReaderId, CancellationToken ct) =>
+        Reservations.AsNoTracking()
+            .AnyAsync(r => r.BookId == bookId
+                && r.ReaderId != excludeReaderId
+                && (r.Status == ReservationStatus.Waiting
+                    || r.Status == ReservationStatus.Approved
+                    || r.Status == ReservationStatus.ReadyToBorrow), ct);
     public async Task<int> CountCommittedBookQuantityAsync(int bookId, int? excludeSlipId, CancellationToken ct)
     {
         var approvedPickups = await (from d in BorrowDetails
@@ -285,6 +306,19 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
                                      select d.Quantity).SumAsync(ct);
         var heldReservations = await Reservations
             .CountAsync(r => r.BookId == bookId && r.Status == ReservationStatus.ReadyToBorrow, ct);
+        return approvedPickups + heldReservations;
+    }
+    public async Task<int> CountCommittedBookQuantityExcludingReservationAsync(int bookId, int excludeReservationId, CancellationToken ct)
+    {
+        var approvedPickups = await (from d in BorrowDetails
+                                     join s in BorrowSlips on d.BorrowSlipId equals s.Id
+                                     where d.BookId == bookId
+                                         && s.Status == BorrowStatus.ApprovedAwaitingPickup
+                                     select d.Quantity).SumAsync(ct);
+        var heldReservations = await Reservations
+            .CountAsync(r => r.BookId == bookId
+                && r.Id != excludeReservationId
+                && r.Status == ReservationStatus.ReadyToBorrow, ct);
         return approvedPickups + heldReservations;
     }
     public async Task<IReadOnlyDictionary<int, Reader>> FindReadersByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken ct) =>

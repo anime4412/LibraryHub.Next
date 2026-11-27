@@ -26,8 +26,9 @@ public sealed class ReservationService(
 
             if (status == ReservationStatus.ReadyToBorrow)
             {
-                if (book.IsDeleted || book.Status is not BookStatus.Available || book.AvailableQuantity < 1)
-                    throw Rule("book.stock.insufficient", $"Sách '{book.Title}' chưa có bản sẵn sàng để giao.");
+                var committed = await store.CountCommittedBookQuantityExcludingReservationAsync(book.Id, reservation.Id, ct);
+                if (book.IsDeleted || book.Status is not BookStatus.Available || book.AvailableQuantity - committed < 1)
+                    throw Rule("book.stock.insufficient", $"Sách '{book.Title}' chưa có bản sẵn sàng để giữ chỗ và giao.");
                 var settings = await store.GetSettingsAsync(ct);
                 reservation.ExpiresAt = clock.UtcNow.AddDays(settings.PickupWindowDays);
             }
@@ -59,8 +60,10 @@ public sealed class ReservationService(
                     "reservation.status",
                     $"Đặt trước đang ở trạng thái “{reservation.Status.ToVietnamese()}”, chưa thể giao sách.");
 
-            var reader = await store.FindReaderAsync(reservation.ReaderId, ct)
+            var reader = await store.FindReaderForUpdateAsync(reservation.ReaderId, ct)
                 ?? throw Rule("reader.not_found", "Không tìm thấy độc giả.");
+            if (reader.IsDeleted)
+                throw Rule("reader.not_found", "Không tìm thấy độc giả.");
             var book = await store.FindBookForUpdateAsync(reservation.BookId, ct)
                 ?? throw Rule("book.not_found", "Không tìm thấy sách.");
 
@@ -80,6 +83,27 @@ public sealed class ReservationService(
                     reservation.Id.ToString(),
                     ct);
                 return new DeliveryOutcome(null, true);
+            }
+
+            var today = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+            if (reader.ExpiresOn < today)
+                throw Rule("reader.expired", "Thẻ độc giả đã hết hạn, vui lòng gia hạn thẻ trước khi nhận sách.");
+            var unpaidFine = await store.GetReaderUnpaidFineBalanceAsync(reader.Id, ct);
+            if (unpaidFine > 0)
+                throw Rule("reader.unpaid_fines", $"Độc giả còn khoản phạt chưa thanh toán ({unpaidFine:N0}đ), cần thanh toán trước khi nhận sách.");
+            if (await store.HasReaderOverdueBorrowAsync(reader.Id, clock.UtcNow, ct))
+                throw Rule("reader.overdue_books", "Độc giả đang có sách quá hạn chưa trả, không thể nhận thêm sách.");
+            var maxAllowed = Math.Min(reader.MaxBorrowBooks, settings.MaxBorrowBooks);
+            var activeBorrowed = await store.CountReaderActiveBorrowBooksAsync(reader.Id, ct);
+            if (activeBorrowed + 1 > maxAllowed)
+                throw Rule("borrow.limit", "Vượt giới hạn số sách được mượn.");
+            if (book.MinimumAge > 0 && reader.DateOfBirth.HasValue)
+            {
+                var dob = reader.DateOfBirth.Value;
+                var age = today.Year - dob.Year;
+                if (today < dob.AddYears(age)) age--;
+                if (age < book.MinimumAge)
+                    throw Rule("book.minimum_age", $"Sách '{book.Title}' yêu cầu độc giả từ {book.MinimumAge} tuổi trở lên.");
             }
 
             book.Reserve(1);
