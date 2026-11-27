@@ -29,7 +29,9 @@ public static class Api
                     statusCode: StatusCodes.Status403Forbidden,
                     title: "Yêu cầu không hợp lệ",
                     detail: "Không thể xác minh nguồn gửi yêu cầu.");
-            return await next(context);
+            var response = await next(context);
+            context.HttpContext.RequestServices.GetService<CatalogReadCache>()?.Invalidate();
+            return response;
         });
         MapCatalog(api);
         MapCirculation(api);
@@ -90,43 +92,29 @@ public static class Api
             return Results.Ok(book);
         });
 
-        api.MapGet("/search/smart", async (LibraryDbContext db, string? q, CancellationToken ct) =>
+        api.MapGet("/search/smart", async (LibraryDbContext db, CatalogReadCache catalogCache, string? q, CancellationToken ct) =>
         {
             var raw = q?.Trim() ?? "";
-            var activeCategories = await db.Categories.AsNoTracking()
-                .Where(x => !x.IsDeleted)
-                .Select(c => new { c.Id, c.Name })
-                .ToListAsync(ct);
-
-            var countsList = await db.Books.AsNoTracking()
-                .Where(x => !x.IsDeleted && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
-                .GroupBy(x => x.CategoryId)
-                .Select(g => new { CategoryId = g.Key, Count = g.Count() })
-                .ToListAsync(ct);
-            var countByCategory = countsList.ToDictionary(x => x.CategoryId, x => x.Count);
+            var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
 
             if (string.IsNullOrWhiteSpace(raw))
             {
-                var topBooks = await db.Books.AsNoTracking()
-                    .Where(x => !x.IsDeleted && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
+                var topBooks = snapshot.ShelfBooks
                     .OrderByDescending(x => x.ViewCount)
                     .Take(6)
                     .Select(x => new
                     {
                         id = x.Id,
                         title = x.Title,
-                        author = x.Author != null ? x.Author.Name : "LibraryHub",
-                        category = x.Category != null ? x.Category.Name : "Tổng hợp",
+                        author = x.AuthorName,
+                        category = x.CategoryName,
                         year = x.PublicationYear,
-                        coverImagePath = x.CoverImagePath ?? "",
+                        coverImagePath = x.CoverImagePath,
                         availableQuantity = x.AvailableQuantity
                     })
-                    .ToListAsync(ct);
-
-                var topCategories = activeCategories
-                    .OrderByDescending(c => countByCategory.GetValueOrDefault(c.Id))
-                    .Take(5)
                     .ToList();
+
+                var topCategories = snapshot.Categories.Take(5).ToList();
 
                 return Results.Ok(new
                 {
@@ -136,46 +124,15 @@ public static class Api
                     {
                         id = c.Id,
                         name = c.Name,
-                        bookCount = countByCategory.GetValueOrDefault(c.Id)
+                        bookCount = c.BookCount
                     }),
                     suggestions = topCategories.Take(4).Select(c => c.Name).ToList()
                 });
             }
 
-            var searchableBooks = await db.Books.AsNoTracking()
-                .Where(x => !x.IsDeleted && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
-                .Select(x => new
-                {
-                    x.Id,
-                    x.Title,
-                    x.Isbn,
-                    x.Keywords,
-                    x.Description,
-                    x.PublicationYear,
-                    x.CoverImagePath,
-                    x.AvailableQuantity,
-                    x.ViewCount,
-                    AuthorName = x.Author != null ? x.Author.Name : null,
-                    CategoryName = x.Category != null ? x.Category.Name : null
-                })
-                .ToListAsync(ct);
-
-            var matchedBooks = searchableBooks
-                .Select(b => new
-                {
-                    Item = b,
-                    Score = SmartSearchHelper.ScoreBook(new Book
-                    {
-                        Id = b.Id,
-                        Title = b.Title,
-                        Isbn = b.Isbn,
-                        Keywords = b.Keywords,
-                        Description = b.Description,
-                        Language = "vi",
-                        Author = b.AuthorName is null ? null : new Author { Name = b.AuthorName },
-                        Category = b.CategoryName is null ? null : new Category { Name = b.CategoryName }
-                    }, raw)
-                })
+            var (normQuery, queryTokens) = SmartSearchHelper.PrepareQuery(raw);
+            var matchedBooks = snapshot.ShelfBooks
+                .Select(b => (Item: b, Score: SmartSearchHelper.ScoreIndexedBook(b, normQuery, queryTokens)))
                 .Where(x => x.Score > 0)
                 .OrderByDescending(x => x.Score)
                 .ThenByDescending(x => x.Item.ViewCount)
@@ -183,16 +140,15 @@ public static class Api
                 .Select(x => x.Item)
                 .ToList();
 
-            var matchedCategories = activeCategories
-                .Select(c => new { Category = c, Score = SmartSearchHelper.ScoreCategory(new Category { Id = c.Id, Name = c.Name }, raw) })
+            var matchedCategories = snapshot.Categories
+                .Select(c => (Category: c, Score: SmartSearchHelper.ScoreIndexedCategory(c, normQuery, queryTokens)))
                 .Where(x => x.Score > 0)
                 .OrderByDescending(x => x.Score)
                 .Take(4)
                 .Select(x => x.Category)
                 .ToList();
 
-            var suggestions = activeCategories
-                .OrderByDescending(c => countByCategory.GetValueOrDefault(c.Id))
+            var suggestions = snapshot.Categories
                 .Select(c => c.Name)
                 .Take(4)
                 .ToList();
@@ -204,17 +160,17 @@ public static class Api
                 {
                     id = x.Id,
                     title = x.Title,
-                    author = x.AuthorName ?? "LibraryHub",
-                    category = x.CategoryName ?? "Tổng hợp",
+                    author = x.AuthorName,
+                    category = x.CategoryName,
                     year = x.PublicationYear,
-                    coverImagePath = x.CoverImagePath ?? "",
+                    coverImagePath = x.CoverImagePath,
                     availableQuantity = x.AvailableQuantity
                 }),
                 categories = matchedCategories.Select(c => new
                 {
                     id = c.Id,
                     name = c.Name,
-                    bookCount = countByCategory.GetValueOrDefault(c.Id)
+                    bookCount = c.BookCount
                 }),
                 suggestions
             });
@@ -223,15 +179,36 @@ public static class Api
         {
             if (input.TotalQuantity < 0 || input.AvailableQuantity < 0 || input.AvailableQuantity > input.TotalQuantity)
                 throw new DomainRuleException("book.quantity.invalid", "Số lượng sách không hợp lệ.");
+            if (!IsSafeUrl(input.CoverImagePath))
+                return ValidationProblem(new Dictionary<string, string[]> { ["coverImagePath"] = ["Đường dẫn ảnh bìa không hợp lệ."] });
             var refError = await ValidateBookReferencesAsync(db, input.CategoryId, input.AuthorId, input.PublisherId, input.ShelfId, ct);
             if (refError is not null) return refError;
-            input.Id = 0;
-            input.Status = input.AvailableQuantity > 0 ? BookStatus.Available : BookStatus.OutOfStock;
-            input.IsDeleted = false;
-            input.DeletedAt = null;
-            db.Books.Add(input);
+            var book = new Book
+            {
+                Isbn = input.Isbn,
+                Title = input.Title,
+                Description = input.Description,
+                Edition = input.Edition,
+                Keywords = input.Keywords,
+                PublicationYear = input.PublicationYear,
+                PageCount = input.PageCount,
+                Language = input.Language,
+                Price = input.Price,
+                TotalQuantity = input.TotalQuantity,
+                AvailableQuantity = input.AvailableQuantity,
+                MinimumAge = input.MinimumAge,
+                CategoryId = input.CategoryId,
+                AuthorId = input.AuthorId,
+                PublisherId = input.PublisherId,
+                ShelfId = input.ShelfId,
+                CoverImagePath = NormalizeOptional(input.CoverImagePath),
+                Status = input.AvailableQuantity > 0 ? BookStatus.Available : BookStatus.OutOfStock,
+                IsDeleted = false,
+                DeletedAt = null
+            };
+            db.Books.Add(book);
             await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/v1/books/{input.Id}", input);
+            return Results.Created($"/api/v1/books/{book.Id}", book);
         }).RequireAuthorization("InternalOnly"), PermissionCodes.BookCreate);
         WithPermission(books.MapPut("/{id:int}", async (int id, [FromBody] Book input, LibraryDbContext db, CancellationToken ct) =>
         {
@@ -239,6 +216,8 @@ public static class Api
             if (item is null) return Results.NotFound();
             if (input.TotalQuantity < 0 || input.AvailableQuantity < 0 || input.AvailableQuantity > input.TotalQuantity)
                 throw new DomainRuleException("book.quantity.invalid", "Số lượng sách không hợp lệ.");
+            if (!IsSafeUrl(input.CoverImagePath))
+                return ValidationProblem(new Dictionary<string, string[]> { ["coverImagePath"] = ["Đường dẫn ảnh bìa không hợp lệ."] });
             var refError = await ValidateBookReferencesAsync(db, input.CategoryId, input.AuthorId, input.PublisherId, input.ShelfId, ct);
             if (refError is not null) return refError;
             if (input.RowVersion is { Length: > 0 })
@@ -251,7 +230,7 @@ public static class Api
             item.PublisherId = input.PublisherId; item.ShelfId = input.ShelfId;
             if (item.Status is BookStatus.Available or BookStatus.OutOfStock)
                 item.Status = item.AvailableQuantity > 0 ? BookStatus.Available : BookStatus.OutOfStock;
-            item.CoverImagePath = input.CoverImagePath;
+            item.CoverImagePath = NormalizeOptional(input.CoverImagePath);
             await db.SaveChangesAsync(ct); return Results.NoContent();
         }).RequireAuthorization("InternalOnly"), PermissionCodes.BookEdit);
 
@@ -450,8 +429,24 @@ public static class Api
             .RequireAuthorization("InternalOnly"), PermissionCodes.ReservationManage);
 
         api.MapPost("/fines/{id:int}/pay", async (int id, PaymentRequest r, HttpContext http,
+            IWebHostEnvironment environment, IConfiguration configuration,
             LibraryDbContext db, INotificationPublisher notifications, CancellationToken ct) =>
-            await db.TransactionAsync<IResult>(async transactionCt =>
+        {
+            var allowSimulated = environment.IsDevelopment()
+                || environment.IsEnvironment("Testing")
+                || configuration.GetValue<bool>("Payments:AllowSimulatedReaderPayment");
+            if (!allowSimulated)
+                return Results.Problem(
+                    statusCode: StatusCodes.Status403Forbidden,
+                    title: "Chưa hỗ trợ thanh toán tự xác nhận",
+                    detail: "Vui lòng thanh toán khoản phạt trực tiếp tại quầy thủ thư hoặc qua cổng thanh toán được xác thực.");
+            var txCode = r.TransactionCode?.Trim();
+            if (string.IsNullOrWhiteSpace(txCode) || txCode.Length is < 3 or > 64)
+                return ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["transactionCode"] = ["Mã giao dịch phải có từ 3 đến 64 ký tự."]
+                });
+            return await db.TransactionAsync<IResult>(async transactionCt =>
             {
                 var fine = await db.Fines
                     .FromSqlInterpolated($"SELECT * FROM [Fines] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {id}")
@@ -471,7 +466,7 @@ public static class Api
                         $"Số tiền vượt quá dư nợ {remaining:N0}đ.");
 
                 fine.PaidAmount += r.Amount;
-                fine.TransactionCode = r.TransactionCode;
+                fine.TransactionCode = txCode;
                 fine.Status = fine.PaidAmount >= fine.Amount ? FineStatus.Paid : FineStatus.PartiallyPaid;
                 if (fine.Status == FineStatus.Paid) fine.PaidAt = DateTimeOffset.UtcNow;
                 await db.SaveChangesAsync(transactionCt);
@@ -487,7 +482,8 @@ public static class Api
                         transactionCt);
                 }
                 return Results.NoContent();
-            }, ct)).RequireAuthorization();
+            }, ct);
+        }).RequireAuthorization();
 
         WithPermission(api.MapPost("/fines/{id:int}/collect", async (
             int id,
@@ -687,6 +683,8 @@ public static class Api
         {
             var readerId = await ReaderIdAsync(http.User, db, ct);
             if (!readerId.HasValue) return Results.Forbid();
+            if (!await db.Books.AnyAsync(x => x.Id == bookId && !x.IsDeleted, ct))
+                return Results.NotFound();
             var old = await db.BookFavorites.SingleOrDefaultAsync(
                 x => x.BookId == bookId && x.ReaderId == readerId.Value, ct);
             if (old is null) db.Add(new BookFavorite { BookId = bookId, ReaderId = readerId.Value }); else db.Remove(old);
@@ -698,6 +696,8 @@ public static class Api
             var readerId = await ReaderIdAsync(http.User, db, ct);
             if (!readerId.HasValue) return Results.Forbid();
             if (r.Stars is < 1 or > 5) return ValidationProblem(new Dictionary<string, string[]> { ["stars"] = ["Số sao từ 1 đến 5."] });
+            if (!await db.Books.AnyAsync(x => x.Id == bookId && !x.IsDeleted, ct))
+                return Results.NotFound();
             var item = await db.BookRatings.SingleOrDefaultAsync(
                 x => x.BookId == bookId && x.ReaderId == readerId.Value, ct);
             if (item is null) db.Add(new BookRating { BookId = bookId, ReaderId = readerId.Value, Stars = r.Stars, Review = r.Review });
@@ -997,8 +997,10 @@ public static class Api
                 var readerId = await ReaderIdAsync(http.User, db, ct);
                 if (!readerId.HasValue || ticket.ReaderId != readerId.Value) return Results.Forbid();
             }
-            if (string.IsNullOrWhiteSpace(r.Content))
-                return ValidationProblem(new Dictionary<string, string[]> { ["content"] = ["Nội dung không được để trống."] });
+            if (ticket.Status == SupportTicketStatus.Closed)
+                throw new DomainRuleException("ticket.closed", "Yêu cầu hỗ trợ đã đóng, không thể gửi thêm tin nhắn.");
+            if (string.IsNullOrWhiteSpace(r.Content) || r.Content.Trim().Length > 4_000)
+                return ValidationProblem(new Dictionary<string, string[]> { ["content"] = ["Nội dung phải từ 1 đến 4.000 ký tự."] });
             var senderType = internalAccount ? SupportSenderType.Employee : SupportSenderType.Reader;
             var item = new SupportMessage
             {
@@ -1044,9 +1046,31 @@ public static class Api
             if (position is null) return ValidationProblem(new Dictionary<string, string[]> { ["positionId"] = ["Chức vụ không tồn tại."] });
             if (input.RoleId.HasValue && !await db.SecurityRoles.AnyAsync(x => x.Id == input.RoleId.Value && !x.IsDeleted, ct))
                 return ValidationProblem(new Dictionary<string, string[]> { ["roleId"] = ["Vai trò bảo mật không tồn tại."] });
-            EmployeePolicy.Validate(input, position, DateOnly.FromDateTime(DateTime.UtcNow));
-            input.Id = 0; db.Add(input); await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/v1/employees/{input.Id}", input);
+            var employee = new Employee
+            {
+                EmployeeCode = input.EmployeeCode,
+                FullName = input.FullName,
+                Email = input.Email,
+                Phone = input.Phone,
+                Address = input.Address,
+                NationalId = input.NationalId,
+                Gender = input.Gender,
+                DateOfBirth = input.DateOfBirth,
+                HiredOn = input.HiredOn,
+                PositionId = input.PositionId,
+                Salary = input.Salary,
+                Status = input.Status,
+                StatusOptionId = input.StatusOptionId,
+                LeaveReason = input.LeaveReason,
+                LeaveStartedOn = input.LeaveStartedOn,
+                UnexcusedDays = input.UnexcusedDays,
+                RoleId = input.RoleId,
+                IsDeleted = false,
+                DeletedAt = null
+            };
+            EmployeePolicy.Validate(employee, position, DateOnly.FromDateTime(DateTime.UtcNow));
+            db.Add(employee); await db.SaveChangesAsync(ct);
+            return Results.Created($"/api/v1/employees/{employee.Id}", employee);
         }), PermissionCodes.EmployeeCreate);
         WithPermission(employees.MapPut("/{id:int}", async (int id, Employee value, LibraryDbContext db, CancellationToken ct) =>
         {
@@ -1190,11 +1214,27 @@ public static class Api
             .Where(x => !x.IsDeleted).OrderBy(x => x.Name).ToListAsync())).RequireAuthorization("AdministratorOnly");
         api.MapGet("/permissions", async (LibraryDbContext db) => Results.Ok(await db.Permissions.AsNoTracking()
             .OrderBy(x => x.GroupName).ThenBy(x => x.Code).ToListAsync())).RequireAuthorization("AdministratorOnly");
-        api.MapPut("/roles/{roleId:int}/permissions", async (int roleId, PermissionAssignment request, LibraryDbContext db) =>
+        api.MapPut("/roles/{roleId:int}/permissions", async (int roleId, PermissionAssignment request, LibraryDbContext db, CancellationToken ct) =>
         {
-            await db.RolePermissions.Where(x => x.RoleId == roleId).ExecuteDeleteAsync();
-            db.AddRange(request.PermissionIds.Select(x => new RolePermission { RoleId = roleId, PermissionId = x, Effect = PermissionEffect.Allow }));
-            await db.SaveChangesAsync(); return Results.NoContent();
+            var distinctIds = (request.PermissionIds ?? []).Distinct().ToList();
+            return await db.TransactionAsync<IResult>(async txCt =>
+            {
+                if (!await db.SecurityRoles.AnyAsync(x => x.Id == roleId && !x.IsDeleted, txCt))
+                    return Results.NotFound();
+                if (distinctIds.Count > 0)
+                {
+                    var validCount = await db.Permissions.CountAsync(x => distinctIds.Contains(x.Id), txCt);
+                    if (validCount != distinctIds.Count)
+                        return ValidationProblem(new Dictionary<string, string[]>
+                        {
+                            ["permissionIds"] = ["Có mã quyền không tồn tại trong hệ thống."]
+                        });
+                }
+                await db.RolePermissions.Where(x => x.RoleId == roleId).ExecuteDeleteAsync(txCt);
+                db.AddRange(distinctIds.Select(x => new RolePermission { RoleId = roleId, PermissionId = x, Effect = PermissionEffect.Allow }));
+                await db.SaveChangesAsync(txCt);
+                return Results.NoContent();
+            }, ct);
         }).RequireAuthorization("AdministratorOnly");
         api.MapPut("/employees/{employeeId:int}/permission/{permissionId:int}", async (
             int employeeId, int permissionId, PermissionOverride request, LibraryDbContext db) =>
@@ -1215,10 +1255,15 @@ public static class Api
 
         api.MapPost("/notifications/broadcast", async (BroadcastRequest request, LibraryDbContext db, IRealtimeGateway realtime, CancellationToken ct) =>
         {
+            if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
+                return ValidationProblem(new Dictionary<string, string[]> { ["broadcast"] = ["Tiêu đề và nội dung thông báo là bắt buộc."] });
+            if (!IsSafeUrl(request.Link))
+                return ValidationProblem(new Dictionary<string, string[]> { ["link"] = ["Đường dẫn thông báo không hợp lệ."] });
             var accountIds = await db.Readers.AsNoTracking().Where(x => !x.IsDeleted).Select(x => x.UserAccountId).ToListAsync(ct);
             var group = Guid.NewGuid();
+            var safeLink = NormalizeOptional(request.Link);
             var items = accountIds.Select(x => new Notification { RecipientAccountId = x, Type = NotificationType.AdminBroadcast,
-                Title = request.Title, Message = request.Message, Link = request.Link, BroadcastGroupId = group }).ToList();
+                Title = request.Title.Trim(), Message = request.Message.Trim(), Link = safeLink, BroadcastGroupId = group }).ToList();
             db.AddRange(items); await db.SaveChangesAsync(ct);
             foreach (var chunk in items.Chunk(100))
                 await Task.WhenAll(chunk.Select(x => realtime.NotifyAccountAsync(x.RecipientAccountId, x, ct)));
@@ -1411,9 +1456,19 @@ public static class Api
         if (activeBadge?.Trim().Length > 100)
             errors["activeBadge"] = ["Badge hiển thị không được vượt quá 100 ký tự."];
         if (new[] { avatarPath, coverImagePath, backgroundPath }
-            .Any(path => path?.Trim().Length > 2_048))
-            errors["images"] = ["Đường dẫn hình ảnh không được vượt quá 2.048 ký tự."];
+            .Any(path => path?.Trim().Length > 2_048 || !IsSafeUrl(path)))
+            errors["images"] = ["Đường dẫn hình ảnh không hợp lệ hoặc vượt quá 2.048 ký tự (chỉ chấp nhận đường dẫn nội bộ /... hoặc http/https)."];
         return errors;
+    }
+
+    private static bool IsSafeUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return true;
+        var trimmed = value.Trim();
+        if (trimmed.StartsWith('/') && !trimmed.StartsWith("//", StringComparison.Ordinal))
+            return true;
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 
     private static void ApplyReaderProfile(
@@ -1467,11 +1522,16 @@ public static class Api
             PermissionCodes.CatalogView);
         WithPermission(group.MapPost("/", async ([FromBody] T input, LibraryDbContext db, CancellationToken ct) =>
         {
-            input.Id = 0; set(db).Add(input); await db.SaveChangesAsync(ct);
+            if (input is Category cat && !IsSafeUrl(cat.ImagePath))
+                return ValidationProblem(new Dictionary<string, string[]> { ["imagePath"] = ["Đường dẫn ảnh danh mục không hợp lệ."] });
+            input.Id = 0; input.IsDeleted = false; input.DeletedAt = null;
+            set(db).Add(input); await db.SaveChangesAsync(ct);
             return Results.Created($"{path}/{input.Id}", input);
         }), PermissionCodes.CatalogManage);
         WithPermission(group.MapPut("/{id:int}", async (int id, [FromBody] T input, LibraryDbContext db, CancellationToken ct) =>
         {
+            if (input is Category cat && !IsSafeUrl(cat.ImagePath))
+                return ValidationProblem(new Dictionary<string, string[]> { ["imagePath"] = ["Đường dẫn ảnh danh mục không hợp lệ."] });
             var old = await set(db).SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
             if (old is null) return Results.NotFound();
             update(old, input); await db.SaveChangesAsync(ct); return Results.NoContent();

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using LibraryHub.Application;
 using LibraryHub.Domain;
@@ -93,21 +94,7 @@ public static class InitialAccountSeeder
         var roleLibrarianSec = GetOrCreateSecurityRole("DEMO-CIRCULATION-STAFF", "Thủ thư");
         await db.SaveChangesAsync();
 
-        var activeEmpRoleIds = await db.Employees.Where(e => !e.IsDeleted && e.RoleId.HasValue)
-            .Select(e => e.RoleId!.Value).Distinct().ToListAsync();
-        foreach (var r in existingSecurityRoles)
-        {
-            if (r.Id != roleAdmin.Id && r.Id != roleLibrarianSec.Id && !activeEmpRoleIds.Contains(r.Id))
-                r.IsDeleted = true;
-        }
-        var activeEmpPosIds = await db.Employees.Where(e => !e.IsDeleted)
-            .Select(e => e.PositionId).Distinct().ToListAsync();
-        foreach (var p in existingPositions)
-        {
-            if (p.Id != posAdmin.Id && p.Id != posLibrarian.Id && !activeEmpPosIds.Contains(p.Id))
-                p.IsDeleted = true;
-        }
-        await db.SaveChangesAsync();
+        // Không tự động xóa mềm các vai trò/chức vụ do quản trị viên tạo thêm khi khởi động lại ứng dụng.
 
         // Cấp toàn bộ quyền cho role ADMIN nếu chưa có
         var allPermissions = await db.Permissions.ToListAsync();
@@ -157,15 +144,12 @@ public static class InitialAccountSeeder
             }
             else
             {
-                user.EmailConfirmed = true;
-                user.IsActive = true;
-                user.MustChangePassword = false;
-                user.DisplayName = displayName;
-                user.AccountKind = kind;
-                await userManager.UpdateAsync(user);
-
-                var token = await userManager.GeneratePasswordResetTokenAsync(user);
-                await userManager.ResetPasswordAsync(user, token, password);
+                // Chỉ đảm bảo thông tin cơ bản khi tài khoản đã tồn tại; không tự ý reset mật khẩu hay mở khóa tài khoản bị quản trị viên khóa.
+                if (string.IsNullOrWhiteSpace(user.DisplayName))
+                {
+                    user.DisplayName = displayName;
+                    await userManager.UpdateAsync(user);
+                }
             }
 
             if (!await userManager.IsInRoleAsync(user, identityRole))
@@ -203,7 +187,7 @@ public static class InitialAccountSeeder
                     Email = email,
                     Phone = phone,
                     Address = "Hà Nội",
-                    NationalId = "00120" + Math.Abs(email.GetHashCode()).ToString().PadLeft(7, '0')[..7],
+                    NationalId = "00120" + (BitConverter.ToUInt32(SHA256.HashData(Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant())), 0) % 10_000_000u).ToString("D7"),
                     DateOfBirth = new DateOnly(1995, 1, 1),
                     HiredOn = new DateOnly(2022, 1, 1),
                     PositionId = position.Id,
@@ -312,14 +296,9 @@ public static class InitialAccountSeeder
             await userManager.DeleteAsync(removedUser);
         }
 
-        // 7. Tự động xác thực toàn bộ tài khoản độc giả và người dùng có sẵn trong DB (chỉ chạy SQL thô khi dùng Relational DB)
-        if (db.Database.IsRelational())
-        {
-            await db.Database.ExecuteSqlRawAsync("UPDATE AspNetUsers SET EmailConfirmed = 1, IsActive = 1");
-            await db.Database.ExecuteSqlRawAsync("UPDATE Readers SET EmailConfirmed = 1, IsDeleted = 0");
-        }
+        // Không chạy UPDATE hàng loạt ghi đè IsActive / EmailConfirmed / IsDeleted của toàn bộ người dùng mỗi khi restart.
 
-        // 8. Gán ảnh minh họa mặc định cho các danh mục chưa có ảnh
+        // 7. Gán ảnh minh họa mặc định cho các danh mục chưa có ảnh
         var defaultCategoryImages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["Khoa học tự nhiên"] = "/uploads/categories/khoa-hoc-tu-nhien.jpg",

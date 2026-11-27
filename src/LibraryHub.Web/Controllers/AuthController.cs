@@ -56,8 +56,9 @@ public sealed class AuthController(
 
         if (!user.EmailConfirmed)
         {
-            user.EmailConfirmed = true;
-            await users.UpdateAsync(user);
+            input.CanResendConfirmation = true;
+            ModelState.AddModelError("", "Email của bạn chưa được xác thực. Vui lòng kiểm tra hộp thư hoặc gửi lại email xác thực.");
+            return await LoginViewAsync(input);
         }
 
         var result = await signIn.PasswordSignInAsync(user, input.Password, input.RememberMe, true);
@@ -427,7 +428,7 @@ public sealed class AuthController(
             Email = normalizedEmail,
             DisplayName = normalizedFullName,
             AccountKind = AccountKind.Reader,
-            EmailConfirmed = true
+            EmailConfirmed = false
         };
 
         var creationErrors = new List<IdentityError>();
@@ -459,7 +460,7 @@ public sealed class AuthController(
                 RegisteredOn = DateOnly.FromDateTime(DateTime.UtcNow),
                 ExpiresOn = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
                 Type = input.ReaderType,
-                EmailConfirmed = true,
+                EmailConfirmed = false,
                 MaxBorrowBooks = settings.MaxBorrowBooks
             });
             await db.SaveChangesAsync(ct);
@@ -473,7 +474,14 @@ public sealed class AuthController(
             return View(input);
         }
 
-        TempData["Notice"] = "Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay bây giờ.";
+        HttpContext.RequestServices.GetService<CatalogReadCache>()?.Invalidate();
+
+        var delivery = await SendConfirmationEmailAsync(user, normalizedFullName, cancellationToken);
+        SetEmailOutcome(
+            delivery.Result,
+            delivery.Url,
+            "Đăng ký tài khoản thành công. Hãy kiểm tra hộp thư để xác thực email trước khi đăng nhập.",
+            "Tài khoản đã được tạo nhưng chưa gửi được email xác thực. Hãy bấm gửi lại email xác thực khi đăng nhập.");
         return RedirectToAction(nameof(Login), new { returnUrl = input.ReturnUrl });
     }
 

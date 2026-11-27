@@ -26,6 +26,7 @@ public sealed record AiChatbotReply(
 
 public sealed class GeminiChatbotService(
     LibraryDbContext db,
+    CatalogReadCache catalogCache,
     IHttpClientFactory httpFactory,
     IConfiguration configuration,
     IChatbotService ruleFallback,
@@ -40,8 +41,9 @@ public sealed class GeminiChatbotService(
         var cleanQuestion = (question ?? string.Empty).Trim();
         var fallback = ruleFallback.Reply(cleanQuestion);
 
-        var settings = await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct) ?? new SystemSettings();
-        var matchedCards = await FindRelevantBooksAsync(cleanQuestion, ct);
+        var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
+        var settings = snapshot.Settings;
+        var matchedCards = FindRelevantBooks(snapshot.ShelfBooks, cleanQuestion);
         var readerSummary = await BuildReaderSummaryAsync(readerId, ct);
 
         var apiKey = configuration["Gemini:ApiKey"];
@@ -63,7 +65,7 @@ public sealed class GeminiChatbotService(
         var systemPrompt = BuildSystemInstruction(settings, readerSummary, matchedCards);
         var payload = BuildRequestPayload(systemPrompt, cleanQuestion, history);
 
-        var candidateModels = new[] { primaryModel, "gemini-3.5-flash-lite", "gemini-flash-latest" }
+        var candidateModels = new[] { primaryModel, "gemini-2.5-flash-lite", "gemini-flash-latest" }
             .Where(m => !string.IsNullOrWhiteSpace(m))
             .Distinct(StringComparer.OrdinalIgnoreCase);
 
@@ -87,43 +89,15 @@ public sealed class GeminiChatbotService(
             PoweredByAi: false);
     }
 
-    private async Task<IReadOnlyList<ChatbotBookCard>> FindRelevantBooksAsync(string query, CancellationToken ct)
+    private static IReadOnlyList<ChatbotBookCard> FindRelevantBooks(
+        IReadOnlyList<IndexedBookSearchEntry> candidates,
+        string query)
     {
-        var candidates = await db.Books.AsNoTracking()
-            .Where(x => !x.IsDeleted && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
-            .Select(x => new
-            {
-                x.Id,
-                x.Title,
-                x.Isbn,
-                x.Keywords,
-                x.Description,
-                x.AvailableQuantity,
-                x.CoverImagePath,
-                x.ViewCount,
-                AuthorName = x.Author != null ? x.Author.Name : "LibraryHub",
-                CategoryName = x.Category != null ? x.Category.Name : "Tổng hợp"
-            })
-            .ToListAsync(ct);
-
         if (candidates.Count == 0) return [];
 
+        var (normQuery, queryTokens) = SmartSearchHelper.PrepareQuery(query);
         var scored = candidates
-            .Select(b => new
-            {
-                Item = b,
-                Score = SmartSearchHelper.ScoreBook(new Book
-                {
-                    Id = b.Id,
-                    Title = b.Title,
-                    Isbn = b.Isbn,
-                    Keywords = b.Keywords,
-                    Description = b.Description,
-                    Language = "vi",
-                    Author = new Author { Name = b.AuthorName },
-                    Category = new Category { Name = b.CategoryName }
-                }, query)
-            })
+            .Select(b => (Item: b, Score: SmartSearchHelper.ScoreIndexedBook(b, normQuery, queryTokens)))
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score)
             .ThenByDescending(x => x.Item.AvailableQuantity > 0)
@@ -140,9 +114,8 @@ public sealed class GeminiChatbotService(
 
         if (scored.Count > 0) return scored;
 
-        var norm = SmartSearchHelper.Normalize(query);
-        var wantsRecommendation = norm.Contains("goi y") || norm.Contains("hay") || norm.Contains("sach")
-            || norm.Contains("doc gi") || norm.Contains("noi bat") || norm.Contains("de xuat");
+        var wantsRecommendation = normQuery.Contains("goi y") || normQuery.Contains("hay") || normQuery.Contains("sach")
+            || normQuery.Contains("doc gi") || normQuery.Contains("noi bat") || normQuery.Contains("de xuat");
         if (!wantsRecommendation) return [];
 
         return candidates
@@ -168,15 +141,18 @@ public sealed class GeminiChatbotService(
             .SingleOrDefaultAsync(ct);
         if (reader is null) return null;
 
-        var activeBorrows = await db.BorrowSlips.AsNoTracking()
-            .CountAsync(x => x.ReaderId == reader.Id
+        var borrowCounts = await db.BorrowSlips.AsNoTracking()
+            .Where(x => x.ReaderId == reader.Id
                 && (x.Status == BorrowStatus.PendingApproval
                     || x.Status == BorrowStatus.ApprovedAwaitingPickup
                     || x.Status == BorrowStatus.Borrowing
                     || x.Status == BorrowStatus.Overdue
-                    || x.Status == BorrowStatus.PendingExtension), ct);
-        var overdueCount = await db.BorrowSlips.AsNoTracking()
-            .CountAsync(x => x.ReaderId == reader.Id && x.Status == BorrowStatus.Overdue, ct);
+                    || x.Status == BorrowStatus.PendingExtension))
+            .GroupBy(x => x.Status)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+        var activeBorrows = borrowCounts.Sum(x => x.Count);
+        var overdueCount = borrowCounts.Where(x => x.Key == BorrowStatus.Overdue).Sum(x => x.Count);
         var unpaidFines = await db.Fines.AsNoTracking()
             .Where(x => x.ReaderId == reader.Id
                 && (x.Status == FineStatus.Unpaid || x.Status == FineStatus.PartiallyPaid))
@@ -281,7 +257,10 @@ public sealed class GeminiChatbotService(
             if (!doc.RootElement.TryGetProperty("candidates", out var candidates) || candidates.GetArrayLength() == 0)
                 return null;
 
-            var parts = candidates[0].GetProperty("content").GetProperty("parts");
+            if (!candidates[0].TryGetProperty("content", out var contentElement)
+                || !contentElement.TryGetProperty("parts", out var parts)
+                || parts.ValueKind != JsonValueKind.Array)
+                return null;
             var textBuilder = new StringBuilder();
             foreach (var part in parts.EnumerateArray())
             {

@@ -674,7 +674,8 @@ body { font-size:16px }
   z-index: 6;
   margin-top: -36px;
 }
-.vhs-archive-hero + .pp-pillars-wrap {
+.vhs-archive-hero + .pp-pillars-wrap,
+.rh-hero + .pp-pillars-wrap {
   margin-top: 2.2rem;
 }
 .pp-pillars-bar {

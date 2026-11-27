@@ -10,8 +10,35 @@ public sealed record CatalogPage(
     int BookCount,
     int ReaderCount,
     int BorrowPeriodDays,
-    IReadOnlyDictionary<int, decimal> Ratings);
+    IReadOnlyDictionary<int, decimal> Ratings,
+    int Page = 1,
+    int PageSize = 8,
+    int TotalMatchedBooks = 0,
+    IReadOnlyList<IndexedBookSearchEntry>? ShelfBooks = null)
+{
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling((TotalMatchedBooks > 0 ? TotalMatchedBooks : Books.Count) / (double)Math.Max(1, PageSize)));
+}
 public sealed record CatalogCategoryRow(int Id, string Name, int BookCount, string? ImagePath = null);
+
+public sealed record DedicatedCatalogPage(
+    string? Query,
+    int? CategoryId,
+    string? Author,
+    string Sort,
+    bool AvailableOnly,
+    IReadOnlyList<Book> Books,
+    IReadOnlyList<CatalogCategoryRow> Categories,
+    IReadOnlyList<string> Authors,
+    int TotalCatalogBooks,
+    int AvailableBookTitles,
+    int TotalMatchedBooks,
+    int BorrowPeriodDays,
+    IReadOnlyDictionary<int, decimal> Ratings,
+    int Page = 1,
+    int PageSize = 12)
+{
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalMatchedBooks / (double)Math.Max(1, PageSize)));
+}
 
 public sealed record ReaderSpaceViewModel(
     Reader Reader,

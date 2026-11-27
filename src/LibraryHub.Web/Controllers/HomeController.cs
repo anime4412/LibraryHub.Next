@@ -9,111 +9,252 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LibraryHub.Web.Controllers;
 
-public sealed class HomeController(LibraryDbContext db, IPermissionService permissions) : Controller
+public sealed class HomeController(
+    LibraryDbContext db,
+    IPermissionService permissions,
+    CatalogReadCache catalogCache) : Controller
 {
-    public async Task<IActionResult> Index(string? q)
+    public async Task<IActionResult> Index(string? q, int page = 1)
     {
+        const int pageSize = 8;
+        page = Math.Max(1, page);
+        var ct = HttpContext.RequestAborted;
+        var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
+
         var query = db.Books.AsNoTracking().Include(x => x.Author).Include(x => x.Category)
             .Where(x => !x.IsDeleted
                 && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock));
+
         List<Book> books;
+        int totalMatchedBooks;
         if (!string.IsNullOrWhiteSpace(q))
         {
-            var candidates = await db.Books.AsNoTracking()
-                .Where(x => !x.IsDeleted
-                    && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
-                .Select(x => new
-                {
-                    x.Id,
-                    x.Title,
-                    x.Isbn,
-                    x.Keywords,
-                    x.Description,
-                    x.ViewCount,
-                    AuthorName = x.Author != null ? x.Author.Name : null,
-                    CategoryName = x.Category != null ? x.Category.Name : null
-                })
-                .ToListAsync();
-            var ranked = candidates
-                .Select(b => new
-                {
-                    b.Id,
-                    b.ViewCount,
-                    Score = SmartSearchHelper.ScoreBook(new Book
-                    {
-                        Id = b.Id,
-                        Title = b.Title,
-                        Isbn = b.Isbn,
-                        Keywords = b.Keywords,
-                        Description = b.Description,
-                        Language = "vi",
-                        Author = b.AuthorName is null ? null : new Author { Name = b.AuthorName },
-                        Category = b.CategoryName is null ? null : new Category { Name = b.CategoryName }
-                    }, q)
-                })
+            var (normQuery, queryTokens) = SmartSearchHelper.PrepareQuery(q);
+            var ranked = snapshot.ShelfBooks
+                .Select(b => (b.Id, b.ViewCount, Score: SmartSearchHelper.ScoreIndexedBook(b, normQuery, queryTokens)))
                 .Where(x => x.Score > 0)
                 .OrderByDescending(x => x.Score)
                 .ThenByDescending(x => x.ViewCount)
-                .Take(8)
                 .ToList();
-            var topIds = ranked.Select(x => x.Id).ToList();
+
+            totalMatchedBooks = ranked.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalMatchedBooks / (double)pageSize));
+            if (page > totalPages) page = totalPages;
+            var pageSlice = ranked.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            var topIds = pageSlice.Select(x => x.Id).ToList();
             if (topIds.Count == 0)
             {
                 books = [];
             }
             else
             {
-                var orderMap = ranked.Select((x, idx) => (x.Id, idx)).ToDictionary(x => x.Id, x => x.idx);
-                books = (await query.Where(x => topIds.Contains(x.Id)).ToListAsync())
+                var orderMap = new Dictionary<int, int>(pageSlice.Count);
+                for (var i = 0; i < pageSlice.Count; i++) orderMap[pageSlice[i].Id] = i;
+                books = (await query.Where(x => topIds.Contains(x.Id)).ToListAsync(ct))
                     .OrderBy(x => orderMap[x.Id])
                     .ToList();
             }
         }
         else
         {
-            books = await query.OrderByDescending(x => x.ViewCount).Take(8).ToListAsync();
+            totalMatchedBooks = snapshot.TotalActiveBooks;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalMatchedBooks / (double)pageSize));
+            if (page > totalPages) page = totalPages;
+            var pageIds = snapshot.ShelfBooks
+                .OrderByDescending(x => x.ViewCount)
+                .ThenBy(x => x.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => x.Id)
+                .ToList();
+
+            if (pageIds.Count == 0)
+            {
+                books = [];
+            }
+            else
+            {
+                var orderMap = new Dictionary<int, int>(pageIds.Count);
+                for (var i = 0; i < pageIds.Count; i++) orderMap[pageIds[i]] = i;
+                books = (await query.Where(x => pageIds.Contains(x.Id)).ToListAsync(ct))
+                    .OrderBy(x => orderMap[x.Id])
+                    .ToList();
+            }
         }
-        var newBooks = await db.Books.AsNoTracking().Include(x => x.Author).Include(x => x.Category)
-            .Where(x => !x.IsDeleted
-                && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
-            .OrderByDescending(x => x.CreatedAt).Take(4).ToListAsync();
-        var ids = books.Concat(newBooks).Select(x => x.Id).Distinct().ToList();
+
+        var newBookIds = snapshot.ShelfBooks
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Take(4)
+            .Select(x => x.Id)
+            .ToList();
+        var loadedById = books.ToDictionary(x => x.Id);
+        var missingNewIds = newBookIds.Where(id => !loadedById.ContainsKey(id)).ToList();
+        if (missingNewIds.Count > 0)
+        {
+            var extraNewBooks = await query.Where(x => missingNewIds.Contains(x.Id)).ToListAsync(ct);
+            foreach (var b in extraNewBooks) loadedById[b.Id] = b;
+        }
+        var newBooks = newBookIds
+            .Where(loadedById.ContainsKey)
+            .Select(id => loadedById[id])
+            .ToList();
+
+        var ids = loadedById.Keys.ToList();
         var ratings = ids.Count == 0
             ? new Dictionary<int, decimal>()
-            : await db.BookRatings.AsNoTracking().Where(x => ids.Contains(x.BookId))
+            : await db.BookRatings.AsNoTracking()
+                .Where(x => ids.Contains(x.BookId))
                 .GroupBy(x => x.BookId)
-                .ToDictionaryAsync(x => x.Key, x => x.Average(y => (decimal)y.Stars));
-        var categories = await (
-            from category in db.Categories.AsNoTracking()
-            where !category.IsDeleted
-            let bookCount = db.Books.Count(book => !book.IsDeleted
-                && (book.Status == BookStatus.Available || book.Status == BookStatus.OutOfStock)
-                && book.CategoryId == category.Id)
-            orderby bookCount descending, category.Name
-            select new CatalogCategoryRow(category.Id, category.Name, bookCount, category.ImagePath))
-            .Take(12).ToListAsync();
-        var settings = await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync() ?? new SystemSettings();
+                .ToDictionaryAsync(x => x.Key, x => x.Average(y => (decimal)y.Stars), ct);
+
         return View(new CatalogPage(
             q,
             books,
             newBooks,
-            categories,
-            await db.Books.CountAsync(x => !x.IsDeleted
-                && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock)),
-            await db.Readers.CountAsync(x => !x.IsDeleted),
-            settings.BorrowPeriodDays,
-            ratings));
+            snapshot.CategoryRows.Take(12).ToList(),
+            snapshot.TotalActiveBooks,
+            snapshot.TotalReaders,
+            snapshot.Settings.BorrowPeriodDays,
+            ratings,
+            page,
+            pageSize,
+            totalMatchedBooks,
+            snapshot.ShelfBooks));
+    }
+
+    [HttpGet("/catalog")]
+    [HttpGet("/books")]
+    public async Task<IActionResult> Catalog(
+        string? q,
+        int? categoryId,
+        string? author,
+        string? sort = "popular",
+        bool availableOnly = false,
+        int page = 1)
+    {
+        const int pageSize = 12;
+        page = Math.Max(1, page);
+        sort = string.IsNullOrWhiteSpace(sort) ? "popular" : sort.Trim().ToLowerInvariant();
+        var ct = HttpContext.RequestAborted;
+        var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
+
+        IEnumerable<IndexedBookSearchEntry> filtered = snapshot.ShelfBooks;
+        if (categoryId is > 0)
+            filtered = filtered.Where(x => x.CategoryId == categoryId.Value);
+        if (!string.IsNullOrWhiteSpace(author))
+        {
+            var trimmedAuthor = author.Trim();
+            filtered = filtered.Where(x => string.Equals(x.AuthorName, trimmedAuthor, StringComparison.OrdinalIgnoreCase));
+        }
+        if (availableOnly)
+            filtered = filtered.Where(x => x.Status == BookStatus.Available && x.AvailableQuantity > 0);
+
+        List<int> pageIds;
+        int totalMatchedBooks;
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var (normQuery, queryTokens) = SmartSearchHelper.PrepareQuery(q);
+            var scored = filtered
+                .Select(b => (Book: b, Score: SmartSearchHelper.ScoreIndexedBook(b, normQuery, queryTokens)))
+                .Where(x => x.Score > 0);
+
+            var ordered = sort switch
+            {
+                "newest" => scored.OrderByDescending(x => x.Score).ThenByDescending(x => x.Book.CreatedAt),
+                "year_desc" => scored.OrderByDescending(x => x.Score).ThenByDescending(x => x.Book.PublicationYear),
+                "year_asc" => scored.OrderByDescending(x => x.Score).ThenBy(x => x.Book.PublicationYear),
+                "title_asc" => scored.OrderByDescending(x => x.Score).ThenBy(x => x.Book.Title, StringComparer.CurrentCultureIgnoreCase),
+                _ => scored.OrderByDescending(x => x.Score).ThenByDescending(x => x.Book.ViewCount)
+            };
+
+            var rankedIds = ordered.Select(x => x.Book.Id).ToList();
+            totalMatchedBooks = rankedIds.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalMatchedBooks / (double)pageSize));
+            if (page > totalPages) page = totalPages;
+            pageIds = rankedIds.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        }
+        else
+        {
+            var ordered = sort switch
+            {
+                "newest" => filtered.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id),
+                "year_desc" => filtered.OrderByDescending(x => x.PublicationYear).ThenBy(x => x.Id),
+                "year_asc" => filtered.OrderBy(x => x.PublicationYear).ThenBy(x => x.Id),
+                "title_asc" => filtered.OrderBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id),
+                _ => filtered.OrderByDescending(x => x.ViewCount).ThenBy(x => x.Id)
+            };
+
+            var allIds = ordered.Select(x => x.Id).ToList();
+            totalMatchedBooks = allIds.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalMatchedBooks / (double)pageSize));
+            if (page > totalPages) page = totalPages;
+            pageIds = allIds.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        }
+
+        List<Book> books;
+        if (pageIds.Count == 0)
+        {
+            books = [];
+        }
+        else
+        {
+            var orderMap = new Dictionary<int, int>(pageIds.Count);
+            for (var i = 0; i < pageIds.Count; i++) orderMap[pageIds[i]] = i;
+            books = (await db.Books.AsNoTracking()
+                    .Include(x => x.Author)
+                    .Include(x => x.Category)
+                    .Where(x => pageIds.Contains(x.Id))
+                    .ToListAsync(ct))
+                .OrderBy(x => orderMap[x.Id])
+                .ToList();
+        }
+
+        var ratings = pageIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await db.BookRatings.AsNoTracking()
+                .Where(x => pageIds.Contains(x.BookId))
+                .GroupBy(x => x.BookId)
+                .ToDictionaryAsync(x => x.Key, x => x.Average(y => (decimal)y.Stars), ct);
+
+        return View(new DedicatedCatalogPage(
+            q,
+            categoryId,
+            author,
+            sort,
+            availableOnly,
+            books,
+            snapshot.CategoryRows,
+            snapshot.Authors,
+            snapshot.TotalActiveBooks,
+            snapshot.AvailableBookTitles,
+            totalMatchedBooks,
+            snapshot.Settings.BorrowPeriodDays,
+            ratings,
+            page,
+            pageSize));
     }
 
     [HttpGet("/books/{id:int}")]
     public async Task<IActionResult> Book(int id)
     {
-        await db.Books.Where(x => x.Id == id && !x.IsDeleted)
-            .ExecuteUpdateAsync(x => x.SetProperty(y => y.ViewCount, y => y.ViewCount + 1));
-        var book = await db.Books.AsNoTracking().Include(x => x.Author).Include(x => x.Category)
-            .Include(x => x.Publisher).Include(x => x.Shelf).SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+        var ct = HttpContext.RequestAborted;
+        var updated = await db.Books.Where(x => x.Id == id && !x.IsDeleted)
+            .ExecuteUpdateAsync(x => x.SetProperty(y => y.ViewCount, y => y.ViewCount + 1), ct);
+        if (updated == 0) return NotFound();
+
+        var book = await db.Books.AsNoTracking()
+            .Include(x => x.Author).Include(x => x.Category)
+            .Include(x => x.Publisher).Include(x => x.Shelf)
+            .SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
         if (book is null) return NotFound();
-        var ratings = db.BookRatings.AsNoTracking().Where(x => x.BookId == id);
+
+        var ratingStats = await db.BookRatings.AsNoTracking()
+            .Where(x => x.BookId == id)
+            .GroupBy(_ => 1)
+            .Select(g => new { Avg = g.Average(y => (decimal)y.Stars), Count = g.Count() })
+            .SingleOrDefaultAsync(ct);
+
         var comments = await (
             from comment in db.BookComments.AsNoTracking()
             join reader in db.Readers.AsNoTracking() on comment.ReaderId equals reader.Id
@@ -123,116 +264,149 @@ public sealed class HomeController(LibraryDbContext db, IPermissionService permi
                 comment,
                 reader,
                 db.BookCommentLikes.Count(x => x.BookCommentId == comment.Id)))
-            .Take(30).ToListAsync();
+            .Take(30).ToListAsync(ct);
+
         var readerId = User.Identity?.IsAuthenticated == true
             && Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
             ? await db.Readers.AsNoTracking().Where(x => x.UserAccountId == accountId && !x.IsDeleted)
-                .Select(x => (int?)x.Id).SingleOrDefaultAsync()
+                .Select(x => (int?)x.Id).SingleOrDefaultAsync(ct)
             : null;
+
         return View(new BookPageViewModel(
             book,
-            await ratings.AverageAsync(x => (decimal?)x.Stars) ?? 0,
-            await ratings.CountAsync(),
+            ratingStats?.Avg ?? 0,
+            ratingStats?.Count ?? 0,
             comments,
-            readerId.HasValue && await db.BookFavorites.AnyAsync(x => x.BookId == id && x.ReaderId == readerId.Value),
+            readerId.HasValue && await db.BookFavorites.AsNoTracking().AnyAsync(x => x.BookId == id && x.ReaderId == readerId.Value, ct),
             readerId.HasValue
-                ? await db.BookRatings.Where(x => x.BookId == id && x.ReaderId == readerId.Value)
-                    .Select(x => (int?)x.Stars).SingleOrDefaultAsync()
+                ? await db.BookRatings.AsNoTracking().Where(x => x.BookId == id && x.ReaderId == readerId.Value)
+                    .Select(x => (int?)x.Stars).SingleOrDefaultAsync(ct)
                 : null,
             readerId.HasValue
                 ? await db.ReadingHistories.AsNoTracking()
-                    .SingleOrDefaultAsync(x => x.BookId == id && x.ReaderId == readerId.Value)
+                    .SingleOrDefaultAsync(x => x.BookId == id && x.ReaderId == readerId.Value, ct)
                 : null));
     }
+
+    private static readonly HashSet<string> ValidReaderSections = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "overview", "cart", "borrows", "reservations", "fines",
+        "history", "favorites", "notifications", "profile"
+    };
 
     [Authorize]
     [HttpGet("/me/{section?}")]
     public async Task<IActionResult> ReaderSpace(string section = "overview")
     {
+        var ct = HttpContext.RequestAborted;
         section = section.Trim().ToLowerInvariant();
-        var sections = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "overview", "cart", "borrows", "reservations", "fines",
-            "history", "favorites", "notifications", "profile"
-        };
-        if (!sections.Contains(section)) return NotFound();
+        if (!ValidReaderSections.Contains(section)) return NotFound();
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
             return Challenge();
+
         var reader = await db.Readers.AsNoTracking()
-            .SingleOrDefaultAsync(x => x.UserAccountId == accountId && !x.IsDeleted);
+            .SingleOrDefaultAsync(x => x.UserAccountId == accountId && !x.IsDeleted, ct);
         if (reader is null) return Forbid();
+
+        var isOverview = section == "overview";
         var borrows = await db.BorrowSlips.AsNoTracking()
             .Include(x => x.Details).ThenInclude(x => x.Book)
+            .AsSplitQuery()
             .Where(x => x.ReaderId == reader.Id && (
                 x.Status == BorrowStatus.PendingApproval
                 || x.Status == BorrowStatus.ApprovedAwaitingPickup
                 || x.Status == BorrowStatus.Borrowing
                 || x.Status == BorrowStatus.Overdue
                 || x.Status == BorrowStatus.PendingExtension))
-            .OrderByDescending(x => x.RequestedAt).Take(50).ToListAsync();
-        var reservations = await (
-            from reservation in db.Reservations.AsNoTracking()
-            join book in db.Books.AsNoTracking() on reservation.BookId equals book.Id
-            where reservation.ReaderId == reader.Id
-                && (reservation.Status == ReservationStatus.Waiting
-                    || reservation.Status == ReservationStatus.Approved
-                    || reservation.Status == ReservationStatus.ReadyToBorrow)
-            orderby reservation.ReservedAt descending
-            select new ReaderReservationRow(reservation, book))
-            .Take(50).ToListAsync();
+            .OrderByDescending(x => x.RequestedAt).Take(50).ToListAsync(ct);
+
         var fines = await db.Fines.AsNoTracking().Include(x => x.Details)
             .Where(x => x.ReaderId == reader.Id)
-            .OrderByDescending(x => x.CreatedAt).Take(50).ToListAsync();
-        var reading = await (
-            from history in db.ReadingHistories.AsNoTracking()
-            join book in db.Books.AsNoTracking() on history.BookId equals book.Id
-            where history.ReaderId == reader.Id
-            orderby history.LastReadAt descending
-            select new ReaderHistoryRow(history, book))
-            .Take(30).ToListAsync();
-        var notifications = await db.Notifications.AsNoTracking()
-            .Where(x => x.RecipientAccountId == accountId)
-            .OrderByDescending(x => x.CreatedAt).Take(50).ToListAsync();
-        var favorites = await (
-            from favorite in db.BookFavorites.AsNoTracking()
-            join book in db.Books.AsNoTracking() on favorite.BookId equals book.Id
-            where favorite.ReaderId == reader.Id && !book.IsDeleted
-            orderby favorite.CreatedAt descending
-            select book).Take(30).ToListAsync();
+            .OrderByDescending(x => x.CreatedAt).Take(50).ToListAsync(ct);
+
+        IReadOnlyList<ReaderReservationRow> reservations = (isOverview || section == "reservations")
+            ? await (
+                from reservation in db.Reservations.AsNoTracking()
+                join book in db.Books.AsNoTracking() on reservation.BookId equals book.Id
+                where reservation.ReaderId == reader.Id
+                    && (reservation.Status == ReservationStatus.Waiting
+                        || reservation.Status == ReservationStatus.Approved
+                        || reservation.Status == ReservationStatus.ReadyToBorrow)
+                orderby reservation.ReservedAt descending
+                select new ReaderReservationRow(reservation, book))
+                .Take(50).ToListAsync(ct)
+            : [];
+
+        IReadOnlyList<ReaderHistoryRow> reading = (isOverview || section == "history")
+            ? await (
+                from history in db.ReadingHistories.AsNoTracking()
+                join book in db.Books.AsNoTracking() on history.BookId equals book.Id
+                where history.ReaderId == reader.Id
+                orderby history.LastReadAt descending
+                select new ReaderHistoryRow(history, book))
+                .Take(30).ToListAsync(ct)
+            : [];
+
+        IReadOnlyList<Notification> notifications;
+        int unreadNotifications;
+        if (isOverview || section == "notifications")
+        {
+            notifications = await db.Notifications.AsNoTracking()
+                .Where(x => x.RecipientAccountId == accountId)
+                .OrderByDescending(x => x.CreatedAt).Take(50).ToListAsync(ct);
+            unreadNotifications = notifications.Count(x => !x.IsRead);
+        }
+        else
+        {
+            notifications = [];
+            unreadNotifications = await db.Notifications.AsNoTracking()
+                .CountAsync(x => x.RecipientAccountId == accountId && !x.IsRead, ct);
+        }
+
+        IReadOnlyList<Book> favorites = (isOverview || section == "favorites")
+            ? await (
+                from favorite in db.BookFavorites.AsNoTracking()
+                join book in db.Books.AsNoTracking() on favorite.BookId equals book.Id
+                where favorite.ReaderId == reader.Id && !book.IsDeleted
+                orderby favorite.CreatedAt descending
+                select book).Take(30).ToListAsync(ct)
+            : [];
+
         var featuredBookIds = section == "profile"
             ? await db.ReaderFeaturedBooks.AsNoTracking()
                 .Where(x => x.ReaderId == reader.Id)
                 .OrderBy(x => x.DisplayOrder)
                 .Select(x => x.BookId)
-                .ToListAsync()
+                .ToListAsync(ct)
             : null;
         var showcaseBooks = section == "profile"
             ? await db.Books.AsNoTracking()
                 .Where(x => !x.IsDeleted && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
                 .OrderBy(x => x.Title)
                 .Take(100)
-                .ToListAsync()
+                .ToListAsync(ct)
             : null;
+
         return View(new ReaderSpaceViewModel(
             reader, borrows, reservations, fines, reading, notifications, favorites,
-            notifications.Count(x => !x.IsRead),
-            section, featuredBookIds, showcaseBooks));
+            unreadNotifications, section, featuredBookIds, showcaseBooks));
     }
 
     [HttpGet("/readers/{id:int}")]
     public async Task<IActionResult> ReaderProfile(int id)
     {
-        var reader = await db.Readers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+        var ct = HttpContext.RequestAborted;
+        var reader = await db.Readers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
         if (reader is null) return NotFound();
         var featuredIds = await db.ReaderFeaturedBooks.AsNoTracking()
             .Where(x => x.ReaderId == id)
             .OrderBy(x => x.DisplayOrder)
             .Select(x => x.BookId)
-            .ToListAsync();
+            .ToListAsync(ct);
         var featuredMap = featuredIds.Count > 0
             ? await db.Books.AsNoTracking().Include(x => x.Author)
                 .Where(x => featuredIds.Contains(x.Id) && !x.IsDeleted)
-                .ToDictionaryAsync(x => x.Id)
+                .ToDictionaryAsync(x => x.Id, ct)
             : new Dictionary<int, Book>();
         var featuredBooks = featuredIds.Where(featuredMap.ContainsKey).Select(i => featuredMap[i]).ToList();
         var comments = await (
@@ -242,7 +416,7 @@ public sealed class HomeController(LibraryDbContext db, IPermissionService permi
             orderby comment.CreatedAt descending
             select new ProfileCommentRow(comment, author))
             .Take(40)
-            .ToListAsync();
+            .ToListAsync(ct);
         var canPost = User.Identity?.IsAuthenticated == true
             && !User.IsInRole("Staff")
             && !User.IsInRole("Administrator");
@@ -269,44 +443,54 @@ public sealed class HomeController(LibraryDbContext db, IPermissionService permi
     [HttpGet("/admin")]
     public async Task<IActionResult> Admin()
     {
+        var ct = HttpContext.RequestAborted;
         if (!User.IsInRole("Administrator")
             && (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
-                || !await permissions.HasAsync(accountId, PermissionCodes.ReportView, HttpContext.RequestAborted)))
+                || !await permissions.HasAsync(accountId, PermissionCodes.ReportView, ct)))
             return Forbid();
+
+        var borrowCounts = await db.BorrowSlips.AsNoTracking()
+            .GroupBy(x => x.Status)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
+        var borrowingTotal = borrowCounts.GetValueOrDefault(BorrowStatus.Borrowing)
+            + borrowCounts.GetValueOrDefault(BorrowStatus.Overdue)
+            + borrowCounts.GetValueOrDefault(BorrowStatus.PendingExtension);
+
         var vm = new AdminDashboard(
-            await db.Books.CountAsync(x => !x.IsDeleted),
-            await db.Readers.CountAsync(x => !x.IsDeleted),
-            await db.BorrowSlips.CountAsync(x => x.Status == BorrowStatus.Borrowing
-                || x.Status == BorrowStatus.Overdue
-                || x.Status == BorrowStatus.PendingExtension),
-            await db.Fines.Where(x => x.Status != FineStatus.Paid
+            await db.Books.AsNoTracking().CountAsync(x => !x.IsDeleted, ct),
+            await db.Readers.AsNoTracking().CountAsync(x => !x.IsDeleted, ct),
+            borrowingTotal,
+            await db.Fines.AsNoTracking()
+                .Where(x => x.Status != FineStatus.Paid
                     && x.Status != FineStatus.Waived
                     && x.Status != FineStatus.Cancelled)
-                .SumAsync(x => (decimal?)(x.Amount - x.PaidAmount)) ?? 0,
-            await db.BorrowSlips.CountAsync(x => x.Status == BorrowStatus.PendingApproval),
-            await db.BorrowSlips.CountAsync(x => x.Status == BorrowStatus.PendingExtension),
-            await db.SupportTickets.CountAsync(x => x.Status != SupportTicketStatus.Closed),
-            await db.Reservations.CountAsync(x => x.Status == ReservationStatus.Waiting
-                || x.Status == ReservationStatus.Approved || x.Status == ReservationStatus.ReadyToBorrow),
+                .SumAsync(x => (decimal?)(x.Amount - x.PaidAmount), ct) ?? 0,
+            borrowCounts.GetValueOrDefault(BorrowStatus.PendingApproval),
+            borrowCounts.GetValueOrDefault(BorrowStatus.PendingExtension),
+            await db.SupportTickets.AsNoTracking().CountAsync(x => x.Status != SupportTicketStatus.Closed, ct),
+            await db.Reservations.AsNoTracking().CountAsync(x => x.Status == ReservationStatus.Waiting
+                || x.Status == ReservationStatus.Approved || x.Status == ReservationStatus.ReadyToBorrow, ct),
             await db.BorrowSlips.AsNoTracking().Include(x => x.Reader)
                 .Where(x => x.Status == BorrowStatus.PendingApproval
                     || x.Status == BorrowStatus.ApprovedAwaitingPickup
                     || x.Status == BorrowStatus.Borrowing
                     || x.Status == BorrowStatus.Overdue
                     || x.Status == BorrowStatus.PendingExtension)
-                .OrderByDescending(x => x.RequestedAt).Take(8).ToListAsync(),
-            await (from detail in db.BorrowDetails
-                join book in db.Books on detail.BookId equals book.Id
+                .OrderByDescending(x => x.RequestedAt).Take(8).ToListAsync(ct),
+            await (from detail in db.BorrowDetails.AsNoTracking()
+                join book in db.Books.AsNoTracking() on detail.BookId equals book.Id
                 group detail by new { book.Id, book.Title } into grouped
                 orderby grouped.Sum(x => x.Quantity) descending
                 select new BookPopularityRow(grouped.Key.Id, grouped.Key.Title, grouped.Sum(x => x.Quantity)))
-                .Take(5).ToListAsync(),
-            await (from slip in db.BorrowSlips
-                join reader in db.Readers on slip.ReaderId equals reader.Id
+                .Take(5).ToListAsync(ct),
+            await (from slip in db.BorrowSlips.AsNoTracking()
+                join reader in db.Readers.AsNoTracking() on slip.ReaderId equals reader.Id
                 group slip by new { reader.Id, reader.FullName } into grouped
                 orderby grouped.Count() descending
                 select new ReaderActivityRow(grouped.Key.Id, grouped.Key.FullName, grouped.Count()))
-                .Take(5).ToListAsync());
+                .Take(5).ToListAsync(ct));
         return View(vm);
     }
 }

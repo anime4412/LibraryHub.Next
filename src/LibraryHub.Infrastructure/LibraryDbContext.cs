@@ -352,25 +352,25 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
                 && (x.ExpiresAt <= now || (x.ExpiresAt == null && x.ReservedAt <= legacyCutoff)))
             .ToListAsync(ct);
     public Task<int?> FindEmployeeIdByAccountAsync(Guid accountId, CancellationToken ct) =>
-        (from sa in StaffAccounts
-         join e in Employees on sa.EmployeeId equals e.Id
+        (from sa in StaffAccounts.AsNoTracking()
+         join e in Employees.AsNoTracking() on sa.EmployeeId equals e.Id
          where sa.UserAccountId == accountId
              && !e.IsDeleted
              && e.Status == EmploymentStatus.Working
          select (int?)sa.EmployeeId).SingleOrDefaultAsync(ct);
     public async Task<PermissionEffect?> FindUserPermissionAsync(int employeeId, string code, CancellationToken ct) =>
-        await (from up in UserPermissions
-               join e in Employees on up.EmployeeId equals e.Id
-               join p in Permissions on up.PermissionId equals p.Id
+        await (from up in UserPermissions.AsNoTracking()
+               join e in Employees.AsNoTracking() on up.EmployeeId equals e.Id
+               join p in Permissions.AsNoTracking() on up.PermissionId equals p.Id
                where up.EmployeeId == employeeId
                    && !e.IsDeleted
                    && e.Status == EmploymentStatus.Working
                    && p.Code == code
                select (PermissionEffect?)up.Effect).SingleOrDefaultAsync(ct);
     public async Task<IReadOnlyList<PermissionEffect>> FindRolePermissionsAsync(int employeeId, string code, CancellationToken ct) =>
-        await (from e in Employees
-               join rp in RolePermissions on e.RoleId equals rp.RoleId
-               join p in Permissions on rp.PermissionId equals p.Id
+        await (from e in Employees.AsNoTracking()
+               join rp in RolePermissions.AsNoTracking() on e.RoleId equals rp.RoleId
+               join p in Permissions.AsNoTracking() on rp.PermissionId equals p.Id
                where e.Id == employeeId
                    && !e.IsDeleted
                    && e.Status == EmploymentStatus.Working
@@ -390,7 +390,7 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
     }
 
     private IQueryable<BorrowSlip> BorrowQuery() =>
-        BorrowSlips.Include(x => x.Reader).Include(x => x.Details).ThenInclude(x => x.Book);
+        BorrowSlips.Include(x => x.Reader).Include(x => x.Details).ThenInclude(x => x.Book).AsSplitQuery();
     private static void ConfigureRows(ModelBuilder b)
     {
         foreach (var t in b.Model.GetEntityTypes().Where(x => typeof(Entity).IsAssignableFrom(x.ClrType)))

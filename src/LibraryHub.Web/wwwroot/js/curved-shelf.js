@@ -286,12 +286,14 @@
 
       tapeEl.append(spEl, cvEl);
       stage.appendChild(tapeEl);
-      tapes.push({ v, bookIdx: i, el: tapeEl, spEl, cvEl, lift: 0 });
+      tapes.push({ v, bookIdx: i, el: tapeEl, spEl, cvEl, lift: 0, visible: true });
     }
   }
 
-  // Arc Geometry State
+  // Arc Geometry State (cached on resize/scroll — zero layout thrash inside rAF)
   let H = 320, ws = 54, d = 168, gap = 11, U = 416;
+  let cyPct = 48;
+  let heroLeft = 0, heroTop = 0, heroWidth = window.innerWidth, heroHeight = 680;
   const P = 1400;
   let XS = [];
 
@@ -306,18 +308,29 @@
     }
   }
 
+  function syncHeroRect() {
+    const r = root.getBoundingClientRect();
+    heroLeft = r.left;
+    heroTop = r.top;
+    heroWidth = r.width || window.innerWidth;
+    heroHeight = r.height || 680;
+  }
+
   function syncMeasurements() {
     H = probe.clientHeight || 320;
     ws = (H * 116) / 720;
     d = (H * 474) / 720;
     gap = H * 0.032;
     U = window.innerWidth <= 767 ? H * 1.15 : H * 1.45;
+    cyPct = parseFloat(getComputedStyle(root).getPropertyValue('--cy')) || 48;
     recomputeXS();
     root.style.setProperty('--ws', `${ws}px`);
     root.style.setProperty('--d', `${d}px`);
+    syncHeroRect();
   }
   syncMeasurements();
-  window.addEventListener('resize', syncMeasurements);
+  window.addEventListener('resize', syncMeasurements, { passive: true });
+  window.addEventListener('scroll', syncHeroRect, { passive: true });
 
   const smoothstep = (val) => {
     const x = Math.max(0, Math.min(1, val));
@@ -356,6 +369,10 @@
   let tiltX = 0;
   let tiltY = 0;
   let hoveredTape = null;
+  let hoveredTarget = null;
+  let ptrX = 0.5;
+  let ptrY = 0.45;
+  let isDarkTheme = document.documentElement.dataset.theme === 'dark';
   let detailAnimations = [];
 
   // Mask Slide Caption Swap (no opacity fades, mask clip slide per prompt)
@@ -419,9 +436,18 @@
     }
   });
   root.addEventListener('pointerleave', () => {
+    hoveredTarget = null;
     root.classList.remove('is-cursor-active');
     cursor?.classList.remove('visible');
   });
+
+  root.addEventListener('pointermove', (e) => {
+    hoveredTarget = e.target;
+    if (heroWidth > 0 && heroHeight > 0) {
+      ptrX = (e.clientX - heroLeft) / heroWidth;
+      ptrY = (e.clientY - heroTop) / heroHeight;
+    }
+  }, { passive: true });
 
   window.addEventListener('pointermove', (e) => {
     mouseX = e.clientX;
@@ -659,20 +685,124 @@
     }
   });
 
-  // Main Single rAF Loop
+  // Track global Light / Dark mode changes for ambient particle field
+  function syncThemeState() {
+    isDarkTheme = document.documentElement.dataset.theme === 'dark';
+  }
+  new MutationObserver(syncThemeState).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme']
+  });
+  syncThemeState();
+
+  // =========================================================================
+  // 8. Hero Interactive Particle Field (merged into single hero rAF)
+  // =========================================================================
+  const webglCanvas = document.getElementById('rhWebglCanvas');
+
+  let renderMotesFrame = null;
+  if (webglCanvas) {
+    const wCtx = webglCanvas.getContext('2d');
+    let cw = 0;
+    let ch = 0;
+    const resizeWebgl = () => {
+      syncHeroRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = Math.max(1, heroWidth);
+      ch = Math.max(1, heroHeight);
+      webglCanvas.width = Math.round(cw * dpr);
+      webglCanvas.height = Math.round(ch * dpr);
+      wCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeWebgl();
+    window.addEventListener('resize', resizeWebgl, { passive: true });
+
+    const moteCount = window.innerWidth <= 767 ? 42 : 95;
+    const motes = Array.from({ length: moteCount }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 41) % 100) / 100,
+      r: 1.1 + (i % 4) * 0.75,
+      vx: ((i % 7) - 3) * 0.00018,
+      vy: -0.00015 - (i % 5) * 0.00009,
+      phase: i * 0.65
+    }));
+
+    renderMotesFrame = (now) => {
+      if (!wCtx) return;
+
+      wCtx.clearRect(0, 0, cw, ch);
+      const scrollVel = Math.min(1.5, Math.abs(T - s) * 1.4);
+
+      const gx = cw * (0.5 + (ptrX - 0.5) * 0.28);
+      const gy = ch * (0.46 + (ptrY - 0.46) * 0.22);
+      const grad = wCtx.createRadialGradient(gx, gy, 12, gx, gy, Math.max(cw, ch) * 0.42);
+      if (isDarkTheme) {
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+        grad.addColorStop(0.45, 'rgba(245, 158, 11, 0.08)');
+        grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      } else {
+        grad.addColorStop(0, 'rgba(255, 248, 220, 0.34)');
+        grad.addColorStop(0.5, 'rgba(217, 119, 6, 0.09)');
+        grad.addColorStop(1, 'rgba(255, 248, 220, 0)');
+      }
+      wCtx.fillStyle = grad;
+      wCtx.fillRect(0, 0, cw, ch);
+
+      for (const m of motes) {
+        if (!reducedMotion) {
+          const dx = ptrX - m.x;
+          const dy = ptrY - m.y;
+          const distSq = dx * dx + dy * dy + 0.02;
+          m.x += m.vx + (dx / distSq) * 0.000018 + (T - s) * 0.0006;
+          m.y += m.vy - scrollVel * 0.0004;
+          if (m.x < 0) m.x += 1;
+          if (m.x > 1) m.x -= 1;
+          if (m.y < 0) m.y += 1;
+          if (m.y > 1) m.y -= 1;
+        }
+        const alpha = 0.28 + 0.45 * Math.sin(now * 0.0022 + m.phase);
+        wCtx.beginPath();
+        wCtx.arc(m.x * cw, m.y * ch, m.r, 0, Math.PI * 2);
+        wCtx.fillStyle = isDarkTheme
+          ? (m.phase % 2 > 1 ? `rgba(56, 189, 248, ${alpha.toFixed(2)})` : `rgba(251, 191, 36, ${alpha.toFixed(2)})`)
+          : `rgba(180, 118, 42, ${(alpha * 0.65).toFixed(2)})`;
+        wCtx.fill();
+      }
+    };
+  }
+
+  // Main Single Visibility-Gated rAF Loop (0% CPU when scrolled off-screen or tab hidden)
   let lastTime = performance.now();
   let isHeroVisible = true;
+  let heroRafId = 0;
+
+  function ensureHeroLoop() {
+    if (!heroRafId && !document.hidden && (isHeroVisible || isDetailOpen)) {
+      lastTime = performance.now();
+      heroRafId = requestAnimationFrame(tick);
+    }
+  }
+
   const heroObserver = new IntersectionObserver((entries) => {
     isHeroVisible = entries.some((e) => e.isIntersecting);
+    if (isHeroVisible) {
+      syncHeroRect();
+      ensureHeroLoop();
+    }
   }, { threshold: 0.02 });
   heroObserver.observe(root);
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) ensureHeroLoop();
+  });
+
   function tick(now) {
-    requestAnimationFrame(tick);
-    if (!isHeroVisible && !isDetailOpen) {
+    heroRafId = 0;
+    if (document.hidden || (!isHeroVisible && !isDetailOpen)) {
       lastTime = now;
       return;
     }
+    heroRafId = requestAnimationFrame(tick);
 
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
@@ -700,19 +830,18 @@
       updateCaption(activeBookIdx, dir);
     }
 
-    // 3. Cover tilt
-    const heroRect = root.getBoundingClientRect();
-    const shelfCy = heroRect.top + heroRect.height * 0.41;
-    const W = heroRect.width;
+    // 3. Cover tilt (uses cached hero bounds — zero getBoundingClientRect reflows)
+    const shelfCy = heroTop + heroHeight * 0.41;
+    const W = heroWidth;
     const onActiveCover =
       !isDetailOpen &&
       Math.abs(T - s) < 0.3 &&
-      Math.abs(mouseX - (heroRect.left + W / 2)) < 0.55 * d &&
+      Math.abs(mouseX - (heroLeft + W / 2)) < 0.55 * d &&
       Math.abs(mouseY - shelfCy) < 0.55 * H;
 
     const targetTiltY = onActiveCover
-      ? ((mouseX - (heroRect.left + W / 2)) / (0.55 * d)) * 8
-      : ((mouseX - (heroRect.left + W / 2)) / Math.max(1, W)) * 4;
+      ? ((mouseX - (heroLeft + W / 2)) / (0.55 * d)) * 8
+      : ((mouseX - (heroLeft + W / 2)) / Math.max(1, W)) * 4;
     const targetTiltX = onActiveCover ? -((mouseY - shelfCy) / (H / 2)) * 5 : 0;
 
     const tiltAlpha = reducedMotion ? 1 : 1 - Math.exp(-7 * dt);
@@ -724,10 +853,16 @@
       const r = rel(t.v, s);
       const u = F(r);
       if (Math.abs(u) > U * 1.95) {
-        t.el.style.display = 'none';
+        if (t.visible) {
+          t.el.style.display = 'none';
+          t.visible = false;
+        }
         continue;
       }
-      t.el.style.display = 'block';
+      if (!t.visible) {
+        t.el.style.display = 'block';
+        t.visible = true;
+      }
 
       const o = smoothstep(Math.max(0, 1 - Math.abs(r)));
       const sc = scl(u);
@@ -752,11 +887,11 @@
       t.cvEl.style.setProperty('--shade', cvShade.toFixed(3));
     }
 
-    // 5. Play ring placement & scale
+    // 5. Play ring placement & scale (uses cached cyPct — zero getComputedStyle reflows)
     if (playRing) {
       const ringScale = isDetailOpen ? 0 : smoothstep(Math.max(0, 1 - Math.abs(T - s) * 3));
       const ringLeft = W / 2 - d / 2 - 6;
-      const ringTop = heroRect.height * 0.41 + 0.36 * H;
+      const ringTop = heroHeight * (cyPct / 100) + 0.36 * H;
       playRing.style.left = `${ringLeft.toFixed(1)}px`;
       playRing.style.top = `${ringTop.toFixed(1)}px`;
       playRing.style.transform = `translate(-50%, -50%) scale(${ringScale.toFixed(3)})`;
@@ -783,14 +918,14 @@
       timelineDot.style.left = `${pct.toFixed(2)}%`;
     }
 
-    // 7. Custom cursor smoothing & state
+    // 7. Custom cursor smoothing & state (uses pointermove target — zero elementFromPoint hit-testing)
     if (cursor && isFinePointer && root.classList.contains('is-cursor-active')) {
       const cAlpha = 1 - Math.exp(-16 * dt);
       cursorX += (mouseX - cursorX) * cAlpha;
       cursorY += (mouseY - cursorY) * cAlpha;
       cursor.style.transform = `translate3d(${cursorX.toFixed(1)}px, ${cursorY.toFixed(1)}px, 0)`;
 
-      const elAt = document.elementFromPoint(mouseX, mouseY);
+      const elAt = hoveredTarget instanceof Element ? hoveredTarget : null;
       const overCover = !!elAt?.closest('.vhs-cv') && Math.abs(T - s) < 0.3 && !isDetailOpen;
       const overSpine = !!elAt?.closest('.vhs-sp') && !overCover && !isDetailOpen;
       const overBtn = !!elAt?.closest('button, a, .vhs-timeline, .vhs-play-ring');
@@ -799,7 +934,27 @@
       cursor.classList.toggle('spine', overSpine && !overBtn);
       cursor.classList.toggle('btn', overBtn && !overCover);
     }
+
+    // 8. Merged ambient particle field & FPS telemetry
+    renderMotesFrame?.(now);
   }
 
-  requestAnimationFrame(tick);
+  // Magnetic Hover Micro-Interactions on Hero Controls
+  if (isFinePointer && !reducedMotion) {
+    document.querySelectorAll('[data-magnetic], .vhs-arrow, .vhs-play-ring').forEach((el) => {
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) * 0.26;
+        const dy = (e.clientY - (r.top + r.height / 2)) * 0.26;
+        el.style.transform = el.classList.contains('vhs-arrow')
+          ? `translate(${dx.toFixed(1)}px, calc(-50% + ${dy.toFixed(1)}px))`
+          : `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      });
+      el.addEventListener('pointerleave', () => {
+        el.style.transform = '';
+      });
+    });
+  }
+
+  ensureHeroLoop();
 })();

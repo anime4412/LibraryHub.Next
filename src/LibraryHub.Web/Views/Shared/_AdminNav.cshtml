@@ -13,6 +13,7 @@
     <a class="@(section == "help" ? "active" : "")" href="/help">Hướng dẫn sử dụng</a>
     @if (User.IsInRole("Administrator"))
     {
+        <a class="@(section == "rbac" ? "active" : "")" href="/admin/rbac">Phân quyền</a>
         <a class="@(section == "settings" ? "active" : "")" href="/admin/settings">Cấu hình</a>
     }
     <small>TÀI KHOẢN</small>

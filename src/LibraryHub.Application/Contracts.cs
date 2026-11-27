@@ -100,6 +100,16 @@ public interface IFineCalculator { FineQuote Calculate(FineInput input); }
 public interface IPermissionService
 {
     Task<bool> HasAsync(Guid accountId, string permissionCode, CancellationToken cancellationToken);
+
+    async Task<bool> HasAnyAsync(
+        Guid accountId,
+        IReadOnlyList<string> permissionCodes,
+        CancellationToken cancellationToken)
+    {
+        foreach (var code in permissionCodes)
+            if (await HasAsync(accountId, code, cancellationToken)) return true;
+        return false;
+    }
 }
 public interface IPermissionSeeder
 {

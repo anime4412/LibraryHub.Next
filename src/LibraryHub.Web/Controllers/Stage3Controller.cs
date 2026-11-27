@@ -192,9 +192,6 @@ public sealed class Stage3Controller(LibraryDbContext db, IPermissionService per
     private async Task<bool> HasAny(params string[] codes)
     {
         if (User.IsInRole("Administrator")) return true;
-        var accountId = AccountId();
-        foreach (var code in codes)
-            if (await permissions.HasAsync(accountId, code, HttpContext.RequestAborted)) return true;
-        return false;
+        return await permissions.HasAnyAsync(AccountId(), codes, HttpContext.RequestAborted);
     }
 }

@@ -98,11 +98,34 @@ public sealed class PermissionService(ILibraryStore store) : IPermissionService
 {
     public async Task<bool> HasAsync(Guid accountId, string permissionCode, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(permissionCode)) return false;
         var employeeId = await store.FindEmployeeIdByAccountAsync(accountId, cancellationToken);
-        if (!employeeId.HasValue || string.IsNullOrWhiteSpace(permissionCode)) return false;
-        var user = await store.FindUserPermissionAsync(employeeId.Value, permissionCode, cancellationToken);
+        return employeeId.HasValue && await HasForEmployeeAsync(employeeId.Value, permissionCode, cancellationToken);
+    }
+
+    public async Task<bool> HasAnyAsync(
+        Guid accountId,
+        IReadOnlyList<string> permissionCodes,
+        CancellationToken cancellationToken)
+    {
+        if (permissionCodes.Count == 0) return false;
+        var employeeId = await store.FindEmployeeIdByAccountAsync(accountId, cancellationToken);
+        if (!employeeId.HasValue) return false;
+
+        foreach (var code in permissionCodes)
+        {
+            if (string.IsNullOrWhiteSpace(code)) continue;
+            if (await HasForEmployeeAsync(employeeId.Value, code, cancellationToken))
+                return true;
+        }
+        return false;
+    }
+
+    private async Task<bool> HasForEmployeeAsync(int employeeId, string permissionCode, CancellationToken cancellationToken)
+    {
+        var user = await store.FindUserPermissionAsync(employeeId, permissionCode, cancellationToken);
         if (user.HasValue) return user == PermissionEffect.Allow;
-        var role = await store.FindRolePermissionsAsync(employeeId.Value, permissionCode, cancellationToken);
+        var role = await store.FindRolePermissionsAsync(employeeId, permissionCode, cancellationToken);
         return !role.Contains(PermissionEffect.Deny) && role.Contains(PermissionEffect.Allow);
     }
 }

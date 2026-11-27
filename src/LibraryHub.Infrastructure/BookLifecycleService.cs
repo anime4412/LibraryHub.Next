@@ -32,6 +32,7 @@ public sealed class BookLifecycleService(
         var reservationQuery = db.Reservations.AsNoTracking()
             .Where(x => x.BookId == bookId && ActiveReservationStatuses.Contains(x.Status));
 
+        var reservationCount = await reservationQuery.CountAsync(cancellationToken);
         return new BookLifecycleImpact(
             await activeBorrowQuery.Select(x => x.ReaderId).Distinct().CountAsync(cancellationToken),
             await activeBorrowQuery.SelectMany(x => x.Details)
@@ -41,8 +42,8 @@ public sealed class BookLifecycleService(
             await pendingBorrowQuery.SelectMany(x => x.Details)
                 .Where(x => x.BookId == bookId)
                 .SumAsync(x => (int?)x.Quantity, cancellationToken) ?? 0,
-            await reservationQuery.CountAsync(cancellationToken),
-            await reservationQuery.CountAsync(cancellationToken));
+            reservationCount,
+            reservationCount);
     }
 
     public Task<BookLifecycleResult> SuspendAsync(

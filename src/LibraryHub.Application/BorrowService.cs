@@ -43,9 +43,11 @@ public sealed class BorrowService(
                 CreatedByAccountId = command.RequestedBy,
                 IdempotencyKey = command.IdempotencyKey
             };
+            var booksById = await store.FindBooksByIdsAsync(lines.Select(x => x.BookId).ToList(), ct);
             foreach (var line in lines)
             {
-                var book = await store.FindBookAsync(line.BookId, ct) ?? throw Rule("book.not_found", "Không tìm thấy sách.");
+                if (!booksById.TryGetValue(line.BookId, out var book))
+                    throw Rule("book.not_found", "Không tìm thấy sách.");
                 if (book.IsDeleted || book.Status is not (BookStatus.Available or BookStatus.OutOfStock))
                     throw Rule("book.unavailable", $"Sách '{book.Title}' không khả dụng.");
                 slip.Details.Add(new BorrowDetail { BookId = book.Id, Quantity = line.Quantity, BorrowPrice = book.Price });
@@ -443,15 +445,29 @@ public sealed class BorrowService(
                 ? (hasDamageOrLoss ? BorrowStatus.LostOrDamaged : BorrowStatus.Returned)
                 : (anyRemainingOverdue ? BorrowStatus.Overdue : BorrowStatus.Borrowing);
             if (complete) slip.ReturnedAt = clock.UtcNow;
-            await store.SaveChangesAsync(ct);
-            foreach (var returnEntry in returnEntries)
+            if (fine is null)
             {
-                returnEntry.ResultSlipId = slip.Id;
-                returnEntry.ResultStatus = slip.Status;
-                returnEntry.FineId = fine?.Id;
-                returnEntry.FineAmount = fine?.Amount ?? 0;
+                foreach (var returnEntry in returnEntries)
+                {
+                    returnEntry.ResultSlipId = slip.Id;
+                    returnEntry.ResultStatus = slip.Status;
+                    returnEntry.FineId = null;
+                    returnEntry.FineAmount = 0;
+                }
+                await store.SaveChangesAsync(ct);
             }
-            await store.SaveChangesAsync(ct);
+            else
+            {
+                await store.SaveChangesAsync(ct);
+                foreach (var returnEntry in returnEntries)
+                {
+                    returnEntry.ResultSlipId = slip.Id;
+                    returnEntry.ResultStatus = slip.Status;
+                    returnEntry.FineId = fine.Id;
+                    returnEntry.FineAmount = fine.Amount;
+                }
+                await store.SaveChangesAsync(ct);
+            }
             await Notify(slip, complete ? NotificationType.ReturnCompleted : NotificationType.ReturnPartiallyCompleted,
                 complete ? "Đã hoàn tất trả sách" : "Đã trả một phần",
                 fine is null ? "Không phát sinh phạt." : $"Phát sinh {fine.Amount:N0}đ tiền phạt.", ct);

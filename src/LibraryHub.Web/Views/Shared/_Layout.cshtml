@@ -10,11 +10,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>@ViewData["Title"] · LibraryHub</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230C1529'/%3E%3Cpath d='M8 9.5A2.5 2.5 0 0 1 10.5 7H15v17a2.5 2.5 0 0 0-2.5-2.5H8V9.5Zm16 0A2.5 2.5 0 0 0 21.5 7H17v17a2.5 2.5 0 0 1 2.5-2.5H24V9.5Z' fill='none' stroke='%23F59E0B' stroke-width='1.8'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
     <style>@@import url('@Url.Content("~/lib/bootstrap/dist/css/bootstrap.min.css")') layer(bootstrap);</style>
+    <link rel="stylesheet" href="~/lib/lenis/lenis.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/design-system.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/atelier-theme.css" asp-append-version="true" />
 </head>
 <body>
     <div id="nav-progress-bar" class="nav-progress-bar" aria-hidden="true"></div>
@@ -55,7 +58,7 @@
 
             <nav id="main-navigation" aria-label="Điều hướng chính">
                 <a class="@(path == "/" ? "active" : null)" href="/">TRANG CHỦ</a>
-                <a href="/#catalog">KHO SÁCH</a>
+                <a class="@(path.StartsWith("/catalog") || path == "/books" ? "active" : null)" href="/catalog">KHO SÁCH</a>
                 <a href="/#categories">DANH MỤC</a>
                 <a href="/#new-arrivals">SÁCH MỚI</a>
                 @if (isAuth && !isInternal)
@@ -70,10 +73,7 @@
                 {
                     <a class="@(path.StartsWith("/notifications") ? "active" : null)" href="/notifications">THÔNG BÁO</a>
                 }
-                else
-                {
-                    <a class="@(path.StartsWith("/help") ? "active" : null)" href="/help">HƯỚNG DẪN</a>
-                }
+                <a class="@(path.StartsWith("/help") ? "active" : null)" href="/help">HƯỚNG DẪN</a>
             </nav>
 
             <div class="header-actions">
@@ -126,7 +126,15 @@
                                         <input type="hidden" name="Email" value="@acct.Item2" />
                                         <input type="hidden" name="Password" value="@acct.Item3" />
                                         <input type="hidden" name="RememberMe" value="true" />
-                                        <input type="hidden" name="ReturnUrl" value="@(Context.Request.Path.Value?.StartsWith("/login") == true || Context.Request.Path.Value?.StartsWith("/register") == true ? Context.Request.Query["returnUrl"].ToString() : Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
+                                        @{
+                                            var rawQuickReturn = Context.Request.Path.Value?.StartsWith("/login") == true || Context.Request.Path.Value?.StartsWith("/register") == true
+                                                ? Context.Request.Query["returnUrl"].ToString()
+                                                : $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+                                            var safeQuickReturn = !string.IsNullOrWhiteSpace(rawQuickReturn) && Url.IsLocalUrl(rawQuickReturn)
+                                                ? rawQuickReturn
+                                                : "";
+                                        }
+                                        <input type="hidden" name="ReturnUrl" value="@safeQuickReturn" />
                                         <button type="submit" class="quick-login-option">
                                             <span><strong>@acct.Item1</strong><small>@acct.Item2</small></span>
                                             <em>@acct.Item4</em>
@@ -169,7 +177,7 @@
             <div>
                 <h3>KHO SÁCH</h3>
                 <ul>
-                    <li><a href="/#catalog">Tất cả đầu sách</a></li>
+                    <li><a href="/catalog">Tất cả đầu sách</a></li>
                     <li><a href="/#new-arrivals">Sách mới cập nhật</a></li>
                     <li><a href="/#catalog">Độc giả yêu thích</a></li>
                     <li><a href="/#categories">Danh mục chủ đề</a></li>
@@ -254,8 +262,14 @@
     </div>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/lenis/lenis.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/gsap/gsap.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/gsap/ScrollTrigger.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/gsap/SplitText.min.js" asp-append-version="true" defer></script>
+    <script src="~/lib/animejs/anime.umd.min.js" asp-append-version="true" defer></script>
     <script src="~/js/app.js" asp-append-version="true"></script>
     <script src="~/js/smart-search.js" asp-append-version="true"></script>
+    <script src="~/js/motion-library.js" asp-append-version="true" defer></script>
     <script src="~/js/chatbot.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

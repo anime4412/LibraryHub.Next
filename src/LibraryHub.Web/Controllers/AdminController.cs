@@ -307,8 +307,6 @@ public sealed class AdminController(LibraryDbContext db, IPermissionService perm
     {
         if (User.IsInRole("Administrator")) return true;
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)) return false;
-        foreach (var code in codes)
-            if (await permissions.HasAsync(accountId, code, HttpContext.RequestAborted)) return true;
-        return false;
+        return await permissions.HasAnyAsync(accountId, codes, HttpContext.RequestAborted);
     }
 }

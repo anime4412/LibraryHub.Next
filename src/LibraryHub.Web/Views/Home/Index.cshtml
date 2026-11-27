@@ -1,30 +1,23 @@
 @using System.Text.Json
-@using Microsoft.EntityFrameworkCore
-@inject LibraryHub.Infrastructure.LibraryDbContext ArchiveDb
 @model CatalogPage
 @{
     ViewData["Title"] = "Khám phá";
     var isInternalUser = User.IsInRole("Staff") || User.IsInRole("Administrator");
-    var shelfBooks = await ArchiveDb.Books.AsNoTracking()
-        .Include(x => x.Author)
-        .Include(x => x.Category)
-        .Where(x => !x.IsDeleted && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock))
-        .OrderBy(x => x.PublicationYear)
-        .ThenBy(x => x.Id)
+    var shelfBooks = (Model.ShelfBooks ?? [])
         .Select(x => new
         {
             id = x.Id,
             title = x.Title,
-            author = x.Author != null ? x.Author.Name : "Thư viện LibraryHub",
-            category = x.Category != null ? x.Category.Name : "Tổng hợp",
+            author = x.AuthorName,
+            category = x.CategoryName,
             year = x.PublicationYear,
-            pages = x.PageCount > 0 ? x.PageCount : 200,
+            pages = x.PageCount,
             isbn = x.Isbn,
             available = x.AvailableQuantity,
-            description = x.Description ?? "",
-            cover = x.CoverImagePath ?? ""
+            description = x.Description,
+            cover = x.CoverImagePath
         })
-        .ToListAsync();
+        .ToList();
     var shelfBooksJson = JsonSerializer.Serialize(shelfBooks);
 
     string CategoryIconSvg(int index) => (index % 8) switch
@@ -40,30 +33,69 @@
     };
 }
 
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Noto+Sans+JP:wght@500;800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="~/css/curved-shelf.css" asp-append-version="true" />
 
-<!-- FIRST BANNER: Curved 3D Archive Shelf Hero (Real LibraryHub Books) -->
+<!-- FIRST BANNER: Curved 3D Archive Shelf Hero inside "The Reading Hour" Sunlit / Midnight Study Backdrop -->
 <section class="vhs-archive-hero" id="vhsArchiveHero" aria-label="Kệ sách 3D tương tác LibraryHub">
     <div class="vhs-grain" aria-hidden="true"></div>
 
-    <!-- Top Archive Bar -->
-    <div class="vhs-topbar">
-        <div class="vhs-topbar-left">
-            <a class="vhs-lbl" href="/">LIBRARYHUB</a>
-            <span class="vhs-topbar-line" aria-hidden="true"></span>
-            <span class="vhs-lbl">BOOK ARCHIVE</span>
+    <!-- Sunlit Morning Room / Cozy Amber Night Study Backdrop + Interactive WebGL Shader & Dust Motes -->
+    <div class="rh-backdrop" aria-hidden="true">
+        <div class="rh-wall-wash"></div>
+        <div class="rh-window-pane">
+            <div class="rh-window-foliage"></div>
+            <div class="rh-window-mullions"></div>
         </div>
-        <div class="vhs-topbar-right">
-            <a class="vhs-lbl" href="#catalog">KHO SÁCH</a>
-            <a class="vhs-lbl" href="#categories">DANH MỤC</a>
-            <a class="vhs-lbl" href="/help">TRỢ GIÚP</a>
+        <div class="rh-sunbeams"></div>
+        <div class="rh-bg-bookcase">
+            <div class="rh-bg-shelf-row"></div>
+            <div class="rh-bg-shelf-row"></div>
+            <div class="rh-bg-shelf-row"></div>
+            <div class="rh-bg-shelf-row"></div>
         </div>
+        <div class="rh-lamp-glow"></div>
+        <canvas class="rh-webgl-canvas" id="rhWebglCanvas"></canvas>
     </div>
 
-    <!-- Giant Halftone Vertical Kanji -->
-    <div class="vhs-kanji vhs-kanji-left" aria-hidden="true">書架</div>
-    <div class="vhs-kanji vhs-kanji-right" aria-hidden="true">の記憶</div>
+    <!-- Floating Pill Navbar -->
+    <div class="rh-hero-topbar">
+        <nav class="rh-pill-nav" aria-label="Điều hướng nhanh kệ sách">
+            <a class="rh-pill-brand" href="/" data-magnetic>LibraryHub</a>
+            <a class="rh-pill-link" href="#catalog" data-magnetic>Kho sách</a>
+            <a class="rh-pill-link" href="#categories" data-magnetic>Danh mục</a>
+            <a class="rh-pill-link" href="/help" data-magnetic>Trợ giúp</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="rh-pill-avatar" href="@(isInternalUser ? "/admin" : "/me")" data-magnetic aria-label="@(isInternalUser ? "Trang quản trị" : "Tài khoản của tôi")" title="@(User.Identity?.Name ?? "Tài khoản")">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                        <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.86 0-7 1.79-7 4v1h14v-1c0-2.21-3.14-4-7-4Z" />
+                    </svg>
+                </a>
+            }
+            else
+            {
+                <a class="rh-pill-avatar" href="/login" data-magnetic aria-label="Đăng nhập" title="Đăng nhập">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                        <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.86 0-7 1.79-7 4v1h14v-1c0-2.21-3.14-4-7-4Z" />
+                    </svg>
+                </a>
+            }
+        </nav>
+    </div>
+
+    <!-- Editorial Serif Heading above the Curved 3D Arc -->
+    <div class="rh-hero-head">
+        <h1 class="rh-hero-title">The Reading <em>Hour</em></h1>
+        <p class="rh-hero-subtitle">@shelfBooks.Count cuốn sách từ kho LibraryHub — rút từ kệ gỗ, trang mở dưới ánh nắng.</p>
+    </div>
+
+    <!-- Warm Sunlit Oak / Midnight Walnut Desk Ledge -->
+    <div class="rh-oak-desk" aria-hidden="true">
+        <div class="rh-oak-top"></div>
+        <div class="rh-oak-rim"></div>
+        <div class="rh-oak-apron"></div>
+    </div>
 
     <!-- Soft Floor Shadow -->
     <div class="vhs-floor-shadow" aria-hidden="true"></div>

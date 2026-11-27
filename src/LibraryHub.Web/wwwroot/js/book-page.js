@@ -102,5 +102,4 @@ const bindCommunityForm = (selector, endpoint, success, reload = false) => {
   });
 };
 bindCommunityForm("#rating-form", `/api/v1/books/${host.dataset.bookId}/ratings`, "Đã lưu đánh giá.");
-bindCommunityForm("#reading-form", `/api/v1/reading/${host.dataset.bookId}`, "Đã lưu tiến độ đọc.");
 bindCommunityForm("#comment-form", `/api/v1/books/${host.dataset.bookId}/comments`, "Đã đăng bình luận.", true);

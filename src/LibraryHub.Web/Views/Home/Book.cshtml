@@ -75,11 +75,6 @@
                 <label class="grow">Nhận xét<input name="review" maxlength="1000" /></label>
                 <button class="button button-small" type="submit">Lưu đánh giá</button>
             </form>
-            <form id="reading-form" class="panel inline-form">
-                <label>Trang đang đọc<input name="currentPage" type="number" min="1" max="@Math.Max(1, book.PageCount)" value="@(Model.ReadingProgress?.CurrentPage ?? 1)" /></label>
-                <input name="totalPages" type="hidden" value="@Math.Max(1, book.PageCount)" />
-                <button class="button button-small button-secondary" type="submit">Lưu tiến độ</button>
-            </form>
             <form id="comment-form" class="panel inline-form">
                 <label class="grow">Bình luận<textarea name="content" maxlength="2000" required rows="2"></textarea></label>
                 <input name="parentId" type="hidden" />
