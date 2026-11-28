@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: libraryhub-online
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ReverseProxy__TrustAnyForwardedHeaders
+        value: "true"
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Email__PublicBaseUrl
+        sync: false
+      - key: Email__Smtp__Host
+        value: smtp.gmail.com
+      - key: Email__Smtp__Port
+        value: "587"
+      - key: Email__Smtp__Username
+        sync: false
+      - key: Email__Smtp__Password
+        sync: false
+      - key: Email__Smtp__FromAddress
+        sync: false
+      - key: Email__Smtp__FromName
+        value: LibraryHub Online
+      - key: Payments__VietQr__WebhookApiKey
+        sync: false
+      - key: Gemini__ApiKey
+        sync: false

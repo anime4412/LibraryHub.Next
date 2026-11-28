@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.git/
+**/TestResults/
+**/coverage/
+**/work/
+**/migration-data/
+appsettings.Development.json
+tests/
+docs/
+migration/
+*.md
+artifacts_publish_check/
