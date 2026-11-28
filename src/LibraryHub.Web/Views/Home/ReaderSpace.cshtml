@@ -280,11 +280,27 @@
                         {
                             <div class="vietqr-box">
                                 <div class="vietqr-qr-col">
-                                    <img class="qr-image vietqr-image" src="/qr/vietqr/@(fine.Id).svg?amount=@remaining.ToString("0")" alt="Mã VietQR thanh toán khoản phạt @fine.Code" width="156" height="156" />
+                                    @{
+                                        var dynamicQrUrl = $"/qr/vietqr/{fine.Id}.svg?amount={remaining:0}";
+                                        var hasStaticQr = !string.IsNullOrWhiteSpace(vietQr.StaticQrImagePath);
+                                        var defaultQrUrl = hasStaticQr ? vietQr.StaticQrImagePath : dynamicQrUrl;
+                                    }
+                                    <img class="qr-image vietqr-image @(hasStaticQr ? "vietqr-card-photo" : "")"
+                                         src="@defaultQrUrl"
+                                         data-static-src="@(hasStaticQr ? vietQr.StaticQrImagePath : "")"
+                                         data-dynamic-src="@dynamicQrUrl"
+                                         data-qr-mode="@(hasStaticQr ? "static" : "dynamic")"
+                                         alt="Mã VietQR thanh toán khoản phạt @fine.Code"
+                                         width="196" />
                                     <small>Quét bằng app Ngân hàng (NAPAS 247)</small>
+                                    @if (hasStaticQr)
+                                    {
+                                        <button class="copy-chip vietqr-mode-toggle" type="button">QR tự điền số tiền</button>
+                                    }
                                 </div>
                                 <div class="vietqr-info-col">
-                                    <span class="eyebrow">Chuyển khoản nhanh VietQR</span>
+                                    <span class="eyebrow">Chuyển khoản nhanh VietQR · Tự động đối soát 24/7</span>
+                                    <p class="vietqr-auto-note">Giữ nguyên nội dung <code>@transferMemo</code> để hệ thống Webhook (SePay / Casso) tự động gạch nợ và gửi biên nhận email ngay khi ngân hàng báo có. Nếu cần đối soát thủ công, hãy nhập mã giao dịch bên dưới.</p>
                                     <dl class="vietqr-details">
                                         <div><dt>Ngân hàng</dt><dd>@vietQr.BankName</dd></div>
                                         <div>

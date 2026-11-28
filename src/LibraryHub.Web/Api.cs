@@ -1770,23 +1770,171 @@ public static class Api
             var before = item is null ? null : new
             {
                 item.MaxExtensionDays, item.MaxExtensionCount, item.LateFeePerDay,
-                item.MaxBorrowBooks, item.BorrowPeriodDays, item.PickupWindowDays
+                item.MaxBorrowBooks, item.BorrowPeriodDays, item.PickupWindowDays,
+                item.EnableAutoEmailReminders, item.DueSoonReminderHours, item.OverdueReminderIntervalDays
             };
             if (item is null) { input.Id = 0; db.Add(input); } else
             {
                 item.MaxExtensionDays = input.MaxExtensionDays; item.MaxExtensionCount = input.MaxExtensionCount;
                 item.LateFeePerDay = input.LateFeePerDay; item.MaxBorrowBooks = input.MaxBorrowBooks;
                 item.BorrowPeriodDays = input.BorrowPeriodDays; item.PickupWindowDays = input.PickupWindowDays;
+                item.EnableAutoEmailReminders = input.EnableAutoEmailReminders;
+                item.DueSoonReminderHours = input.DueSoonReminderHours;
+                item.OverdueReminderIntervalDays = input.OverdueReminderIntervalDays;
             }
             AuditHelper.Add(db, http, "Settings.Update", "SystemSettings", "default",
-                $"Cập nhật cấu hình nghiệp vụ (mượn tối đa {input.MaxBorrowBooks} cuốn / {input.BorrowPeriodDays} ngày, phạt {input.LateFeePerDay:N0}đ/ngày).",
+                $"Cập nhật cấu hình nghiệp vụ (mượn tối đa {input.MaxBorrowBooks} cuốn / {input.BorrowPeriodDays} ngày, phạt {input.LateFeePerDay:N0}đ/ngày, email nhắc hạn: {(input.EnableAutoEmailReminders ? "Bật" : "Tắt")}).",
                 before,
                 new
                 {
                     input.MaxExtensionDays, input.MaxExtensionCount, input.LateFeePerDay,
-                    input.MaxBorrowBooks, input.BorrowPeriodDays, input.PickupWindowDays
+                    input.MaxBorrowBooks, input.BorrowPeriodDays, input.PickupWindowDays,
+                    input.EnableAutoEmailReminders, input.DueSoonReminderHours, input.OverdueReminderIntervalDays
                 });
             await db.SaveChangesAsync(); return Results.NoContent();
+        }).RequireAuthorization("AdministratorOnly");
+
+        api.MapPost("/admin/webhooks/simulate", async (
+            SimulateWebhookRequest request,
+            HttpContext http,
+            VietQrWebhookService webhooks,
+            CancellationToken ct) =>
+        {
+            var provider = request.Provider?.Trim() switch
+            {
+                string p when p.Equals("Casso", StringComparison.OrdinalIgnoreCase) => "Casso",
+                _ => "SePay"
+            };
+            if (request.Amount <= 0)
+            {
+                return ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["amount"] = ["Số tiền giả lập phải lớn hơn 0."]
+                });
+            }
+            if (string.IsNullOrWhiteSpace(request.Content))
+            {
+                return ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["content"] = ["Vui lòng nhập nội dung chuyển khoản giả lập (VD: THANHTOAN FN-...)."]
+                });
+            }
+
+            var refCode = string.IsNullOrWhiteSpace(request.ReferenceCode)
+                ? $"SIM{DateTimeOffset.UtcNow:yyMMddHHmmss}"
+                : request.ReferenceCode.Trim();
+            var extId = $"sim-{provider.ToLowerInvariant()}:{Guid.NewGuid():N}"[..32];
+
+            var result = await webhooks.ProcessTransferAsync(new NormalizedBankTransfer(
+                provider,
+                extId,
+                refCode,
+                null,
+                request.Amount,
+                request.Content.Trim(),
+                true,
+                http.Connection.RemoteIpAddress?.ToString()), ct);
+
+            return Results.Ok(new
+            {
+                logId = result.LogId,
+                status = result.Status.ToString(),
+                statusLabel = result.Status.ToVietnamese(),
+                fineId = result.FineId,
+                fineCode = result.FineCode,
+                appliedAmount = result.AppliedAmount,
+                remainingAmount = result.RemainingAmount,
+                message = result.Message
+            });
+        }).RequireAuthorization("AdministratorOnly");
+
+        api.MapGet("/admin/webhooks/logs", async (LibraryDbContext db, CancellationToken ct) =>
+        {
+            var rows = await db.PaymentWebhookLogs.AsNoTracking()
+                .OrderByDescending(x => x.ProcessedAt)
+                .ThenByDescending(x => x.Id)
+                .Take(25)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.Provider,
+                    x.ExternalTransactionId,
+                    x.ReferenceCode,
+                    x.Amount,
+                    x.TransferContent,
+                    x.MatchedFineId,
+                    x.MatchedFineCode,
+                    status = x.Status.ToVietnamese(),
+                    x.Note,
+                    x.ProcessedAt
+                })
+                .ToListAsync(ct);
+            return Results.Ok(rows);
+        }).RequireAuthorization("AdministratorOnly");
+
+        api.MapPost("/admin/reminders/run", async (
+            HttpContext http,
+            LibraryDbContext db,
+            BorrowReminderEmailService reminders,
+            CancellationToken ct) =>
+        {
+            var summary = await reminders.RunSweepAsync(ct);
+            AuditHelper.Add(db, http, "Reminder.RunSweep", "EmailDispatchLog", "sweep",
+                $"Quét gửi email nhắc hạn thủ công: {summary.DueSoonSent} sắp đến hạn, {summary.OverdueSent} quá hạn (bỏ qua trùng/tắt: {summary.SkippedDisabledOrDuplicate}, lỗi: {summary.Failed}).",
+                null,
+                new { summary.DueSoonSent, summary.OverdueSent, summary.SkippedDisabledOrDuplicate, summary.Failed });
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(summary);
+        }).RequireAuthorization("AdministratorOnly");
+
+        api.MapPost("/admin/reminders/test-email", async (
+            TestEmailRequest request,
+            HttpContext http,
+            BorrowReminderEmailService reminders,
+            CancellationToken ct) =>
+        {
+            var email = request.RecipientEmail?.Trim();
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@') || email.Length > 256)
+            {
+                return ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["recipientEmail"] = ["Vui lòng nhập địa chỉ email nhận hợp lệ."]
+                });
+            }
+            var log = await reminders.SendTestReminderEmailAsync(
+                email,
+                http.User.Identity?.Name,
+                ct);
+            return Results.Ok(new
+            {
+                id = log.Id,
+                recipientEmail = log.RecipientEmail,
+                status = log.Status.ToVietnamese(),
+                subject = log.Subject,
+                sentAt = log.SentAt
+            });
+        }).RequireAuthorization("AdministratorOnly");
+
+        api.MapGet("/admin/reminders/logs", async (LibraryDbContext db, CancellationToken ct) =>
+        {
+            var rows = await db.EmailDispatchLogs.AsNoTracking()
+                .OrderByDescending(x => x.SentAt)
+                .ThenByDescending(x => x.Id)
+                .Take(25)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.RecipientEmail,
+                    x.RecipientName,
+                    templateKind = x.TemplateKind.ToVietnamese(),
+                    x.Subject,
+                    x.BodyPreview,
+                    status = x.Status.ToVietnamese(),
+                    x.ErrorMessage,
+                    x.SentAt
+                })
+                .ToListAsync(ct);
+            return Results.Ok(rows);
         }).RequireAuthorization("AdministratorOnly");
     }
 
@@ -1908,6 +2056,8 @@ public static class Api
         if (input.MaxBorrowBooks is < 1 or > 100) errors["maxBorrowBooks"] = ["Số sách tối đa phải từ 1 đến 100."];
         if (input.BorrowPeriodDays is < 1 or > 365) errors["borrowPeriodDays"] = ["Thời hạn mượn phải từ 1 đến 365 ngày."];
         if (input.PickupWindowDays is < 1 or > 30) errors["pickupWindowDays"] = ["Thời gian đến lấy phải từ 1 đến 30 ngày."];
+        if (input.DueSoonReminderHours is < 1 or > 168) errors["dueSoonReminderHours"] = ["Thời gian nhắc trước hạn phải từ 1 đến 168 giờ."];
+        if (input.OverdueReminderIntervalDays is < 1 or > 30) errors["overdueReminderIntervalDays"] = ["Chu kỳ gửi lại email quá hạn phải từ 1 đến 30 ngày."];
         return errors;
     }
 
@@ -2067,3 +2217,5 @@ public sealed record FeaturedBooksRequest(IReadOnlyList<int> BookIds);
 public sealed record PermissionAssignment(IReadOnlyList<int> PermissionIds);
 public sealed record PermissionOverride(PermissionEffect Effect);
 public sealed record BroadcastRequest(string Title, string Message, string? Link);
+public sealed record SimulateWebhookRequest(string Provider, decimal Amount, string Content, string? ReferenceCode);
+public sealed record TestEmailRequest(string RecipientEmail);

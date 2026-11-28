@@ -181,6 +181,31 @@ public enum NotificationType
     [Display(Name = "Hoàn tất bảo trì sách")] BookMaintenanceCompleted
 }
 
+public enum WebhookMatchStatus
+{
+    [Display(Name = "Khớp & đã tất toán")] MatchedPaid,
+    [Display(Name = "Khớp thanh toán một phần")] MatchedPartial,
+    [Display(Name = "Trùng giao dịch")] IgnoredDuplicate,
+    [Display(Name = "Bỏ qua giao dịch chi ra")] IgnoredOutgoing,
+    [Display(Name = "Không khớp khoản phạt")] Unmatched,
+    [Display(Name = "Khoản phạt đã xử lý trước đó")] AlreadySettled
+}
+
+public enum EmailReminderKind
+{
+    [Display(Name = "Sắp đến hạn trả")] BorrowDueSoon,
+    [Display(Name = "Quá hạn trả sách")] BorrowOverdue,
+    [Display(Name = "Biên nhận VietQR")] FineAutoPaid,
+    [Display(Name = "Email thử nghiệm")] ManualTest
+}
+
+public enum EmailDispatchStatus
+{
+    [Display(Name = "Đã gửi SMTP")] Sent,
+    [Display(Name = "Ghi nhận nội bộ (chưa có SMTP)")] SimulatedNoSmtp,
+    [Display(Name = "Gửi thất bại")] Failed
+}
+
 public sealed class Category : SoftDeletableEntity
 {
     public required string Name { get; set; }
@@ -481,6 +506,9 @@ public sealed class SystemSettings : Entity
     public int MaxBorrowBooks { get; set; } = 10;
     public int BorrowPeriodDays { get; set; } = 14;
     public int PickupWindowDays { get; set; } = 3;
+    public bool EnableAutoEmailReminders { get; set; } = true;
+    public int DueSoonReminderHours { get; set; } = 48;
+    public int OverdueReminderIntervalDays { get; set; } = 3;
 }
 
 public sealed class BookFavorite : Entity { public int BookId { get; set; } public int ReaderId { get; set; } }
@@ -585,4 +613,34 @@ public sealed class AuditLog : Entity
     public string? BeforeJson { get; set; }
     public string? AfterJson { get; set; }
     public string? IpAddress { get; set; }
+}
+
+public sealed class PaymentWebhookLog : Entity
+{
+    public required string Provider { get; set; }
+    public required string ExternalTransactionId { get; set; }
+    public string? ReferenceCode { get; set; }
+    public string? AccountNumber { get; set; }
+    public decimal Amount { get; set; }
+    public string? TransferContent { get; set; }
+    public int? MatchedFineId { get; set; }
+    public string? MatchedFineCode { get; set; }
+    public WebhookMatchStatus Status { get; set; }
+    public string? Note { get; set; }
+    public DateTimeOffset ProcessedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class EmailDispatchLog : Entity
+{
+    public required string RecipientEmail { get; set; }
+    public string? RecipientName { get; set; }
+    public EmailReminderKind TemplateKind { get; set; }
+    public int? BorrowSlipId { get; set; }
+    public int? FineId { get; set; }
+    public required string DeduplicationKey { get; set; }
+    public required string Subject { get; set; }
+    public string? BodyPreview { get; set; }
+    public EmailDispatchStatus Status { get; set; }
+    public string? ErrorMessage { get; set; }
+    public DateTimeOffset SentAt { get; set; } = DateTimeOffset.UtcNow;
 }

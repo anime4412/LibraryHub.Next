@@ -126,7 +126,17 @@
             @if (Model.Reservations.Items.Count == 0) { <p class="empty-inline">Không tìm thấy lượt đặt trước đang xử lý phù hợp với bộ lọc hiện tại.</p> }
             @await Html.PartialAsync("_Pager", new PagerModel(Model.Reservations.Page, Model.Reservations.TotalPages, Context.Request.QueryString.Value ?? "", "reservationPage"))</div>
 
-            <div id="fines" class="panel portal-section"><div class="panel-head"><h2>Khoản phạt</h2><span>@Model.Fines.Total</span></div>
+            <div id="fines" class="panel portal-section">
+                <div class="panel-head">
+                    <h2>Khoản phạt</h2>
+                    <div class="action-row">
+                        <span>@Model.Fines.Total khoản</span>
+                        @if (User.IsInRole("Administrator"))
+                        {
+                            <a class="button button-small button-secondary" href="/admin/settings#vietqr-webhook">Đối soát VietQR tự động</a>
+                        }
+                    </div>
+                </div>
             @foreach(var fine in Model.Fines.Items)
             {
                 var fineReader = Model.ReadersById is not null && Model.ReadersById.TryGetValue(fine.ReaderId, out var fReader) ? fReader : null;

@@ -80,12 +80,20 @@ public sealed class PickupExpirationWorker(IServiceScopeFactory scopes, ILogger<
             var borrows = scope.ServiceProvider.GetRequiredService<IBorrowService>();
             var borrowCount = await borrows.CancelExpiredPickupsAsync(stoppingToken);
             var overdueCount = await borrows.ProcessOverdueAndDueSoonAsync(stoppingToken);
+            var reminderEmails = scope.ServiceProvider.GetService<BorrowReminderEmailService>();
+            var emailSummary = reminderEmails is not null
+                ? await reminderEmails.RunSweepAsync(stoppingToken)
+                : null;
             var reservationCount = await scope.ServiceProvider.GetRequiredService<IReservationService>()
                 .CancelExpiredAsync(stoppingToken);
             if (borrowCount > 0)
                 logger.LogInformation("Đã hủy {Count} phiếu quá hạn nhận sách.", borrowCount);
             if (overdueCount > 0)
                 logger.LogInformation("Đã chuyển {Count} phiếu sang trạng thái quá hạn.", overdueCount);
+            if (emailSummary is not null && (emailSummary.DueSoonSent > 0 || emailSummary.OverdueSent > 0))
+                logger.LogInformation(
+                    "Đã xử lý {DueSoon} email nhắc sắp đến hạn và {Overdue} email nhắc quá hạn.",
+                    emailSummary.DueSoonSent, emailSummary.OverdueSent);
             if (reservationCount > 0)
                 logger.LogInformation("Đã hết hạn {Count} lượt đặt trước quá hạn nhận sách.", reservationCount);
         }

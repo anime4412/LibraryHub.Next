@@ -9,7 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LibraryHub.Web.Controllers;
 
-public sealed class Stage3Controller(LibraryDbContext db, IPermissionService permissions) : Controller
+public sealed class Stage3Controller(
+    LibraryDbContext db,
+    IPermissionService permissions,
+    IConfiguration config) : Controller
 {
     [Authorize]
     [HttpGet("/notifications")]
@@ -171,9 +174,84 @@ public sealed class Stage3Controller(LibraryDbContext db, IPermissionService per
 
     [Authorize(Policy = "AdministratorOnly")]
     [HttpGet("/admin/settings")]
-    public async Task<IActionResult> Settings() =>
-        View(await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(HttpContext.RequestAborted)
-             ?? new SystemSettings());
+    public async Task<IActionResult> Settings()
+    {
+        var ct = HttpContext.RequestAborted;
+        var settings = await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct) ?? new SystemSettings();
+        var vietQr = config.GetSection(VietQrOptions.Section).Get<VietQrOptions>() ?? new VietQrOptions();
+        var webhookKeyConfigured = !string.IsNullOrWhiteSpace(vietQr.WebhookApiKey);
+        var smtpConfigured = BorrowReminderEmailService.IsSmtpConfigured(config);
+
+        var openFines = await db.Fines.AsNoTracking()
+            .Where(x => x.Status == FineStatus.Unpaid
+                || x.Status == FineStatus.PartiallyPaid
+                || x.Status == FineStatus.PendingApproval)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(30)
+            .ToListAsync(ct);
+
+        var fineReaderIds = openFines.Select(x => x.ReaderId).Distinct().ToList();
+        var readersById = fineReaderIds.Count == 0
+            ? new Dictionary<int, Reader>()
+            : await db.Readers.AsNoTracking()
+                .Where(x => fineReaderIds.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, ct);
+
+        var recentWebhookLogs = await db.PaymentWebhookLogs.AsNoTracking()
+            .OrderByDescending(x => x.ProcessedAt)
+            .ThenByDescending(x => x.Id)
+            .Take(20)
+            .ToListAsync(ct);
+
+        var recentEmailLogs = await db.EmailDispatchLogs.AsNoTracking()
+            .OrderByDescending(x => x.SentAt)
+            .ThenByDescending(x => x.Id)
+            .Take(20)
+            .ToListAsync(ct);
+
+        var now = DateTimeOffset.UtcNow;
+        var dueSoonCutoff = now.AddHours(Math.Clamp(settings.DueSoonReminderHours, 1, 168));
+        var activeDates = await db.BorrowSlips.AsNoTracking()
+            .Where(x => x.Status == BorrowStatus.Borrowing
+                || x.Status == BorrowStatus.PendingExtension
+                || x.Status == BorrowStatus.Overdue)
+            .Select(x => new
+            {
+                x.DueAt,
+                DetailDueDates = x.Details
+                    .Where(d => d.ReturnedQuantity < d.Quantity)
+                    .Select(d => d.DueAt)
+                    .ToList()
+            })
+            .ToListAsync(ct);
+
+        var overdueCount = 0;
+        var dueSoonCount = 0;
+        foreach (var slip in activeDates)
+        {
+            var effectiveDue = slip.DetailDueDates
+                .Select(d => d ?? slip.DueAt)
+                .Where(d => d.HasValue)
+                .Select(d => d!.Value)
+                .DefaultIfEmpty()
+                .Min();
+            if (effectiveDue == default) continue;
+            if (effectiveDue < now) overdueCount++;
+            else if (effectiveDue <= dueSoonCutoff) dueSoonCount++;
+        }
+
+        return View(new AdminSettingsViewModel(
+            settings,
+            vietQr,
+            webhookKeyConfigured,
+            smtpConfigured,
+            openFines,
+            readersById,
+            recentWebhookLogs,
+            recentEmailLogs,
+            dueSoonCount,
+            overdueCount));
+    }
 
     private async Task<(List<SupportTicketRow> Rows, int Total)> LoadTicketsAsync(
         int? readerId,

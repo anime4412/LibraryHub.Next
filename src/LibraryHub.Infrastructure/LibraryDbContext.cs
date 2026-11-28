@@ -44,6 +44,8 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
     public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<PaymentWebhookLog> PaymentWebhookLogs => Set<PaymentWebhookLog>();
+    public DbSet<EmailDispatchLog> EmailDispatchLogs => Set<EmailDispatchLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -246,6 +248,32 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             x.Property(y => y.EntityId).HasMaxLength(64);
             x.Property(y => y.Summary).HasMaxLength(500);
             x.Property(y => y.IpAddress).HasMaxLength(64);
+        });
+        b.Entity<PaymentWebhookLog>(x =>
+        {
+            x.HasIndex(y => new { y.Provider, y.ExternalTransactionId }).IsUnique();
+            x.HasIndex(y => y.ProcessedAt);
+            x.HasIndex(y => y.MatchedFineId);
+            x.Property(y => y.Provider).HasMaxLength(40);
+            x.Property(y => y.ExternalTransactionId).HasMaxLength(120);
+            x.Property(y => y.ReferenceCode).HasMaxLength(80);
+            x.Property(y => y.AccountNumber).HasMaxLength(64);
+            x.Property(y => y.Amount).HasPrecision(18, 2);
+            x.Property(y => y.TransferContent).HasMaxLength(500);
+            x.Property(y => y.MatchedFineCode).HasMaxLength(64);
+            x.Property(y => y.Note).HasMaxLength(500);
+        });
+        b.Entity<EmailDispatchLog>(x =>
+        {
+            x.HasIndex(y => y.DeduplicationKey).IsUnique();
+            x.HasIndex(y => y.SentAt);
+            x.HasIndex(y => y.BorrowSlipId);
+            x.Property(y => y.RecipientEmail).HasMaxLength(256);
+            x.Property(y => y.RecipientName).HasMaxLength(160);
+            x.Property(y => y.DeduplicationKey).HasMaxLength(160);
+            x.Property(y => y.Subject).HasMaxLength(250);
+            x.Property(y => y.BodyPreview).HasMaxLength(2000);
+            x.Property(y => y.ErrorMessage).HasMaxLength(400);
         });
         ConfigureRows(b);
     }

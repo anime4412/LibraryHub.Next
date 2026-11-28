@@ -249,8 +249,24 @@ document.querySelectorAll(".vietqr-submit-form input[name=amount]").forEach((inp
     const card = input.closest(".vietqr-box");
     const img = card?.querySelector(".vietqr-image");
     if (!img) return;
-    const base = img.src.split("?")[0];
+    const dynamicBase = (img.dataset.dynamicSrc || img.src).split("?")[0];
     const amt = Math.max(1, Math.round(Number(input.value) || 0));
-    img.src = `${base}?amount=${amt}`;
+    const nextDynamic = `${dynamicBase}?amount=${amt}`;
+    img.dataset.dynamicSrc = nextDynamic;
+    if (img.dataset.qrMode === "dynamic" || !img.dataset.staticSrc) {
+      img.src = nextDynamic;
+    }
+  });
+});
+
+document.querySelectorAll(".vietqr-mode-toggle").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const col = btn.closest(".vietqr-qr-col");
+    const img = col?.querySelector(".vietqr-image");
+    if (!img || !img.dataset.staticSrc || !img.dataset.dynamicSrc) return;
+    const nextMode = img.dataset.qrMode === "dynamic" ? "static" : "dynamic";
+    img.dataset.qrMode = nextMode;
+    img.src = nextMode === "dynamic" ? img.dataset.dynamicSrc : img.dataset.staticSrc;
+    btn.textContent = nextMode === "dynamic" ? "Xem ảnh QR BIDV" : "QR tự điền số tiền";
   });
 });

@@ -211,3 +211,15 @@ public sealed record AdminAuditLogsViewModel(
     IReadOnlyList<string> AvailableEntityTypes);
 
 public sealed record PagerModel(int Page, int TotalPages, string Query, string PageParameter = "page");
+
+public sealed record AdminSettingsViewModel(
+    SystemSettings Settings,
+    VietQrOptions VietQr,
+    bool WebhookApiKeyConfigured,
+    bool SmtpConfigured,
+    IReadOnlyList<Fine> OpenFines,
+    IReadOnlyDictionary<int, Reader> ReadersById,
+    IReadOnlyList<PaymentWebhookLog> RecentWebhookLogs,
+    IReadOnlyList<EmailDispatchLog> RecentEmailLogs,
+    int DueSoonCandidateCount,
+    int OverdueCandidateCount);

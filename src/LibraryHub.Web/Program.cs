@@ -96,6 +96,8 @@ builder.Services.AddSingleton<IQuickHelpService, QuickHelpService>();
 builder.Services.AddSingleton<IChatbotService, RuleBasedChatbotService>();
 builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<GeminiChatbotService>();
+builder.Services.AddScoped<BorrowReminderEmailService>();
+builder.Services.AddScoped<VietQrWebhookService>();
 builder.Services.AddScoped<IRealtimeGateway, SignalRRealtimeGateway>();
 builder.Services.AddHostedService<PickupExpirationWorker>();
 
@@ -326,6 +328,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapLibraryApi();
 app.MapLibraryQrEndpoints();
+app.MapPaymentWebhooks();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapHub<SupportHub>("/hubs/support");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");

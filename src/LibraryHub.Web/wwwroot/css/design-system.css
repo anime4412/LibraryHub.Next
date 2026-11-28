@@ -65,7 +65,7 @@ footer.pp-footer { background:#17291f;color:rgba(242,238,228,.86) }
 .notification-row { display:flex;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--line) }.notification-row div { flex:1 }.notification-row p { margin:.2rem 0;color:var(--ink-soft);font-size:.8rem }.notification-row>span { color:var(--ink-soft);font-size:.7rem;white-space:nowrap }.notification-row.unread strong:before { content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand-2);margin-right:.5rem }
 .cart-list { display:grid }.cart-row label { display:grid;font-size:.7rem;color:var(--ink-soft) }.cart-row input { width:90px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:.5rem;padding:.45rem }
 .dashboard-rankings { margin-top:1.2rem;grid-template-columns:1fr 1fr }.rank-row { display:flex;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--line) }.rank-row:last-child { border:0 }.rank-row strong { color:var(--brand) }
-.admin-form { gap:.8rem;margin-bottom:1.2rem }.admin-form[hidden] { display:none }.admin-form label { display:grid;gap:.3rem;color:var(--ink-soft);font-size:.75rem }.table-panel { padding:0;overflow:hidden }.table-tools { padding:1rem;border-bottom:1px solid var(--line) }.table-tools input { width:min(100%,380px);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:.65rem 1rem }.data-table-wrap { overflow:auto }.data-table { width:100%;border-collapse:collapse;min-width:760px }.data-table th,.data-table td { padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle }.data-table th { color:var(--ink-soft);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em }.data-table td:first-child { display:grid }.data-table small { color:var(--ink-soft) }.row-actions { display:flex;gap:.4rem;justify-content:flex-end }.danger-button { background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line));box-shadow:none }
+.admin-form { gap:.8rem;margin-bottom:1.2rem }.admin-form[hidden] { display:none }.admin-form label { display:grid;gap:.3rem;color:var(--ink-soft);font-size:.75rem }.table-panel { padding:0;overflow:hidden }.table-tools { padding:1rem;border-bottom:1px solid var(--line) }.table-tools input { width:min(100%,380px);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:.65rem 1rem }.data-table-wrap { overflow:auto }.data-table { width:100%;border-collapse:collapse;min-width:760px }.data-table th,.data-table td { padding:.85rem 1rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle }.data-table th { color:var(--ink-soft);font-size:.68rem;text-transform:uppercase;letter-spacing:.08em }.data-table td:first-child > strong,.data-table td:first-child > span:not(.status) { display:block }.data-table small { color:var(--ink-soft) }.row-actions { display:flex;gap:.4rem;justify-content:flex-end }.danger-button { background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line));box-shadow:none }
 .book-management-table { min-width:900px;table-layout:fixed }
 .book-management-table .book-column-main { width:31% }.book-management-table .book-column-author { width:17% }.book-management-table .book-column-quantity { width:16% }.book-management-table .book-column-status { width:19% }.book-management-table .book-column-actions { width:17% }
 .book-management-table thead tr,.book-management-table tbody tr { border-bottom:1px solid var(--line) }.book-management-table tbody tr:last-child { border-bottom:0 }
@@ -2931,7 +2931,27 @@ dialog.smart-dialog[open] .smart-dialog-card {
 .audit-filter-form label { width: 155px; }
 .audit-action-badge { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .7rem !important; }
 .audit-diff-details { margin-top: .35rem; font-size: .76rem; }
-.audit-diff-details summary { cursor: pointer; color: var(--brand); font-weight: 600; }
+.audit-diff-details summary {
+  display: inline-block;
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 600;
+  padding: .15rem .45rem;
+  margin-left: -.45rem;
+  border-radius: 6px;
+  outline: none;
+}
+.audit-diff-details summary:hover {
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+}
+.audit-diff-details summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 50%, transparent);
+  outline-offset: 2px;
+}
+.audit-table td,
+.automation-table td {
+  vertical-align: top;
+}
 .audit-diff-grid {
   margin-top: .45rem;
   display: grid;
@@ -3093,7 +3113,8 @@ dialog.smart-dialog[open] .smart-dialog-card {
   padding: .7rem .85rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--surface);
+  margin-top: .35rem;
 }
 .audit-diff-card-after {
   border-color: color-mix(in srgb, var(--brand) 32%, var(--line));
@@ -3138,4 +3159,160 @@ dialog.smart-dialog[open] .smart-dialog-card {
   background: var(--danger) !important;
   border-color: var(--danger) !important;
   color: #fff !important;
+}
+
+/* Automation Settings: VietQR Webhook & Email Reminder Panels */
+.automation-panel {
+  margin-top: 1.25rem;
+  padding: 1.25rem 1.35rem;
+}
+.automation-panel h3 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.automation-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: .85rem;
+  margin: .9rem 0 1.1rem;
+}
+.automation-meta-card {
+  padding: .85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: grid;
+  gap: .3rem;
+  align-content: start;
+}
+.automation-meta-card strong {
+  font-size: .86rem;
+  color: var(--ink);
+}
+.automation-meta-card span {
+  font-size: .8rem;
+  color: var(--ink-soft);
+  word-break: break-word;
+}
+.automation-meta-card .metric-inline {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+.endpoint-copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+.endpoint-copy-row code {
+  font-size: .78rem;
+  word-break: break-all;
+}
+.automation-subform {
+  margin-top: .4rem;
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--line-strong);
+  background: color-mix(in srgb, var(--surface-soft) 55%, var(--paper));
+}
+.form-hint {
+  display: block;
+  margin-top: .25rem;
+  color: var(--ink-soft);
+  font-size: .78rem;
+}
+.automation-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: .9rem;
+  margin-bottom: 1rem;
+}
+.automation-action-box {
+  padding: .95rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+.automation-action-box strong {
+  display: block;
+  font-size: .9rem;
+}
+.automation-action-box p {
+  margin: .2rem 0 .45rem;
+  font-size: .8rem;
+  color: var(--ink-soft);
+  width: 100%;
+}
+.vietqr-auto-note {
+  margin: .25rem 0 .7rem;
+  padding: .55rem .75rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--brand) 7%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  font-size: .82rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.vietqr-card-photo {
+  width: 196px;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  object-fit: contain;
+}
+.vietqr-mode-toggle {
+  margin-top: .35rem;
+}
+.vietqr-beneficiary-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem;
+}
+.vietqr-beneficiary-info {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+}
+.vietqr-settings-thumb {
+  width: 84px;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+@media (max-width: 720px) {
+  .automation-table thead { display: none; }
+  .automation-table tr {
+    display: grid;
+    gap: .45rem;
+    padding: .8rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .automation-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: 0;
+    border: 0;
+    text-align: right;
+  }
+  .automation-table td::before {
+    content: attr(data-label);
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    text-align: left;
+    flex: 0 0 auto;
+  }
 }

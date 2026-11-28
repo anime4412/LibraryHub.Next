@@ -15,6 +15,8 @@ public static class AuditLogFormatter
         ["Fine.RejectTransfer"] = "Từ chối chuyển khoản VietQR",
         ["Fine.Collect"] = "Thu tiền phạt tại quầy",
         ["Fine.Waive"] = "Miễn giảm tiền phạt",
+        ["Fine.AutoReconcile"] = "Tự động đối soát VietQR (Webhook)",
+        ["Reminder.RunSweep"] = "Chạy quét gửi email nhắc hạn",
         ["Book.Update"] = "Cập nhật thông tin sách",
         ["Book.Suspend"] = "Ngừng phục vụ / thu hồi sách",
         ["Book.Restore"] = "Khôi phục phục vụ sách",
@@ -39,7 +41,9 @@ public static class AuditLogFormatter
         ["Employee"] = "Nhân viên",
         ["Role"] = "Vai trò",
         ["Notification"] = "Thông báo",
-        ["SystemSettings"] = "Cấu hình hệ thống"
+        ["SystemSettings"] = "Cấu hình hệ thống",
+        ["PaymentWebhookLog"] = "Webhook VietQR",
+        ["EmailDispatchLog"] = "Email nhắc hạn"
     };
 
     private static readonly Dictionary<string, string> FieldLabels = new(StringComparer.OrdinalIgnoreCase)
@@ -74,6 +78,15 @@ public static class AuditLogFormatter
         ["lateFeePerDay"] = "Phí phạt mỗi ngày trễ",
         ["borrowPeriodDays"] = "Thời hạn mượn mặc định",
         ["pickupWindowDays"] = "Hạn đến nhận sách",
+        ["enableAutoEmailReminders"] = "Bật tự động gửi email nhắc hạn",
+        ["dueSoonReminderHours"] = "Nhắc trước hạn trả (giờ)",
+        ["overdueReminderIntervalDays"] = "Chu kỳ nhắc quá hạn (ngày)",
+        ["provider"] = "Cổng đối soát",
+        ["referenceCode"] = "Mã tham chiếu ngân hàng",
+        ["dueSoonSent"] = "Số email sắp đến hạn",
+        ["overdueSent"] = "Số email quá hạn",
+        ["skippedDisabledOrDuplicate"] = "Bỏ qua (đã nhắc / tắt)",
+        ["failed"] = "Số email gửi lỗi",
         ["permissionIds"] = "Danh sách mã quyền",
         ["effect"] = "Hiệu lực quyền"
     };

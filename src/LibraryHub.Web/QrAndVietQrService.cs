@@ -11,10 +11,12 @@ namespace LibraryHub.Web;
 public sealed class VietQrOptions
 {
     public const string Section = "Payments:VietQr";
-    public string BankBin { get; init; } = "970422";
-    public string BankName { get; init; } = "MB Bank (Ngân hàng Quân Đội)";
-    public string AccountNumber { get; init; } = "0987654321";
-    public string AccountName { get; init; } = "THU VIEN LIBRARYHUB";
+    public string BankBin { get; init; } = "970418";
+    public string BankName { get; init; } = "BIDV (Ngân hàng TMCP Đầu tư và Phát triển Việt Nam)";
+    public string AccountNumber { get; init; } = "8883183339";
+    public string AccountName { get; init; } = "NGUYEN HUU DUONG";
+    public string StaticQrImagePath { get; init; } = "/uploads/payments/vietqr-bidv.jpg";
+    public string WebhookApiKey { get; init; } = "";
 }
 
 public static class VietQrPayloadBuilder
