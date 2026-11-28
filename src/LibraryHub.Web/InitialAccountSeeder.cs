@@ -252,6 +252,7 @@ public static class InitialAccountSeeder
                     RegisteredOn = DateOnly.FromDateTime(DateTime.UtcNow),
                     ExpiresOn = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
                     EmailConfirmed = true,
+                    IsVerified = true,
                     MaxBorrowBooks = 10,
                     Type = ReaderType.Student,
                     IsDeleted = false,
@@ -267,6 +268,7 @@ public static class InitialAccountSeeder
                 reader.Email = email;
                 reader.FullName = fullName;
                 reader.EmailConfirmed = true;
+                reader.IsVerified = true;
                 reader.IsDeleted = false;
                 await db.SaveChangesAsync();
             }

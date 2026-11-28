@@ -16,8 +16,10 @@
   }
 
   // 1. Lenis inertial smooth scrolling synchronized with GSAP ScrollTrigger
+  // Disable Lenis on multi-pane admin workspace so left nav & main pane scroll independently without interference
+  const isAdminWorkspace = Boolean(document.querySelector('.admin-shell'));
   let lenis = null;
-  if (hasLenis && !reduced) {
+  if (hasLenis && !reduced && !isAdminWorkspace) {
     lenis = new window.Lenis({
       duration: 1.08,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),

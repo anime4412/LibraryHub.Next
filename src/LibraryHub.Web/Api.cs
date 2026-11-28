@@ -210,10 +210,11 @@ public static class Api
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/v1/books/{book.Id}", book);
         }).RequireAuthorization("InternalOnly"), PermissionCodes.BookCreate);
-        WithPermission(books.MapPut("/{id:int}", async (int id, [FromBody] Book input, LibraryDbContext db, CancellationToken ct) =>
+        WithPermission(books.MapPut("/{id:int}", async (int id, [FromBody] Book input, HttpContext http, LibraryDbContext db, CancellationToken ct) =>
         {
             var item = await db.Books.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
             if (item is null) return Results.NotFound();
+            var before = new { item.Title, item.Isbn, item.TotalQuantity, item.AvailableQuantity, item.Price, item.Status };
             if (input.TotalQuantity < 0 || input.AvailableQuantity < 0 || input.AvailableQuantity > input.TotalQuantity)
                 throw new DomainRuleException("book.quantity.invalid", "Số lượng sách không hợp lệ.");
             var activeOut = await (
@@ -242,6 +243,10 @@ public static class Api
             if (item.Status is BookStatus.Available or BookStatus.OutOfStock)
                 item.Status = item.AvailableQuantity > 0 ? BookStatus.Available : BookStatus.OutOfStock;
             item.CoverImagePath = NormalizeOptional(input.CoverImagePath);
+            AuditHelper.Add(db, http, "Book.Update", "Book", item.Id,
+                $"Cập nhật đầu sách '{item.Title}' (tồn {before.AvailableQuantity}/{before.TotalQuantity} → {item.AvailableQuantity}/{item.TotalQuantity}).",
+                before,
+                new { item.Title, item.Isbn, item.TotalQuantity, item.AvailableQuantity, item.Price, item.Status });
             await db.SaveChangesAsync(ct); return Results.NoContent();
         }).RequireAuthorization("InternalOnly"), PermissionCodes.BookEdit);
 
@@ -253,6 +258,7 @@ public static class Api
             int id,
             BookSuspensionRequest request,
             HttpContext http,
+            LibraryDbContext db,
             IBookLifecycleService service,
             IPermissionService permissionService,
             CancellationToken ct) =>
@@ -262,43 +268,67 @@ public static class Api
                 && !http.User.IsInRole("Administrator")
                 && !await permissionService.HasAsync(actor, PermissionCodes.BookEmergencyRecall, ct))
                 return Results.Forbid();
-            return Results.Ok(await service.SuspendAsync(new(
+            var result = await service.SuspendAsync(new(
                 id,
                 actor,
                 request.Type,
                 request.Reason,
                 request.RecallDeadline,
-                RequireIdempotency(http)), ct));
+                RequireIdempotency(http)), ct);
+            AuditHelper.Add(db, http, "Book.Suspend", "Book", id,
+                $"Ngừng phục vụ sách #{id} ({request.Type.ToVietnamese()}): {request.Reason}",
+                null, new { request.Type, request.Reason, request.RecallDeadline });
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(result);
         }).RequireAuthorization("InternalOnly"), PermissionCodes.BookSuspend);
         WithPermission(books.MapPost("/{id:int}/restore", async (
             int id,
             BookRestoreRequest request,
             HttpContext http,
+            LibraryDbContext db,
             IBookLifecycleService service,
             CancellationToken ct) =>
-                Results.Ok(await service.RestoreAsync(new(
-                    id,
-                    AccountId(http.User),
-                    request.Reason,
-                    RequireIdempotency(http)), ct)))
-            .RequireAuthorization("InternalOnly"), PermissionCodes.BookRestore);
+        {
+            var result = await service.RestoreAsync(new(
+                id,
+                AccountId(http.User),
+                request.Reason,
+                RequireIdempotency(http)), ct);
+            AuditHelper.Add(db, http, "Book.Restore", "Book", id,
+                $"Khôi phục phục vụ sách #{id}: {request.Reason}",
+                null, new { request.Reason });
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(result);
+        }).RequireAuthorization("InternalOnly"), PermissionCodes.BookRestore);
         WithPermission(books.MapPost("/{id:int}/complete-maintenance", async (
             int id,
             CompleteMaintenanceRequest request,
             HttpContext http,
+            LibraryDbContext db,
             IBookLifecycleService service,
             CancellationToken ct) =>
-                Results.Ok(await service.CompleteMaintenanceAsync(new(
-                    id,
-                    AccountId(http.User),
-                    request.ActualTotalQuantity,
-                    request.AvailableQuantityAfterInspection,
-                    RequireIdempotency(http)), ct)))
-            .RequireAuthorization("InternalOnly"), PermissionCodes.BookCompleteMaintenance);
-        books.MapDelete("/{id:int}/permanent", async (
-            int id, IBookLifecycleService service, CancellationToken ct) =>
         {
+            var result = await service.CompleteMaintenanceAsync(new(
+                id,
+                AccountId(http.User),
+                request.ActualTotalQuantity,
+                request.AvailableQuantityAfterInspection,
+                RequireIdempotency(http)), ct);
+            AuditHelper.Add(db, http, "Book.CompleteMaintenance", "Book", id,
+                $"Hoàn tất bảo trì sách #{id} (tổng {request.ActualTotalQuantity}, khả dụng {request.AvailableQuantityAfterInspection}).",
+                null, request);
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(result);
+        }).RequireAuthorization("InternalOnly"), PermissionCodes.BookCompleteMaintenance);
+        books.MapDelete("/{id:int}/permanent", async (
+            int id, HttpContext http, LibraryDbContext db, IBookLifecycleService service, CancellationToken ct) =>
+        {
+            var snap = await db.Books.AsNoTracking().Where(x => x.Id == id)
+                .Select(x => new { x.Id, x.Title, x.Isbn }).SingleOrDefaultAsync(ct);
             await service.PermanentlyDeleteAsync(id, ct);
+            AuditHelper.Add(db, http, "Book.DeletePermanent", "Book", id,
+                $"Xóa vĩnh viễn đầu sách #{id} ({snap?.Title ?? "N/A"}).", snap, null);
+            await db.SaveChangesAsync(ct);
             return Results.NoContent();
         }).RequireAuthorization("AdministratorOnly");
 
@@ -499,6 +529,7 @@ public static class Api
         WithPermission(api.MapPost("/fines/{id:int}/collect", async (
             int id,
             StaffFineCollectRequest? request,
+            HttpContext http,
             LibraryDbContext db,
             INotificationPublisher notifications,
             CancellationToken ct) =>
@@ -518,12 +549,18 @@ public static class Api
                     throw new DomainRuleException("fine.payment.exceeds_balance",
                         $"Số tiền vượt quá dư nợ {remaining:N0}đ.");
 
+                var before = new { fine.Status, fine.PaidAmount, fine.TransactionCode };
                 fine.PaidAmount += amount;
+                fine.PendingTransferAmount = null;
+                fine.PendingTransferSubmittedAt = null;
                 fine.TransactionCode = string.IsNullOrWhiteSpace(request?.TransactionCode)
                     ? $"QUAY-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}"
                     : request.TransactionCode.Trim();
                 fine.Status = fine.PaidAmount >= fine.Amount ? FineStatus.Paid : FineStatus.PartiallyPaid;
                 if (fine.Status == FineStatus.Paid) fine.PaidAt = DateTimeOffset.UtcNow;
+                AuditHelper.Add(db, http, "Fine.Collect", "Fine", fine.Code,
+                    $"Thu phạt tại quầy {amount:N0}đ cho khoản {fine.Code} (mã GD: {fine.TransactionCode}).",
+                    before, new { fine.Status, fine.PaidAmount, fine.TransactionCode });
                 await db.SaveChangesAsync(transactionCt);
 
                 var readerAccountId = await db.Readers.AsNoTracking()
@@ -550,6 +587,172 @@ public static class Api
                 });
             }, ct)).RequireAuthorization("InternalOnly"), PermissionCodes.BorrowConfirmReturn);
 
+        api.MapPost("/fines/{id:int}/submit-transfer", async (
+            int id,
+            SubmitTransferRequest r,
+            HttpContext http,
+            LibraryDbContext db,
+            INotificationPublisher notifications,
+            CancellationToken ct) =>
+        {
+            var txCode = r.TransactionCode?.Trim();
+            if (string.IsNullOrWhiteSpace(txCode) || txCode.Length is < 3 or > 64)
+                return ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["transactionCode"] = ["Vui lòng nhập mã giao dịch chuyển khoản từ 3 đến 64 ký tự."]
+                });
+            return await db.TransactionAsync<IResult>(async transactionCt =>
+            {
+                var fine = await db.Fines
+                    .FromSqlInterpolated($"SELECT * FROM [Fines] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {id}")
+                    .SingleOrDefaultAsync(transactionCt);
+                if (fine is null) return Results.NotFound();
+                var reader = await db.Readers.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.Id == fine.ReaderId
+                        && x.UserAccountId == AccountId(http.User) && !x.IsDeleted, transactionCt);
+                if (reader is null) return Results.Forbid();
+                if (fine.Status is FineStatus.Paid or FineStatus.Waived or FineStatus.Cancelled)
+                    throw new DomainRuleException("fine.status", "Khoản phạt không còn cho phép gửi xác nhận chuyển khoản.");
+                var remaining = fine.Amount - fine.PaidAmount;
+                var amount = r.Amount is > 0 ? r.Amount.Value : remaining;
+                if (amount <= 0 || amount > remaining)
+                    throw new DomainRuleException("fine.payment.amount", $"Số tiền chuyển khoản phải lớn hơn 0 và không vượt quá {remaining:N0}đ.");
+
+                var before = new { fine.Status, fine.PendingTransferAmount, fine.TransactionCode };
+                fine.PendingTransferAmount = amount;
+                fine.PendingTransferSubmittedAt = DateTimeOffset.UtcNow;
+                fine.TransactionCode = txCode;
+                fine.Status = FineStatus.PendingApproval;
+                AuditHelper.Add(db, http, "Fine.SubmitTransfer", "Fine", fine.Code,
+                    $"Độc giả {reader.FullName} báo đã chuyển khoản VietQR {amount:N0}đ cho khoản {fine.Code} (Mã GD: {txCode}).",
+                    before, new { fine.Status, fine.PendingTransferAmount, fine.TransactionCode });
+                await db.SaveChangesAsync(transactionCt);
+
+                var staffAccountIds = await db.StaffAccounts.AsNoTracking()
+                    .Select(x => x.UserAccountId).Take(10).ToListAsync(transactionCt);
+                foreach (var staffId in staffAccountIds)
+                {
+                    await notifications.PublishAsync(
+                        staffId,
+                        NotificationType.FineUpdated,
+                        "Yêu cầu xác nhận chuyển khoản VietQR",
+                        $"{reader.FullName} báo đã chuyển {amount:N0}đ cho khoản phạt {fine.Code} (GD: {txCode}).",
+                        $"/admin/circulation?q={Uri.EscapeDataString(fine.Code)}#fines",
+                        $"fine-transfer:{fine.Id}:{txCode}",
+                        transactionCt);
+                }
+
+                return Results.Ok(new
+                {
+                    id = fine.Id,
+                    status = fine.Status,
+                    pendingTransferAmount = fine.PendingTransferAmount,
+                    transactionCode = fine.TransactionCode
+                });
+            }, ct);
+        }).RequireAuthorization();
+
+        WithPermission(api.MapPost("/fines/{id:int}/approve-transfer", async (
+            int id,
+            HttpContext http,
+            LibraryDbContext db,
+            INotificationPublisher notifications,
+            CancellationToken ct) =>
+            await db.TransactionAsync<IResult>(async transactionCt =>
+            {
+                var fine = await db.Fines
+                    .FromSqlInterpolated($"SELECT * FROM [Fines] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {id}")
+                    .SingleOrDefaultAsync(transactionCt);
+                if (fine is null) return Results.NotFound();
+                if (fine.Status != FineStatus.PendingApproval)
+                    throw new DomainRuleException("fine.status", "Khoản phạt này không ở trạng thái chờ xác nhận chuyển khoản.");
+
+                var remaining = Math.Max(0m, fine.Amount - fine.PaidAmount);
+                var amount = fine.PendingTransferAmount is > 0 ? Math.Min(remaining, fine.PendingTransferAmount.Value) : remaining;
+                var before = new { fine.Status, fine.PaidAmount, fine.PendingTransferAmount, fine.TransactionCode };
+
+                fine.PaidAmount += amount;
+                fine.PendingTransferAmount = null;
+                fine.PendingTransferSubmittedAt = null;
+                fine.Status = fine.PaidAmount >= fine.Amount ? FineStatus.Paid : FineStatus.PartiallyPaid;
+                if (fine.Status == FineStatus.Paid) fine.PaidAt = DateTimeOffset.UtcNow;
+
+                AuditHelper.Add(db, http, "Fine.ApproveTransfer", "Fine", fine.Code,
+                    $"Xác nhận đã nhận chuyển khoản VietQR {amount:N0}đ cho khoản {fine.Code} (Mã GD: {fine.TransactionCode}).",
+                    before, new { fine.Status, fine.PaidAmount, fine.TransactionCode });
+                await db.SaveChangesAsync(transactionCt);
+
+                var readerAccountId = await db.Readers.AsNoTracking()
+                    .Where(x => x.Id == fine.ReaderId && !x.IsDeleted)
+                    .Select(x => (Guid?)x.UserAccountId)
+                    .SingleOrDefaultAsync(transactionCt);
+                if (readerAccountId.HasValue)
+                {
+                    await notifications.PublishAsync(
+                        readerAccountId.Value,
+                        NotificationType.FinePaid,
+                        "Đã xác nhận chuyển khoản VietQR",
+                        $"Thủ thư đã xác nhận giao dịch {fine.TransactionCode} ({amount:N0}đ) cho khoản phạt {fine.Code}.",
+                        $"/me/fines/{fine.Id}",
+                        $"fine-vietqr-ok:{fine.Id}:{fine.PaidAmount:0}",
+                        transactionCt);
+                }
+                return Results.Ok(new
+                {
+                    id = fine.Id,
+                    status = fine.Status,
+                    paidAmount = fine.PaidAmount,
+                    remaining = fine.Amount - fine.PaidAmount
+                });
+            }, ct)).RequireAuthorization("InternalOnly"), PermissionCodes.BorrowConfirmReturn);
+
+        WithPermission(api.MapPost("/fines/{id:int}/reject-transfer", async (
+            int id,
+            DecisionRequest? request,
+            HttpContext http,
+            LibraryDbContext db,
+            INotificationPublisher notifications,
+            CancellationToken ct) =>
+            await db.TransactionAsync<IResult>(async transactionCt =>
+            {
+                var fine = await db.Fines
+                    .FromSqlInterpolated($"SELECT * FROM [Fines] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {id}")
+                    .SingleOrDefaultAsync(transactionCt);
+                if (fine is null) return Results.NotFound();
+                if (fine.Status != FineStatus.PendingApproval)
+                    throw new DomainRuleException("fine.status", "Khoản phạt này không ở trạng thái chờ xác nhận chuyển khoản.");
+
+                var reason = string.IsNullOrWhiteSpace(request?.Reason)
+                    ? "Chưa đối soát được giao dịch chuyển khoản trên sao kê."
+                    : request.Reason.Trim();
+                var before = new { fine.Status, fine.PendingTransferAmount, fine.TransactionCode };
+
+                fine.Status = fine.PaidAmount > 0 ? FineStatus.PartiallyPaid : FineStatus.Unpaid;
+                fine.PendingTransferAmount = null;
+                fine.PendingTransferSubmittedAt = null;
+                AuditHelper.Add(db, http, "Fine.RejectTransfer", "Fine", fine.Code,
+                    $"Từ chối xác nhận chuyển khoản VietQR cho khoản {fine.Code}: {reason}",
+                    before, new { fine.Status, reason });
+                await db.SaveChangesAsync(transactionCt);
+
+                var readerAccountId = await db.Readers.AsNoTracking()
+                    .Where(x => x.Id == fine.ReaderId && !x.IsDeleted)
+                    .Select(x => (Guid?)x.UserAccountId)
+                    .SingleOrDefaultAsync(transactionCt);
+                if (readerAccountId.HasValue)
+                {
+                    await notifications.PublishAsync(
+                        readerAccountId.Value,
+                        NotificationType.FineUpdated,
+                        "Chưa xác nhận được chuyển khoản VietQR",
+                        $"Khoản phạt {fine.Code} chưa thể đối soát: {reason}",
+                        $"/me/fines/{fine.Id}",
+                        $"fine-vietqr-rej:{fine.Id}:{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}",
+                        transactionCt);
+                }
+                return Results.Ok(new { id = fine.Id, status = fine.Status });
+            }, ct)).RequireAuthorization("InternalOnly"), PermissionCodes.BorrowConfirmReturn);
+
         WithPermission(api.MapPost("/fines/{id:int}/waive", async (
             int id,
             DecisionRequest? request,
@@ -566,7 +769,10 @@ public static class Api
                 if (fine.Status is FineStatus.Paid or FineStatus.Waived or FineStatus.Cancelled)
                     throw new DomainRuleException("fine.status", "Khoản phạt này không thể miễn giảm.");
 
+                var before = new { fine.Status, fine.Amount, fine.PaidAmount, fine.Reason };
                 fine.Status = FineStatus.Waived;
+                fine.PendingTransferAmount = null;
+                fine.PendingTransferSubmittedAt = null;
                 var actor = http.User.Identity?.Name ?? AccountId(http.User).ToString();
                 var reasonText = string.IsNullOrWhiteSpace(request?.Reason) ? null : request.Reason.Trim();
                 var waiveNote = reasonText is null
@@ -575,6 +781,9 @@ public static class Api
                 fine.Reason = string.IsNullOrWhiteSpace(fine.Reason)
                     ? waiveNote
                     : $"{fine.Reason} · {waiveNote}";
+                AuditHelper.Add(db, http, "Fine.Waive", "Fine", fine.Code,
+                    $"Miễn toàn bộ dư nợ {(fine.Amount - fine.PaidAmount):N0}đ cho khoản phạt {fine.Code}.",
+                    before, new { fine.Status, fine.Reason });
                 await db.SaveChangesAsync(transactionCt);
 
                 var readerAccountId = await db.Readers.AsNoTracking()
@@ -594,6 +803,104 @@ public static class Api
                 }
                 return Results.Ok(new { id = fine.Id, status = fine.Status });
             }, ct)).RequireAuthorization("InternalOnly"), PermissionCodes.BorrowConfirmReturn);
+
+        WithAnyPermission(api.MapGet("/circulation/lookup", async (string? code, LibraryDbContext db, CancellationToken ct) =>
+        {
+            var raw = code?.Trim();
+            if (string.IsNullOrWhiteSpace(raw))
+                return Results.BadRequest(new { detail = "Vui lòng nhập hoặc quét mã phiếu, thẻ độc giả hoặc ISBN." });
+
+            string? hintKind = null;
+            var value = raw;
+            if (raw.StartsWith("LH:SLIP:", StringComparison.OrdinalIgnoreCase))
+            {
+                hintKind = "slip";
+                value = raw["LH:SLIP:".Length..].Trim();
+            }
+            else if (raw.StartsWith("LH:READER:", StringComparison.OrdinalIgnoreCase))
+            {
+                hintKind = "reader";
+                value = raw["LH:READER:".Length..].Trim();
+            }
+            else if (raw.StartsWith("LH:BOOK:", StringComparison.OrdinalIgnoreCase))
+            {
+                hintKind = "book";
+                value = raw["LH:BOOK:".Length..].Trim();
+            }
+
+            if (hintKind is null or "slip")
+            {
+                var slip = await db.BorrowSlips.AsNoTracking()
+                    .Include(x => x.Reader)
+                    .SingleOrDefaultAsync(x => x.Code == value, ct);
+                if (slip is not null)
+                {
+                    return Results.Ok(new
+                    {
+                        kind = "slip",
+                        id = slip.Id,
+                        code = slip.Code,
+                        status = slip.Status.ToVietnamese(),
+                        readerName = slip.Reader?.FullName,
+                        readerCode = slip.Reader?.ReaderCode,
+                        totalBooks = slip.TotalBooks,
+                        redirectUrl = $"/admin/circulation?q={Uri.EscapeDataString(slip.Code)}&borrowStatus={(int)slip.Status}"
+                    });
+                }
+            }
+
+            if (hintKind is null or "reader")
+            {
+                var reader = await db.Readers.AsNoTracking()
+                    .SingleOrDefaultAsync(x => !x.IsDeleted && (x.ReaderCode == value || x.Email == value), ct);
+                if (reader is not null)
+                {
+                    var activeBorrows = await db.BorrowSlips.AsNoTracking()
+                        .CountAsync(x => x.ReaderId == reader.Id
+                            && (x.Status == BorrowStatus.Borrowing || x.Status == BorrowStatus.Overdue || x.Status == BorrowStatus.PendingExtension), ct);
+                    var unpaidFines = await db.GetReaderUnpaidFineBalanceAsync(reader.Id, ct);
+                    return Results.Ok(new
+                    {
+                        kind = "reader",
+                        id = reader.Id,
+                        code = reader.ReaderCode,
+                        fullName = reader.FullName,
+                        email = reader.Email,
+                        expiresOn = reader.ExpiresOn.ToString("dd/MM/yyyy"),
+                        activeBorrows,
+                        unpaidFines,
+                        filterUrl = $"/admin/circulation?q={Uri.EscapeDataString(reader.FullName)}"
+                    });
+                }
+            }
+
+            if (hintKind is null or "book")
+            {
+                var book = await db.Books.AsNoTracking()
+                    .Include(x => x.Author)
+                    .SingleOrDefaultAsync(x => !x.IsDeleted && x.Isbn == value, ct);
+                if (book is not null)
+                {
+                    return Results.Ok(new
+                    {
+                        kind = "book",
+                        id = book.Id,
+                        isbn = book.Isbn,
+                        title = book.Title,
+                        author = book.Author?.Name,
+                        availableQuantity = book.AvailableQuantity,
+                        totalQuantity = book.TotalQuantity,
+                        status = book.Status.ToVietnamese(),
+                        detailUrl = $"/books/{book.Id}"
+                    });
+                }
+            }
+
+            return Results.NotFound(new { detail = $"Không tìm thấy phiếu mượn, độc giả hay sách khớp mã “{value}”." });
+        }).RequireAuthorization("InternalOnly"),
+            PermissionCodes.BorrowApprove,
+            PermissionCodes.BorrowConfirmPickup,
+            PermissionCodes.BorrowConfirmReturn);
     }
 
     private static void MapCommunity(RouteGroupBuilder api)
@@ -979,7 +1286,12 @@ public static class Api
             }
             return Results.Ok(ticket);
         });
-        support.MapPost("/tickets", async (TicketRequest r, HttpContext http, LibraryDbContext db, CancellationToken ct) =>
+        support.MapPost("/tickets", async (
+            TicketRequest r,
+            HttpContext http,
+            LibraryDbContext db,
+            INotificationPublisher notifications,
+            CancellationToken ct) =>
         {
             var readerId = await ReaderIdAsync(http.User, db, ct);
             if (!readerId.HasValue) return Results.Forbid();
@@ -989,11 +1301,47 @@ public static class Api
                 {
                     ["ticket"] = ["Chủ đề và nội dung là bắt buộc; nội dung tối đa 4.000 ký tự."]
                 });
-            var item = new SupportTicket { Code = $"TK-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..21].ToUpperInvariant(),
-                ReaderId = readerId.Value, Subject = r.Subject.Trim(), LastMessageAt = DateTimeOffset.UtcNow, UnreadByStaff = true };
-            item.Messages.Add(new SupportMessage { SenderAccountId = AccountId(http.User),
-                SenderType = SupportSenderType.Reader, Content = r.Message.Trim() });
-            db.Add(item); await db.SaveChangesAsync(ct); return Results.Created($"/api/v1/support/tickets/{item.Id}", item);
+            var trimmedMessage = r.Message.Trim();
+            var item = new SupportTicket
+            {
+                Code = $"TK-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}"[..21].ToUpperInvariant(),
+                ReaderId = readerId.Value,
+                Subject = r.Subject.Trim(),
+                LastMessageAt = DateTimeOffset.UtcNow,
+                UnreadByStaff = true
+            };
+            item.Messages.Add(new SupportMessage
+            {
+                SenderAccountId = AccountId(http.User),
+                SenderType = SupportSenderType.Reader,
+                Content = trimmedMessage
+            });
+            db.Add(item);
+            await db.SaveChangesAsync(ct);
+
+            var readerName = await db.Readers.AsNoTracking()
+                .Where(x => x.Id == readerId.Value)
+                .Select(x => x.FullName)
+                .SingleOrDefaultAsync(ct) ?? "Độc giả";
+            var preview = trimmedMessage.Length > 180 ? trimmedMessage[..180] + "…" : trimmedMessage;
+            var staffAccountIds = await db.StaffAccounts.AsNoTracking()
+                .Select(x => x.UserAccountId)
+                .Distinct()
+                .Take(20)
+                .ToListAsync(ct);
+            foreach (var staffId in staffAccountIds)
+            {
+                await notifications.PublishAsync(
+                    staffId,
+                    NotificationType.SupportTicketCreated,
+                    $"Yêu cầu hỗ trợ mới từ {readerName} ({item.Code})",
+                    preview,
+                    $"/admin/support?ticketId={item.Id}",
+                    $"support-ticket:{item.Id}",
+                    ct);
+            }
+
+            return Results.Created($"/api/v1/support/tickets/{item.Id}", item);
         });
         support.MapPost("/tickets/{id:int}/messages", async (int id, MessageRequest r, HttpContext http,
             LibraryDbContext db, IHubContext<SupportHub> hub, IPermissionService permissionService,
@@ -1105,6 +1453,7 @@ public static class Api
         }), PermissionCodes.EmployeeEdit);
         WithPermission(employees.MapDelete("/{id:int}", async (
             int id,
+            HttpContext http,
             LibraryDbContext db,
             UserManager<LibraryUser> userManager,
             CancellationToken ct) =>
@@ -1117,6 +1466,10 @@ public static class Api
                 .ToListAsync(ct);
             item.IsDeleted = true;
             item.DeletedAt = DateTimeOffset.UtcNow;
+            AuditHelper.Add(db, http, "Employee.Delete", "Employee", item.EmployeeCode,
+                $"Vô hiệu hóa và xóa mềm nhân viên {item.FullName} ({item.EmployeeCode}).",
+                new { item.EmployeeCode, item.FullName, item.Email, item.Status },
+                new { IsDeleted = true });
             await db.SaveChangesAsync(ct);
             foreach (var accountId in linkedAccountIds)
             {
@@ -1136,10 +1489,11 @@ public static class Api
             .Where(x => !x.IsDeleted).OrderBy(x => x.FullName).Take(500).ToListAsync())),
             PermissionCodes.ReaderView);
         WithPermission(readers.MapPut("/{id:int}", async (
-            int id, ReaderAdminUpdateRequest request, LibraryDbContext db, CancellationToken ct) =>
+            int id, ReaderAdminUpdateRequest request, HttpContext http, LibraryDbContext db, CancellationToken ct) =>
         {
             var item = await db.Readers.FindAsync([id], ct);
             if (item is null || item.IsDeleted) return Results.NotFound();
+            var before = new { item.FullName, item.ExpiresOn, item.MaxBorrowBooks, item.Type, item.IsVerified, item.CommentLockMode };
             if (!VietnameseValidation.IsFullName(request.FullName))
                 throw new DomainRuleException("reader.name.invalid", "Họ tên độc giả không hợp lệ.");
             if (!string.IsNullOrWhiteSpace(request.Phone) && !VietnameseValidation.IsPhone(request.Phone))
@@ -1183,9 +1537,61 @@ public static class Api
                 request.AvatarPath,
                 request.CoverImagePath,
                 request.BackgroundPath);
+            AuditHelper.Add(db, http, "Reader.Update", "Reader", item.ReaderCode,
+                $"Cập nhật hồ sơ độc giả {item.FullName} ({item.ReaderCode}).",
+                before, new { item.FullName, item.ExpiresOn, item.MaxBorrowBooks, item.Type, item.IsVerified, item.CommentLockMode });
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
         }), PermissionCodes.ReaderEdit);
+        readers.MapPost("/{id:int}/lock", async (
+            int id,
+            DecisionRequest? request,
+            HttpContext http,
+            LibraryDbContext db,
+            UserManager<LibraryUser> userManager,
+            CancellationToken ct) =>
+        {
+            var reader = await db.Readers.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (reader is null) return Results.NotFound();
+            var account = await userManager.FindByIdAsync(reader.UserAccountId.ToString());
+            if (account is null) return Results.NotFound();
+            var reason = string.IsNullOrWhiteSpace(request?.Reason)
+                ? "Quản trị viên tạm khóa tài khoản độc giả."
+                : request.Reason.Trim();
+            var before = new { isActive = account.IsActive };
+            account.IsActive = false;
+            account.LockoutEnabled = true;
+            account.LockoutEnd = DateTimeOffset.MaxValue;
+            await userManager.UpdateAsync(account);
+            await userManager.UpdateSecurityStampAsync(account);
+            AuditHelper.Add(db, http, "Reader.Lock", "Reader", reader.ReaderCode,
+                $"Khóa tài khoản độc giả {reader.FullName} ({reader.ReaderCode}): {reason}",
+                before, new { isActive = false, reason });
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { id = reader.Id, isLocked = true });
+        }).RequireAuthorization("AdministratorOnly");
+        readers.MapPost("/{id:int}/unlock", async (
+            int id,
+            HttpContext http,
+            LibraryDbContext db,
+            UserManager<LibraryUser> userManager,
+            CancellationToken ct) =>
+        {
+            var reader = await db.Readers.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (reader is null) return Results.NotFound();
+            var account = await userManager.FindByIdAsync(reader.UserAccountId.ToString());
+            if (account is null) return Results.NotFound();
+            var before = new { isActive = account.IsActive };
+            account.IsActive = true;
+            account.LockoutEnd = null;
+            await userManager.ResetAccessFailedCountAsync(account);
+            await userManager.UpdateAsync(account);
+            AuditHelper.Add(db, http, "Reader.Unlock", "Reader", reader.ReaderCode,
+                $"Mở khóa tài khoản độc giả {reader.FullName} ({reader.ReaderCode}).",
+                before, new { isActive = true });
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new { id = reader.Id, isLocked = false });
+        }).RequireAuthorization("AdministratorOnly");
         WithPermission(readers.MapPatch("/{id:int}/profile", async (int id, ProfileRequest request, LibraryDbContext db) =>
         {
             var item = await db.Readers.FindAsync(id); if (item is null || item.IsDeleted) return Results.NotFound();
@@ -1227,13 +1633,13 @@ public static class Api
             .Where(x => !x.IsDeleted).OrderBy(x => x.Name).ToListAsync())).RequireAuthorization("AdministratorOnly");
         api.MapGet("/permissions", async (LibraryDbContext db) => Results.Ok(await db.Permissions.AsNoTracking()
             .OrderBy(x => x.GroupName).ThenBy(x => x.Code).ToListAsync())).RequireAuthorization("AdministratorOnly");
-        api.MapPut("/roles/{roleId:int}/permissions", async (int roleId, PermissionAssignment request, LibraryDbContext db, CancellationToken ct) =>
+        api.MapPut("/roles/{roleId:int}/permissions", async (int roleId, PermissionAssignment request, HttpContext http, LibraryDbContext db, CancellationToken ct) =>
         {
             var distinctIds = (request.PermissionIds ?? []).Distinct().ToList();
             return await db.TransactionAsync<IResult>(async txCt =>
             {
-                if (!await db.SecurityRoles.AnyAsync(x => x.Id == roleId && !x.IsDeleted, txCt))
-                    return Results.NotFound();
+                var role = await db.SecurityRoles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == roleId && !x.IsDeleted, txCt);
+                if (role is null) return Results.NotFound();
                 if (distinctIds.Count > 0)
                 {
                     var validCount = await db.Permissions.CountAsync(x => distinctIds.Contains(x.Id), txCt);
@@ -1243,30 +1649,42 @@ public static class Api
                             ["permissionIds"] = ["Có mã quyền không tồn tại trong hệ thống."]
                         });
                 }
+                var previousIds = await db.RolePermissions.AsNoTracking()
+                    .Where(x => x.RoleId == roleId).Select(x => x.PermissionId).OrderBy(x => x).ToListAsync(txCt);
                 await db.RolePermissions.Where(x => x.RoleId == roleId).ExecuteDeleteAsync(txCt);
                 db.AddRange(distinctIds.Select(x => new RolePermission { RoleId = roleId, PermissionId = x, Effect = PermissionEffect.Allow }));
+                AuditHelper.Add(db, http, "Rbac.RolePermissions", "Role", role.Code,
+                    $"Cập nhật danh sách quyền của vai trò '{role.Name}' ({previousIds.Count} → {distinctIds.Count} quyền).",
+                    new { permissionIds = previousIds }, new { permissionIds = distinctIds.OrderBy(x => x).ToList() });
                 await db.SaveChangesAsync(txCt);
                 return Results.NoContent();
             }, ct);
         }).RequireAuthorization("AdministratorOnly");
         api.MapPut("/employees/{employeeId:int}/permission/{permissionId:int}", async (
-            int employeeId, int permissionId, PermissionOverride request, LibraryDbContext db) =>
+            int employeeId, int permissionId, PermissionOverride request, HttpContext http, LibraryDbContext db) =>
         {
             var item = await db.UserPermissions.SingleOrDefaultAsync(x => x.EmployeeId == employeeId && x.PermissionId == permissionId);
+            var previousEffect = item?.Effect;
             if (item is null) db.Add(new UserPermission { EmployeeId = employeeId, PermissionId = permissionId, Effect = request.Effect });
             else item.Effect = request.Effect;
+            AuditHelper.Add(db, http, "Rbac.EmployeeOverride", "Employee", employeeId,
+                $"Đặt ghi đè quyền #{permissionId} cho nhân viên #{employeeId}: {request.Effect.ToVietnamese()}.",
+                new { effect = previousEffect }, new { effect = request.Effect });
             await db.SaveChangesAsync(); return Results.NoContent();
         }).RequireAuthorization("AdministratorOnly");
         api.MapDelete("/employees/{employeeId:int}/permission/{permissionId:int}", async (
-            int employeeId, int permissionId, LibraryDbContext db) =>
+            int employeeId, int permissionId, HttpContext http, LibraryDbContext db) =>
         {
             await db.UserPermissions
                 .Where(x => x.EmployeeId == employeeId && x.PermissionId == permissionId)
                 .ExecuteDeleteAsync();
+            AuditHelper.Add(db, http, "Rbac.EmployeeOverrideRemove", "Employee", employeeId,
+                $"Gỡ ghi đè quyền #{permissionId} của nhân viên #{employeeId}.", null, null);
+            await db.SaveChangesAsync();
             return Results.NoContent();
         }).RequireAuthorization("AdministratorOnly");
 
-        api.MapPost("/notifications/broadcast", async (BroadcastRequest request, LibraryDbContext db, IRealtimeGateway realtime, CancellationToken ct) =>
+        api.MapPost("/notifications/broadcast", async (BroadcastRequest request, HttpContext http, LibraryDbContext db, IRealtimeGateway realtime, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
                 return ValidationProblem(new Dictionary<string, string[]> { ["broadcast"] = ["Tiêu đề và nội dung thông báo là bắt buộc."] });
@@ -1277,7 +1695,11 @@ public static class Api
             var safeLink = NormalizeOptional(request.Link);
             var items = accountIds.Select(x => new Notification { RecipientAccountId = x, Type = NotificationType.AdminBroadcast,
                 Title = request.Title.Trim(), Message = request.Message.Trim(), Link = safeLink, BroadcastGroupId = group }).ToList();
-            db.AddRange(items); await db.SaveChangesAsync(ct);
+            db.AddRange(items);
+            AuditHelper.Add(db, http, "Notification.Broadcast", "Notification", group.ToString("N")[..12],
+                $"Phát thông báo toàn hệ thống '{request.Title.Trim()}' tới {items.Count} độc giả.",
+                null, new { title = request.Title.Trim(), recipients = items.Count });
+            await db.SaveChangesAsync(ct);
             foreach (var chunk in items.Chunk(100))
                 await Task.WhenAll(chunk.Select(x => realtime.NotifyAccountAsync(x.RecipientAccountId, x, ct)));
             return Results.Accepted(value: new { group, recipients = items.Count });
@@ -1340,17 +1762,30 @@ public static class Api
                 ? Results.NotFound()
                 : Results.NoContent();
         }).RequireAuthorization();
-        api.MapPut("/settings", async (SystemSettings input, LibraryDbContext db) =>
+        api.MapPut("/settings", async (SystemSettings input, HttpContext http, LibraryDbContext db) =>
         {
             var errors = ValidateSettings(input);
             if (errors.Count > 0) return ValidationProblem(errors);
             var item = await db.SystemSettings.SingleOrDefaultAsync();
+            var before = item is null ? null : new
+            {
+                item.MaxExtensionDays, item.MaxExtensionCount, item.LateFeePerDay,
+                item.MaxBorrowBooks, item.BorrowPeriodDays, item.PickupWindowDays
+            };
             if (item is null) { input.Id = 0; db.Add(input); } else
             {
                 item.MaxExtensionDays = input.MaxExtensionDays; item.MaxExtensionCount = input.MaxExtensionCount;
                 item.LateFeePerDay = input.LateFeePerDay; item.MaxBorrowBooks = input.MaxBorrowBooks;
                 item.BorrowPeriodDays = input.BorrowPeriodDays; item.PickupWindowDays = input.PickupWindowDays;
             }
+            AuditHelper.Add(db, http, "Settings.Update", "SystemSettings", "default",
+                $"Cập nhật cấu hình nghiệp vụ (mượn tối đa {input.MaxBorrowBooks} cuốn / {input.BorrowPeriodDays} ngày, phạt {input.LateFeePerDay:N0}đ/ngày).",
+                before,
+                new
+                {
+                    input.MaxExtensionDays, input.MaxExtensionCount, input.LateFeePerDay,
+                    input.MaxBorrowBooks, input.BorrowPeriodDays, input.PickupWindowDays
+                });
             await db.SaveChangesAsync(); return Results.NoContent();
         }).RequireAuthorization("AdministratorOnly");
     }
@@ -1597,6 +2032,7 @@ public sealed record CompleteMaintenanceRequest(
     int ActualTotalQuantity,
     int AvailableQuantityAfterInspection);
 public sealed record PaymentRequest(decimal Amount, string TransactionCode);
+public sealed record SubmitTransferRequest(decimal? Amount, string TransactionCode);
 public sealed record StaffFineCollectRequest(decimal? Amount, string? TransactionCode);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword, string ConfirmPassword);
 public sealed record CommentReportRequest(int? BookCommentId, int? ProfileCommentId, string Reason);

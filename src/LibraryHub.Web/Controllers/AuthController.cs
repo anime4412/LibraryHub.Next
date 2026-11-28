@@ -48,9 +48,14 @@ public sealed class AuthController(
         input.ReturnUrl = SafeReturnUrl(input.ReturnUrl);
         if (!ModelState.IsValid) return await LoginViewAsync(input);
         var user = await users.FindByEmailAsync(input.Email.Trim());
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
             ModelState.AddModelError("", "Email hoặc mật khẩu không đúng.");
+            return await LoginViewAsync(input);
+        }
+        if (!user.IsActive)
+        {
+            ModelState.AddModelError("", "Tài khoản của bạn đã bị quản trị viên khóa. Vui lòng liên hệ thư viện để được hỗ trợ.");
             return await LoginViewAsync(input);
         }
 
@@ -284,6 +289,7 @@ public sealed class AuthController(
                     ExpiresOn = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
                     Type = input.ReaderType,
                     EmailConfirmed = emailVerified,
+                    IsVerified = true,
                     MaxBorrowBooks = settings.MaxBorrowBooks,
                     IsNameSet = true
                 });
@@ -461,6 +467,7 @@ public sealed class AuthController(
                 ExpiresOn = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
                 Type = input.ReaderType,
                 EmailConfirmed = false,
+                IsVerified = true,
                 MaxBorrowBooks = settings.MaxBorrowBooks
             });
             await db.SaveChangesAsync(ct);

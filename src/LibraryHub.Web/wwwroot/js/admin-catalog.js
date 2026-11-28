@@ -1,9 +1,13 @@
 const catalogMessage = document.querySelector("#admin-message");
 document.querySelectorAll(".catalog-module").forEach((module) => {
+  const modal = module.querySelector(".catalog-modal");
   const form = module.querySelector(".catalog-form");
+  const titleEl = form.querySelector(".catalog-modal-title");
+  const errorEl = form.querySelector(".catalog-modal-error");
   const fileInput = form.querySelector(".catalog-image-file");
   const previewWrap = form.querySelector(".catalog-image-preview");
   const previewImg = previewWrap?.querySelector("img");
+  const label = module.dataset.label?.trim() || "danh mục";
   let previewObjectUrl = null;
 
   const setPreview = (src) => {
@@ -41,21 +45,36 @@ document.querySelectorAll(".catalog-module").forEach((module) => {
     }
   });
 
+  const close = () => {
+    modal?.close();
+    setPreview("");
+  };
+
+  modal?.addEventListener("click", (ev) => {
+    if (ev.target === modal) close();
+  });
+
   const show = (button = null) => {
-    form.hidden = false;
     form.reset();
+    if (errorEl) { errorEl.hidden = true; errorEl.textContent = ""; }
     if (fileInput) fileInput.value = "";
     form.elements.id.value = button?.dataset.id || "";
-    if (button) for (const field of form.elements) {
-      if (!field.name || field.name === "id" || field.type === "file") continue;
-      const dashed = field.name.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`);
-      field.value = button.dataset[field.name] ?? button.dataset[dashed] ?? "";
+    if (titleEl) titleEl.textContent = button ? `Chỉnh sửa ${label}` : `Thêm ${label}`;
+    if (button) {
+      for (const field of form.elements) {
+        if (!field.name || field.name === "id" || field.type === "file") continue;
+        const dashed = field.name.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`);
+        field.value = button.dataset[field.name] ?? button.dataset[dashed] ?? "";
+      }
     }
     setPreview(form.elements.imagePath?.value?.trim() || "");
+    modal?.showModal();
   };
+
   module.querySelector(".add-catalog").addEventListener("click", () => show());
-  module.querySelector(".cancel-catalog").addEventListener("click", () => { form.hidden = true; setPreview(""); });
+  module.querySelectorAll(".cancel-catalog").forEach((btn) => btn.addEventListener("click", close));
   module.querySelectorAll(".edit-catalog").forEach((x) => x.addEventListener("click", () => show(x)));
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submit = form.querySelector("[type=submit]");
@@ -76,19 +95,31 @@ document.querySelectorAll(".catalog-module").forEach((module) => {
       delete body.id;
       for (const field of form.querySelectorAll("input[type=number]")) body[field.name] = Number(field.value || 0);
       if (body.dateOfBirth === "") body.dateOfBirth = null;
-      await LibraryHub.request(id ? `${module.dataset.endpoint}/${id}` : module.dataset.endpoint, { method: id ? "PUT" : "POST", body: JSON.stringify(body) });
+      await LibraryHub.request(id ? `${module.dataset.endpoint}/${id}` : module.dataset.endpoint, {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(body)
+      });
+      close();
       LibraryHub.message(catalogMessage, "Dữ liệu danh mục đã được lưu.");
       setTimeout(() => location.reload(), 500);
-    } catch (error) { LibraryHub.message(catalogMessage, error.message, true); }
-    finally { LibraryHub.setBusy(submit, false); }
+    } catch (error) {
+      if (errorEl) {
+        errorEl.textContent = error.message;
+        errorEl.hidden = false;
+      } else {
+        LibraryHub.message(catalogMessage, error.message, true);
+      }
+    } finally {
+      LibraryHub.setBusy(submit, false);
+    }
   });
+
   module.querySelectorAll(".delete-catalog").forEach((button) => button.addEventListener("click", async () => {
     const itemName = button.dataset.name?.trim();
-    const itemLabel = module.dataset.label?.trim() || "bản ghi danh mục";
     if (!await LibraryHub.askConfirmation({
-      title: "Xóa bản ghi danh mục",
+      title: `Xóa ${label}`,
       message: itemName
-        ? `Bạn sắp xóa mềm ${itemLabel} “${itemName}”. Dữ liệu lịch sử vẫn được giữ để đối soát.`
+        ? `Bạn sắp xóa mềm ${label} “${itemName}”. Dữ liệu lịch sử vẫn được giữ để đối soát.`
         : "Bản ghi sẽ ngừng xuất hiện trong danh mục đang hoạt động; dữ liệu lịch sử vẫn được giữ.",
       confirmText: "Xóa bản ghi",
       danger: true

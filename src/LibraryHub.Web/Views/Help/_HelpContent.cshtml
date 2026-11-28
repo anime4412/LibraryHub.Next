@@ -10,7 +10,7 @@
     </div>
     <label class="help-search">
         <span>Tìm trong hướng dẫn</span>
-        <input id="help-search" type="search" placeholder="Ví dụ: gia hạn, khoản phạt, phân quyền…" autocomplete="off" />
+        <input id="help-search" type="search" placeholder="Ví dụ: gia hạn, khoản phạt, nhật ký…" autocomplete="off" />
     </label>
 </header>
 <p id="help-search-status" class="help-search-status" aria-live="polite"></p>
@@ -34,7 +34,7 @@
     else
     {
         <a href="#admin-catalog">Sách và danh mục</a>
-        <a href="#admin-people">Độc giả, nhân viên và phân quyền</a>
+        <a href="#admin-people">Độc giả, nhân viên và nhật ký</a>
         <a href="#admin-operations">Vận hành và cấu hình</a>
         <a href="#admin-safety">An toàn quản trị</a>
     }
@@ -133,11 +133,11 @@ else
         </ol>
     </article>
     <article class="help-section panel" id="admin-people" data-help-section>
-        <span class="help-kicker">Con người</span><h2>Độc giả, nhân viên, chức vụ và phân quyền</h2>
+        <span class="help-kicker">Con người</span><h2>Độc giả, nhân viên và nhật ký kiểm toán</h2>
         <ol>
-            <li>Kiểm tra hồ sơ và trạng thái thẻ tại <a href="/admin/readers">Độc giả</a>.</li>
-            <li>Quản lý hồ sơ, chức vụ và vai trò tại <a href="/admin/employees">Nhân viên & chức vụ</a>.</li>
-            <li>Dùng <a href="/admin/rbac">Phân quyền</a> để gán quyền tối thiểu cần thiết; quyền từ chối của cá nhân có ưu tiên hơn quyền cho phép từ vai trò.</li>
+            <li>Kiểm tra hồ sơ, xác minh và khóa/mở khóa tài khoản tại <a href="/admin/readers">Độc giả</a>.</li>
+            <li>Quản lý hồ sơ nhân sự tại <a href="/admin/employees">Nhân viên</a>.</li>
+            <li>Theo dõi toàn bộ thao tác nhạy cảm (đối soát VietQR, miễn phạt, khóa tài khoản, cập nhật sách) tại <a href="/admin/audit-logs">Nhật ký kiểm toán</a>.</li>
         </ol>
     </article>
     <article class="help-section panel" id="admin-operations" data-help-section>
@@ -149,11 +149,11 @@ else
         </ol>
     </article>
     <article class="help-section panel help-warning" id="admin-safety" data-help-section>
-        <span class="help-kicker">Cảnh báo an toàn</span><h2>Trước khi chỉnh quyền</h2>
+        <span class="help-kicker">Cảnh báo an toàn</span><h2>An toàn vận hành quản trị</h2>
         <ol>
-            <li>Đối chiếu người dùng, vai trò và mã quyền; không cấp quyền quản trị chỉ để xử lý lỗi tạm thời.</li>
-            <li>Tránh tự thu hồi quyền quản trị cuối cùng và luôn lưu lại lý do thay đổi.</li>
-            <li>Kiểm tra lại bằng tài khoản vai trò tương ứng; không dùng tài khoản Administrator cho công việc hằng ngày.</li>
+            <li>Kiểm tra kỹ thông tin độc giả và ghi rõ lý do trước khi khóa tài khoản tại <a href="/admin/readers">Độc giả</a>.</li>
+            <li>Xem dữ liệu trước/sau khi thay đổi trong <a href="/admin/audit-logs">Nhật ký kiểm toán</a> để đối soát các thao tác tài chính hoặc tồn kho.</li>
+            <li>Thận trọng khi thay đổi hạn mức mượn, thời hạn và mức phạt tại <a href="/admin/settings">Cấu hình</a> vì áp dụng cho toàn hệ thống.</li>
         </ol>
     </article>
 }

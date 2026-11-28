@@ -696,10 +696,10 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
                 $"{path} returned {(int)response.StatusCode}: {html}");
             Assert.Contains("LibraryHub", html);
         }
-        var deniedRbac = await staff.GetAsync("/admin/rbac", ct);
+        var deniedAudit = await staff.GetAsync("/admin/audit-logs", ct);
         var deniedSettings = await staff.GetAsync("/admin/settings", ct);
-        Assert.Equal(HttpStatusCode.Redirect, deniedRbac.StatusCode);
-        Assert.Contains("/access-denied", deniedRbac.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.Redirect, deniedAudit.StatusCode);
+        Assert.Contains("/access-denied", deniedAudit.Headers.Location?.OriginalString);
         Assert.Equal(HttpStatusCode.Redirect, deniedSettings.StatusCode);
         Assert.Contains("/access-denied", deniedSettings.Headers.Location?.OriginalString);
 
@@ -741,8 +741,9 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
         }
 
         using var admin = await LoginAsync(AdminEmail, AdminPassword);
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/admin/rbac", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/admin/audit-logs", ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/admin/settings", ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/admin/rbac", ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/v1/permissions", ct)).StatusCode);
     }
 
@@ -1271,6 +1272,7 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
             await (await reader.GetAsync("/help", ct)).Content.ReadAsStringAsync(ct));
         Assert.Contains("Trung tâm trợ giúp · Độc giả", readerHtml);
         Assert.Contains("href=\"/me/cart\"", readerHtml);
+        Assert.DoesNotContain("href=\"/admin/audit-logs\"", readerHtml);
         Assert.DoesNotContain("href=\"/admin/rbac\"", readerHtml);
 
         using var staff = await LoginAsync(StaffEmail, StaffPassword);
@@ -1278,13 +1280,15 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
             await (await staff.GetAsync("/help", ct)).Content.ReadAsStringAsync(ct));
         Assert.Contains("Trung tâm trợ giúp · Nhân viên", staffHtml);
         Assert.Contains("Trạng thái nghiệp vụ", staffHtml);
+        Assert.DoesNotContain("href=\"/admin/audit-logs\"", staffHtml);
         Assert.DoesNotContain("href=\"/admin/rbac\"", staffHtml);
 
         using var admin = await LoginAsync(AdminEmail, AdminPassword);
         var adminHtml = WebUtility.HtmlDecode(
             await (await admin.GetAsync("/help", ct)).Content.ReadAsStringAsync(ct));
         Assert.Contains("Trung tâm trợ giúp · Quản trị viên", adminHtml);
-        Assert.Contains("href=\"/admin/rbac\"", adminHtml);
+        Assert.Contains("href=\"/admin/audit-logs\"", adminHtml);
+        Assert.DoesNotContain("href=\"/admin/rbac\"", adminHtml);
         Assert.Contains("Cảnh báo an toàn", adminHtml);
     }
 

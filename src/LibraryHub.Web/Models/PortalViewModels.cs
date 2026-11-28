@@ -51,7 +51,8 @@ public sealed record ReaderSpaceViewModel(
     int UnreadNotifications,
     string CurrentSection,
     IReadOnlyList<int>? FeaturedBookIds = null,
-    IReadOnlyList<Book>? AvailableBooksForShowcase = null);
+    IReadOnlyList<Book>? AvailableBooksForShowcase = null,
+    VietQrOptions? VietQr = null);
 
 public sealed record ReaderReservationRow(Reservation Reservation, Book Book);
 public sealed record ReaderHistoryRow(ReadingHistory History, Book Book);
@@ -66,6 +67,11 @@ public sealed record BookPageViewModel(
     ReadingHistory? ReadingProgress = null);
 public sealed record BookCommentRow(BookComment Comment, Reader Reader, int LikeCount);
 
+public sealed record AnalyticsTrendPoint(string Label, int Borrows, int Returns);
+public sealed record CategoryShareRow(string CategoryName, int BorrowCount);
+public sealed record FineBreakdownRow(string Label, decimal TotalAmount, decimal PaidAmount, int Count);
+public sealed record InventoryHealthSummary(int Available, int OutOfStock, int Maintenance, int Discontinued);
+
 public sealed record AdminDashboard(
     int Books,
     int Readers,
@@ -77,7 +83,17 @@ public sealed record AdminDashboard(
     int ActiveReservations,
     IReadOnlyList<BorrowSlip> Recent,
     IReadOnlyList<BookPopularityRow> TopBooks,
-    IReadOnlyList<ReaderActivityRow> TopReaders);
+    IReadOnlyList<ReaderActivityRow> TopReaders,
+    DateOnly FromDate,
+    DateOnly ToDate,
+    int PeriodBorrows,
+    int PeriodReturns,
+    decimal PeriodFineCollected,
+    int PeriodNewReaders,
+    IReadOnlyList<AnalyticsTrendPoint> Trend,
+    IReadOnlyList<CategoryShareRow> CategoryShares,
+    IReadOnlyList<FineBreakdownRow> FineBreakdown,
+    InventoryHealthSummary InventoryHealth);
 public sealed record BookPopularityRow(int BookId, string Title, int Borrowed);
 public sealed record ReaderActivityRow(int ReaderId, string FullName, int BorrowCount);
 
@@ -130,7 +146,8 @@ public sealed record AdminReadersViewModel(
     PagedResult<Reader> Readers,
     string? Query,
     ReaderType? Type,
-    bool? Verified);
+    bool? Verified,
+    IReadOnlyDictionary<Guid, bool>? LockedAccounts = null);
 
 public sealed record AdminEmployeeRow(Employee Employee, Position? Position, Role? Role);
 public sealed record AdminEmployeesViewModel(
@@ -182,5 +199,15 @@ public sealed record ModerationReportRow(
 public sealed record AdminModerationViewModel(IReadOnlyList<ModerationReportRow> Reports);
 
 public sealed record AdminPrintSlipViewModel(BorrowSlip Slip, IReadOnlyList<Fine> Fines);
+
+public sealed record AdminAuditLogsViewModel(
+    PagedResult<AuditLog> Logs,
+    string? Query,
+    string? ActionFilter,
+    string? EntityTypeFilter,
+    DateOnly? FromDate,
+    DateOnly? ToDate,
+    IReadOnlyList<string> AvailableActions,
+    IReadOnlyList<string> AvailableEntityTypes);
 
 public sealed record PagerModel(int Page, int TotalPages, string Query, string PageParameter = "page");

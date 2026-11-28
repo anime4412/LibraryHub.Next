@@ -43,6 +43,7 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
     public DbSet<SupportMessage> SupportMessages => Set<SupportMessage>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -147,6 +148,7 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             x.HasIndex(y => y.Code).IsUnique();
             x.Property(y => y.Amount).HasPrecision(18, 2);
             x.Property(y => y.PaidAmount).HasPrecision(18, 2);
+            x.Property(y => y.PendingTransferAmount).HasPrecision(18, 2);
             x.HasMany(y => y.Details).WithOne().HasForeignKey(y => y.FineId).OnDelete(DeleteBehavior.Cascade);
             x.HasOne<BorrowSlip>().WithMany().HasForeignKey(y => y.BorrowSlipId).OnDelete(DeleteBehavior.Restrict);
             x.HasOne<Reader>().WithMany().HasForeignKey(y => y.ReaderId).OnDelete(DeleteBehavior.Restrict);
@@ -232,6 +234,18 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
                 .HasFilter("[CorrelationKey] IS NOT NULL");
             x.HasOne<LibraryUser>().WithMany().HasForeignKey(y => y.RecipientAccountId).OnDelete(DeleteBehavior.Cascade);
             x.HasOne<LibraryUser>().WithMany().HasForeignKey(y => y.CreatedByAccountId).OnDelete(DeleteBehavior.NoAction);
+        });
+        b.Entity<AuditLog>(x =>
+        {
+            x.HasIndex(y => y.CreatedAt);
+            x.HasIndex(y => new { y.EntityType, y.EntityId });
+            x.HasIndex(y => y.Action);
+            x.Property(y => y.ActorName).HasMaxLength(160);
+            x.Property(y => y.Action).HasMaxLength(80);
+            x.Property(y => y.EntityType).HasMaxLength(60);
+            x.Property(y => y.EntityId).HasMaxLength(64);
+            x.Property(y => y.Summary).HasMaxLength(500);
+            x.Property(y => y.IpAddress).HasMaxLength(64);
         });
         ConfigureRows(b);
     }

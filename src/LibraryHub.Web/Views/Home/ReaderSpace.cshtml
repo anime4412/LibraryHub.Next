@@ -198,10 +198,23 @@
                                     }
                                 </div>
                             }
-                            @if (item.Status == BorrowStatus.PendingApproval)
+                            @if (item.Status is BorrowStatus.PendingApproval or BorrowStatus.ApprovedAwaitingPickup or BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension)
                             {
-                                <div class="action-row" style="margin-top:.75rem">
-                                    <button class="button button-small danger-button cancel-borrow-btn" data-id="@item.Id" data-code="@item.Code" type="button">Hủy phiếu chờ duyệt</button>
+                                <div class="action-row" style="margin-top:.75rem;flex-wrap:wrap;align-items:center">
+                                    <details class="slip-qr-disclosure">
+                                        <summary class="button button-small button-secondary">Hiện mã QR tại quầy</summary>
+                                        <div class="slip-qr-popover">
+                                            <img class="qr-image" src="/qr/slip/@(item.Id).svg" alt="QR phiếu @item.Code" width="124" height="124" />
+                                            <div>
+                                                <strong>@item.Code</strong>
+                                                <small>Đưa mã này cho thủ thư để quét nhận hoặc trả sách nhanh.</small>
+                                            </div>
+                                        </div>
+                                    </details>
+                                    @if (item.Status == BorrowStatus.PendingApproval)
+                                    {
+                                        <button class="button button-small danger-button cancel-borrow-btn" data-id="@item.Id" data-code="@item.Code" type="button">Hủy phiếu chờ duyệt</button>
+                                    }
                                 </div>
                             }
                         </div>
@@ -240,25 +253,67 @@
 
         @if (Model.CurrentSection == "fines")
         {
+            var vietQr = Model.VietQr ?? new VietQrOptions();
             <section class="panel portal-section">
-                <div class="panel-head"><div><span class="eyebrow">Tài chính</span><h2>Khoản phạt</h2></div><span>@Model.Fines.Count khoản</span></div>
+                <div class="panel-head"><div><span class="eyebrow">Tài chính &amp; VietQR</span><h2>Khoản phạt</h2></div><span>@Model.Fines.Count khoản</span></div>
                 @foreach (var fine in Model.Fines)
                 {
-                    var remaining = fine.Amount - fine.PaidAmount;
-                    <div class="fine-row" id="fine-@fine.Id">
-                        <div>
-                            <strong>@fine.Code · @fine.Type.ToVietnamese()</strong>
-                            <span>@fine.Reason</span>
-                            <small>Đã thanh toán @fine.PaidAmount.ToString("N0")đ / @fine.Amount.ToString("N0")đ</small>
+                    var remaining = Math.Max(0m, fine.Amount - fine.PaidAmount);
+                    var transferMemo = $"THANHTOAN {fine.Code}";
+                    <div class="fine-card-expanded" id="fine-@fine.Id">
+                        <div class="fine-row">
+                            <div>
+                                <strong>@fine.Code · @fine.Type.ToVietnamese()</strong>
+                                <span>@fine.Reason</span>
+                                <small>Đã thanh toán @fine.PaidAmount.ToString("N0")đ / @fine.Amount.ToString("N0")đ · Còn nợ: <strong>@remaining.ToString("N0")đ</strong></small>
+                            </div>
+                            <span class="status status-fine-@fine.Status.ToString().ToLowerInvariant()">@fine.Status.ToVietnamese()</span>
                         </div>
-                        <span class="status">@fine.Status.ToVietnamese()</span>
-                        @if (remaining > 0 && fine.Status is not FineStatus.Waived and not FineStatus.Cancelled)
+                        @if (fine.Status == FineStatus.PendingApproval)
                         {
-                            <form class="inline-form api-form payment-form" data-endpoint="/api/v1/fines/@fine.Id/pay" data-method="POST" data-success="Thanh toán mô phỏng đã được ghi nhận.">
-                                <input name="amount" type="number" min="1" max="@remaining" value="@remaining.ToString("0")" aria-label="Số tiền thanh toán" />
-                                <input name="transactionCode" required placeholder="Mã giao dịch mô phỏng" aria-label="Mã giao dịch mô phỏng" />
-                                <button class="button button-small" type="submit">Ghi nhận thanh toán</button>
-                            </form>
+                            <div class="vietqr-pending-banner">
+                                <strong>Đang chờ thủ thư đối soát chuyển khoản VietQR</strong>
+                                <span>Số tiền đã báo: <strong>@((fine.PendingTransferAmount ?? remaining).ToString("N0"))đ</strong> · Mã GD: <code>@fine.TransactionCode</code></span>
+                            </div>
+                        }
+                        else if (remaining > 0 && fine.Status is not FineStatus.Waived and not FineStatus.Cancelled)
+                        {
+                            <div class="vietqr-box">
+                                <div class="vietqr-qr-col">
+                                    <img class="qr-image vietqr-image" src="/qr/vietqr/@(fine.Id).svg?amount=@remaining.ToString("0")" alt="Mã VietQR thanh toán khoản phạt @fine.Code" width="156" height="156" />
+                                    <small>Quét bằng app Ngân hàng (NAPAS 247)</small>
+                                </div>
+                                <div class="vietqr-info-col">
+                                    <span class="eyebrow">Chuyển khoản nhanh VietQR</span>
+                                    <dl class="vietqr-details">
+                                        <div><dt>Ngân hàng</dt><dd>@vietQr.BankName</dd></div>
+                                        <div>
+                                            <dt>Số tài khoản</dt>
+                                            <dd>
+                                                <code>@vietQr.AccountNumber</code>
+                                                <button class="copy-chip" type="button" data-copy="@vietQr.AccountNumber">Sao chép</button>
+                                            </dd>
+                                        </div>
+                                        <div><dt>Chủ tài khoản</dt><dd>@vietQr.AccountName</dd></div>
+                                        <div><dt>Số tiền</dt><dd><strong>@remaining.ToString("N0")đ</strong></dd></div>
+                                        <div>
+                                            <dt>Nội dung CK</dt>
+                                            <dd>
+                                                <code>@transferMemo</code>
+                                                <button class="copy-chip" type="button" data-copy="@transferMemo">Sao chép</button>
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    <form class="inline-form api-form vietqr-submit-form"
+                                          data-endpoint="/api/v1/fines/@fine.Id/submit-transfer"
+                                          data-method="POST"
+                                          data-success="Đã gửi xác nhận chuyển khoản VietQR. Thủ thư sẽ đối soát và cập nhật ngay.">
+                                        <input name="amount" type="number" min="1" max="@remaining.ToString("0")" value="@remaining.ToString("0")" aria-label="Số tiền đã chuyển" />
+                                        <input name="transactionCode" required minlength="3" maxlength="64" placeholder="Nhập mã GD ngân hàng (VD: FT2611...)" aria-label="Mã giao dịch chuyển khoản" />
+                                        <button class="button button-small" type="submit">Tôi đã chuyển khoản</button>
+                                    </form>
+                                </div>
+                            </div>
                         }
                     </div>
                 }
@@ -332,6 +387,32 @@
 
         @if (Model.CurrentSection == "profile")
         {
+            <section class="panel portal-section digital-card-section">
+                <div class="panel-head">
+                    <div><span class="eyebrow">Thẻ thư viện điện tử</span><h2>Thẻ độc giả có mã QR</h2></div>
+                    <button class="button button-small button-secondary no-print" type="button" onclick="window.print()">In thẻ độc giả</button>
+                </div>
+                <div class="digital-reader-card">
+                    <div class="digital-card-info">
+                        <div class="digital-card-top">
+                            <span class="digital-card-brand">LIBRARYHUB · MEMBER PASS</span>
+                            <span class="digital-card-badge">@(Model.Reader.IsVerified ? "Đã xác minh" : "Chưa xác minh")</span>
+                        </div>
+                        <h3>@Model.Reader.FullName</h3>
+                        <p class="digital-card-code">@Model.Reader.ReaderCode · @Model.Reader.Type.ToVietnamese()</p>
+                        <div class="digital-card-meta">
+                            <div><small>Email</small><strong>@Model.Reader.Email</strong></div>
+                            <div><small>Hạn sử dụng</small><strong>@Model.Reader.ExpiresOn.ToString("dd/MM/yyyy")</strong></div>
+                            <div><small>Hạn mức mượn</small><strong>@Model.Reader.MaxBorrowBooks cuốn</strong></div>
+                        </div>
+                    </div>
+                    <div class="digital-card-qr">
+                        <img class="qr-image" src="/qr/reader/@(Model.Reader.Id).svg" alt="Mã QR thẻ độc giả @Model.Reader.ReaderCode" width="136" height="136" />
+                        <small>Đưa mã này tại quầy để mượn / trả nhanh</small>
+                    </div>
+                </div>
+            </section>
+
             <section class="panel portal-section">
                 <div class="panel-head">
                     <div><span class="eyebrow">Thông tin cá nhân</span><h2>Hồ sơ độc giả</h2></div>

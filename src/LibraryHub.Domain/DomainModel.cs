@@ -455,6 +455,8 @@ public sealed class Fine : Entity
     public FineStatus Status { get; set; } = FineStatus.Unpaid;
     public string? TransactionCode { get; set; }
     public DateTimeOffset? PaidAt { get; set; }
+    public decimal? PendingTransferAmount { get; set; }
+    public DateTimeOffset? PendingTransferSubmittedAt { get; set; }
     public List<FineDetail> Details { get; set; } = [];
 }
 
@@ -570,4 +572,17 @@ public sealed class Notification : Entity
     public Guid? CreatedByAccountId { get; set; }
     public Guid? BroadcastGroupId { get; set; }
     public string? CorrelationKey { get; set; }
+}
+
+public sealed class AuditLog : Entity
+{
+    public Guid ActorAccountId { get; set; }
+    public required string ActorName { get; set; }
+    public required string Action { get; set; }
+    public required string EntityType { get; set; }
+    public string? EntityId { get; set; }
+    public string? Summary { get; set; }
+    public string? BeforeJson { get; set; }
+    public string? AfterJson { get; set; }
+    public string? IpAddress { get; set; }
 }

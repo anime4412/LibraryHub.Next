@@ -16,7 +16,7 @@
         <div id="admin-message" class="alert" hidden></div>
         <div class="panel table-panel">
             <div class="data-table-wrap">
-                <table class="data-table">
+                <table class="data-table moderation-table">
                     <thead>
                         <tr>
                             <th>Nội dung bị báo cáo</th>
@@ -30,7 +30,7 @@
                         @foreach (var row in Model.Reports)
                         {
                             <tr>
-                                <td>
+                                <td data-label="Nội dung bị báo cáo">
                                     <strong>@(string.IsNullOrWhiteSpace(row.TargetContent) ? "(Nội dung đã được ẩn)" : row.TargetContent)</strong>
                                     @if (row.BookId.HasValue)
                                     {
@@ -41,13 +41,13 @@
                                         <small>Bình luận trên hồ sơ độc giả</small>
                                     }
                                 </td>
-                                <td><strong>@row.ReportedUser.FullName</strong><small>@row.ReportedUser.ReaderCode</small></td>
-                                <td><strong>@row.Reporter.FullName</strong><small>@row.Report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></td>
-                                <td>
+                                <td data-label="Người đăng"><strong>@row.ReportedUser.FullName</strong><small>@row.ReportedUser.ReaderCode</small></td>
+                                <td data-label="Người báo cáo"><strong>@row.Reporter.FullName</strong><small>@row.Report.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></td>
+                                <td data-label="Lý do & trạng thái">
                                     <strong>@row.Report.Reason</strong>
                                     <small><span class="status">@row.Report.Status.ToVietnamese()</span>@(string.IsNullOrWhiteSpace(row.Report.Resolution) ? "" : $" · {row.Report.Resolution}")</small>
                                 </td>
-                                <td class="row-actions">
+                                <td data-label="Thao tác" class="row-actions">
                                     @if (row.Report.Status == ReportStatus.Pending)
                                     {
                                         <button class="button button-small danger-button mod-hide-lock" data-id="@row.Report.Id" type="button">Ẩn &amp; khóa 3 ngày</button>

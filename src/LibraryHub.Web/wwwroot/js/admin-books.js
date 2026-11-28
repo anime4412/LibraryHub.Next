@@ -1,12 +1,14 @@
+const bookModal = document.querySelector("#book-modal");
 const form = document.querySelector("#book-form");
+const bookModalError = document.querySelector("#book-modal-error");
 const message = document.querySelector("#admin-message");
 const idField = document.querySelector("#book-id");
 
 const openForm = (button = null) => {
-  form.hidden = false;
   form.reset();
+  if (bookModalError) { bookModalError.hidden = true; bookModalError.textContent = ""; }
   idField.value = button?.dataset.id || "";
-  document.querySelector("#book-form-title").textContent = button ? "Sửa sách" : "Thêm sách";
+  document.querySelector("#book-form-title").textContent = button ? "Chỉnh sửa thông tin sách" : "Thêm đầu sách mới";
   if (button) {
     for (const field of form.elements) {
       if (!field.name) continue;
@@ -15,12 +17,12 @@ const openForm = (button = null) => {
       else if (button.dataset[key] !== undefined) field.value = button.dataset[key];
     }
   }
-  form.scrollIntoView({ behavior: "smooth" });
+  if (bookModal) openDialog(bookModal, button || document.querySelector("#new-book"), form.elements.isbn);
 };
 
 document.querySelector("#new-book")?.addEventListener("click", () => openForm());
 document.querySelectorAll(".edit-book").forEach((button) => button.addEventListener("click", () => openForm(button)));
-["#close-book-form", "#cancel-book"].forEach((selector) => document.querySelector(selector)?.addEventListener("click", () => { form.hidden = true; }));
+["#close-book-form", "#cancel-book"].forEach((selector) => document.querySelector(selector)?.addEventListener("click", () => { if (bookModal?.open) closeDialog(bookModal); }));
 
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -39,10 +41,16 @@ form?.addEventListener("submit", async (event) => {
       method: id ? "PUT" : "POST",
       body: JSON.stringify(LibraryHub.formBody(form))
     });
+    if (bookModal?.open) closeDialog(bookModal);
     LibraryHub.message(message, id ? "Đã cập nhật sách." : "Đã thêm sách.");
     setTimeout(() => location.reload(), 600);
   } catch (error) {
-    LibraryHub.message(message, error.message, true);
+    if (bookModalError) {
+      bookModalError.textContent = error.message;
+      bookModalError.hidden = false;
+    } else {
+      LibraryHub.message(message, error.message, true);
+    }
   } finally {
     LibraryHub.setBusy(submit, false);
   }
@@ -60,7 +68,7 @@ const closeDialog = (dialog) => {
   if (dialogOpener?.isConnected) dialogOpener.focus();
   dialogOpener = null;
 };
-document.querySelectorAll(".lifecycle-dialog").forEach((dialog) => {
+document.querySelectorAll(".lifecycle-dialog, .admin-modal").forEach((dialog) => {
   dialog.querySelectorAll(".dialog-cancel").forEach((button) => button.addEventListener("click", () => closeDialog(dialog)));
   dialog.addEventListener("keydown", (event) => {
     if (event.key === "Tab") {

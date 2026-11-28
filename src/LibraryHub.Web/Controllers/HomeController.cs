@@ -12,7 +12,8 @@ namespace LibraryHub.Web.Controllers;
 public sealed class HomeController(
     LibraryDbContext db,
     IPermissionService permissions,
-    CatalogReadCache catalogCache) : Controller
+    CatalogReadCache catalogCache,
+    IConfiguration configuration) : Controller
 {
     public async Task<IActionResult> Index(string? q, int page = 1)
     {
@@ -379,9 +380,13 @@ public sealed class HomeController(
                 .ToListAsync(ct)
             : null;
 
+        var vietQr = section == "fines"
+            ? configuration.GetSection(VietQrOptions.Section).Get<VietQrOptions>() ?? new VietQrOptions()
+            : null;
+
         return View(new ReaderSpaceViewModel(
             reader, borrows, reservations, fines, reading, notifications, favorites,
-            unreadNotifications, section, featuredBookIds, showcaseBooks));
+            unreadNotifications, section, featuredBookIds, showcaseBooks, vietQr));
     }
 
     [HttpGet("/readers/{id:int}")]
@@ -433,13 +438,24 @@ public sealed class HomeController(
 
     [Authorize(Policy = "InternalOnly")]
     [HttpGet("/admin")]
-    public async Task<IActionResult> Admin()
+    public async Task<IActionResult> Admin(DateOnly? from, DateOnly? to)
     {
         var ct = HttpContext.RequestAborted;
         if (!User.IsInRole("Administrator")
             && (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
                 || !await permissions.HasAsync(accountId, PermissionCodes.ReportView, ct)))
             return Forbid();
+
+        var localNow = DateTimeOffset.Now;
+        var today = DateOnly.FromDateTime(localNow.Date);
+        var toDate = to ?? today;
+        var fromDate = from ?? toDate.AddDays(-29);
+        if (fromDate > toDate) (fromDate, toDate) = (toDate, fromDate);
+        if (toDate.DayNumber - fromDate.DayNumber > 365) fromDate = toDate.AddDays(-365);
+
+        var offset = localNow.Offset;
+        var startUtc = new DateTimeOffset(fromDate.ToDateTime(TimeOnly.MinValue), offset).ToUniversalTime();
+        var endExclusiveUtc = new DateTimeOffset(toDate.AddDays(1).ToDateTime(TimeOnly.MinValue), offset).ToUniversalTime();
 
         var borrowCounts = await db.BorrowSlips.AsNoTracking()
             .GroupBy(x => x.Status)
@@ -449,6 +465,166 @@ public sealed class HomeController(
         var borrowingTotal = borrowCounts.GetValueOrDefault(BorrowStatus.Borrowing)
             + borrowCounts.GetValueOrDefault(BorrowStatus.Overdue)
             + borrowCounts.GetValueOrDefault(BorrowStatus.PendingExtension);
+
+        BorrowStatus[] realizedStatuses =
+        [
+            BorrowStatus.Borrowing,
+            BorrowStatus.Overdue,
+            BorrowStatus.PendingExtension,
+            BorrowStatus.Returned,
+            BorrowStatus.Completed,
+            BorrowStatus.LostOrDamaged
+        ];
+
+        var periodSlips = await db.BorrowSlips.AsNoTracking()
+            .Where(x => (x.RequestedAt >= startUtc && x.RequestedAt < endExclusiveUtc)
+                || (x.ReturnedAt != null && x.ReturnedAt >= startUtc && x.ReturnedAt < endExclusiveUtc))
+            .Select(x => new { x.RequestedAt, x.ReturnedAt, x.Status })
+            .ToListAsync(ct);
+
+        var periodBorrows = periodSlips.Count(x =>
+            x.RequestedAt >= startUtc && x.RequestedAt < endExclusiveUtc
+            && x.Status != BorrowStatus.Cancelled
+            && x.Status != BorrowStatus.CanceledDueToTimeout);
+        var periodReturns = periodSlips.Count(x =>
+            x.ReturnedAt.HasValue && x.ReturnedAt.Value >= startUtc && x.ReturnedAt.Value < endExclusiveUtc);
+
+        var periodFines = await db.Fines.AsNoTracking()
+            .Where(x => (x.CreatedAt >= startUtc && x.CreatedAt < endExclusiveUtc)
+                || (x.PaidAt != null && x.PaidAt >= startUtc && x.PaidAt < endExclusiveUtc))
+            .Select(x => new { x.Type, x.Amount, x.PaidAmount, x.Status, x.CreatedAt, x.PaidAt })
+            .ToListAsync(ct);
+
+        var periodFineCollected = periodFines
+            .Where(x => x.PaidAmount > 0 && ((x.PaidAt ?? x.CreatedAt) >= startUtc && (x.PaidAt ?? x.CreatedAt) < endExclusiveUtc))
+            .Sum(x => x.PaidAmount);
+
+        var periodNewReaders = await db.Readers.AsNoTracking()
+            .CountAsync(x => !x.IsDeleted && x.CreatedAt >= startUtc && x.CreatedAt < endExclusiveUtc, ct);
+
+        var spanDays = toDate.DayNumber - fromDate.DayNumber + 1;
+        var trend = new List<AnalyticsTrendPoint>();
+        if (spanDays <= 31)
+        {
+            var borrowByDay = periodSlips
+                .Where(x => x.RequestedAt >= startUtc && x.RequestedAt < endExclusiveUtc
+                    && x.Status != BorrowStatus.Cancelled && x.Status != BorrowStatus.CanceledDueToTimeout)
+                .GroupBy(x => DateOnly.FromDateTime(x.RequestedAt.ToOffset(offset).Date))
+                .ToDictionary(g => g.Key, g => g.Count());
+            var returnByDay = periodSlips
+                .Where(x => x.ReturnedAt.HasValue && x.ReturnedAt.Value >= startUtc && x.ReturnedAt.Value < endExclusiveUtc)
+                .GroupBy(x => DateOnly.FromDateTime(x.ReturnedAt!.Value.ToOffset(offset).Date))
+                .ToDictionary(g => g.Key, g => g.Count());
+            for (var d = fromDate; d <= toDate; d = d.AddDays(1))
+            {
+                trend.Add(new AnalyticsTrendPoint(
+                    d.ToString("dd/MM"),
+                    borrowByDay.GetValueOrDefault(d),
+                    returnByDay.GetValueOrDefault(d)));
+            }
+        }
+        else if (spanDays <= 120)
+        {
+            for (var cursor = fromDate; cursor <= toDate; cursor = cursor.AddDays(7))
+            {
+                var bucketEnd = cursor.AddDays(6) > toDate ? toDate : cursor.AddDays(6);
+                var bCount = periodSlips.Count(x =>
+                {
+                    if (x.Status is BorrowStatus.Cancelled or BorrowStatus.CanceledDueToTimeout) return false;
+                    var ld = DateOnly.FromDateTime(x.RequestedAt.ToOffset(offset).Date);
+                    return ld >= cursor && ld <= bucketEnd;
+                });
+                var rCount = periodSlips.Count(x =>
+                {
+                    if (!x.ReturnedAt.HasValue) return false;
+                    var ld = DateOnly.FromDateTime(x.ReturnedAt.Value.ToOffset(offset).Date);
+                    return ld >= cursor && ld <= bucketEnd;
+                });
+                trend.Add(new AnalyticsTrendPoint($"{cursor:dd/MM}", bCount, rCount));
+            }
+        }
+        else
+        {
+            var cursor = new DateOnly(fromDate.Year, fromDate.Month, 1);
+            var endMonth = new DateOnly(toDate.Year, toDate.Month, 1);
+            while (cursor <= endMonth)
+            {
+                var nextMonth = cursor.AddMonths(1);
+                var bCount = periodSlips.Count(x =>
+                {
+                    if (x.Status is BorrowStatus.Cancelled or BorrowStatus.CanceledDueToTimeout) return false;
+                    var ld = DateOnly.FromDateTime(x.RequestedAt.ToOffset(offset).Date);
+                    return ld >= cursor && ld < nextMonth;
+                });
+                var rCount = periodSlips.Count(x =>
+                {
+                    if (!x.ReturnedAt.HasValue) return false;
+                    var ld = DateOnly.FromDateTime(x.ReturnedAt.Value.ToOffset(offset).Date);
+                    return ld >= cursor && ld < nextMonth;
+                });
+                trend.Add(new AnalyticsTrendPoint($"T{cursor.Month}/{cursor.Year % 100:00}", bCount, rCount));
+                cursor = nextMonth;
+            }
+        }
+
+        var categoryShares = await (
+            from detail in db.BorrowDetails.AsNoTracking()
+            join slip in db.BorrowSlips.AsNoTracking() on detail.BorrowSlipId equals slip.Id
+            join book in db.Books.AsNoTracking() on detail.BookId equals book.Id
+            join category in db.Categories.AsNoTracking() on book.CategoryId equals category.Id
+            where realizedStatuses.Contains(slip.Status)
+                && slip.RequestedAt >= startUtc && slip.RequestedAt < endExclusiveUtc
+            group detail by category.Name into g
+            orderby g.Sum(x => x.Quantity) descending
+            select new CategoryShareRow(g.Key, g.Sum(x => x.Quantity)))
+            .Take(6)
+            .ToListAsync(ct);
+
+        if (categoryShares.Count == 0)
+        {
+            categoryShares = await (
+                from detail in db.BorrowDetails.AsNoTracking()
+                join slip in db.BorrowSlips.AsNoTracking() on detail.BorrowSlipId equals slip.Id
+                join book in db.Books.AsNoTracking() on detail.BookId equals book.Id
+                join category in db.Categories.AsNoTracking() on book.CategoryId equals category.Id
+                where realizedStatuses.Contains(slip.Status)
+                group detail by category.Name into g
+                orderby g.Sum(x => x.Quantity) descending
+                select new CategoryShareRow(g.Key, g.Sum(x => x.Quantity)))
+                .Take(6)
+                .ToListAsync(ct);
+        }
+
+        var allFinesForBreakdown = periodFines.Count > 0
+            ? periodFines
+            : await db.Fines.AsNoTracking()
+                .Select(x => new { x.Type, x.Amount, x.PaidAmount, x.Status, x.CreatedAt, x.PaidAt })
+                .ToListAsync(ct);
+
+        var fineBreakdown = allFinesForBreakdown
+            .Where(x => x.Status != FineStatus.Cancelled)
+            .GroupBy(x => x.Type)
+            .Select(g => new FineBreakdownRow(
+                g.Key.ToVietnamese(),
+                g.Sum(x => x.Amount),
+                g.Sum(x => x.PaidAmount),
+                g.Count()))
+            .OrderByDescending(x => x.TotalAmount)
+            .ToList();
+
+        var bookStatusCounts = await db.Books.AsNoTracking()
+            .Where(x => !x.IsDeleted)
+            .GroupBy(x => x.Status)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+
+        var inventoryHealth = new InventoryHealthSummary(
+            bookStatusCounts.GetValueOrDefault(BookStatus.Available),
+            bookStatusCounts.GetValueOrDefault(BookStatus.OutOfStock),
+            bookStatusCounts.GetValueOrDefault(BookStatus.Maintenance),
+            bookStatusCounts.GetValueOrDefault(BookStatus.Discontinued)
+                + bookStatusCounts.GetValueOrDefault(BookStatus.Hidden)
+                + bookStatusCounts.GetValueOrDefault(BookStatus.Lost));
 
         var vm = new AdminDashboard(
             await db.Books.AsNoTracking().CountAsync(x => !x.IsDeleted, ct),
@@ -474,28 +650,28 @@ public sealed class HomeController(
             await (from detail in db.BorrowDetails.AsNoTracking()
                 join slip in db.BorrowSlips.AsNoTracking() on detail.BorrowSlipId equals slip.Id
                 join book in db.Books.AsNoTracking() on detail.BookId equals book.Id
-                where slip.Status == BorrowStatus.Borrowing
-                    || slip.Status == BorrowStatus.Overdue
-                    || slip.Status == BorrowStatus.PendingExtension
-                    || slip.Status == BorrowStatus.Returned
-                    || slip.Status == BorrowStatus.Completed
-                    || slip.Status == BorrowStatus.LostOrDamaged
+                where realizedStatuses.Contains(slip.Status)
                 group detail by new { book.Id, book.Title } into grouped
                 orderby grouped.Sum(x => x.Quantity) descending
                 select new BookPopularityRow(grouped.Key.Id, grouped.Key.Title, grouped.Sum(x => x.Quantity)))
                 .Take(5).ToListAsync(ct),
             await (from slip in db.BorrowSlips.AsNoTracking()
                 join reader in db.Readers.AsNoTracking() on slip.ReaderId equals reader.Id
-                where slip.Status == BorrowStatus.Borrowing
-                    || slip.Status == BorrowStatus.Overdue
-                    || slip.Status == BorrowStatus.PendingExtension
-                    || slip.Status == BorrowStatus.Returned
-                    || slip.Status == BorrowStatus.Completed
-                    || slip.Status == BorrowStatus.LostOrDamaged
+                where realizedStatuses.Contains(slip.Status)
                 group slip by new { reader.Id, reader.FullName } into grouped
                 orderby grouped.Count() descending
                 select new ReaderActivityRow(grouped.Key.Id, grouped.Key.FullName, grouped.Count()))
-                .Take(5).ToListAsync(ct));
+                .Take(5).ToListAsync(ct),
+            fromDate,
+            toDate,
+            periodBorrows,
+            periodReturns,
+            periodFineCollected,
+            periodNewReaders,
+            trend,
+            categoryShares,
+            fineBreakdown,
+            inventoryHealth);
         return View(vm);
     }
 }

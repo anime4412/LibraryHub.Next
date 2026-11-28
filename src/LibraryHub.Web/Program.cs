@@ -325,6 +325,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapLibraryApi();
+app.MapLibraryQrEndpoints();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapHub<SupportHub>("/hubs/support");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");

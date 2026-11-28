@@ -231,35 +231,39 @@
         </div>
     </dialog>
 
-    <div id="lh-chatbot-root" class="lh-chatbot-root no-print">
-        <button id="lh-chat-fab" class="lh-chat-fab" type="button" aria-expanded="false" aria-controls="lh-chat-panel" aria-label="Mở trợ lý thư viện AI">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 1.8.7 3.4 1.8 4.6L6 20l5.1-1.3c.3.1.6.1.9.1a7 7 0 0 0 7-7 7 7 0 0 0-7-7Z"/><circle cx="9.5" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
-            <span>Trợ lý AI</span>
-        </button>
-        <section id="lh-chat-panel" class="lh-chat-panel" role="dialog" aria-labelledby="lh-chat-title" hidden>
-            <header class="lh-chat-head">
-                <div>
-                    <span class="lh-chat-kicker">GEMINI LIBRARY ASSISTANT</span>
-                    <h2 id="lh-chat-title">Trợ lý Thư viện AI</h2>
+    @if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
+    {
+        <div id="lh-chatbot-root" class="lh-chatbot-root no-print" data-is-auth="@isAuth.ToString().ToLowerInvariant()" data-is-reader="@((isAuth && !isInternal).ToString().ToLowerInvariant())">
+            <button id="lh-chat-fab" class="lh-chat-fab" type="button" aria-expanded="false" aria-controls="lh-chat-panel" aria-label="Mở trợ lý thư viện AI">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 1.8.7 3.4 1.8 4.6L6 20l5.1-1.3c.3.1.6.1.9.1a7 7 0 0 0 7-7 7 7 0 0 0-7-7Z"/><circle cx="9.5" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
+                <span>Trợ lý AI</span>
+            </button>
+            <section id="lh-chat-panel" class="lh-chat-panel" role="dialog" aria-labelledby="lh-chat-title" hidden>
+                <header class="lh-chat-head">
+                    <div>
+                        <span class="lh-chat-kicker">GEMINI LIBRARY ASSISTANT</span>
+                        <h2 id="lh-chat-title">Trợ lý Thư viện AI</h2>
+                    </div>
+                    <div class="lh-chat-head-actions">
+                        <button id="lh-chat-reset" type="button" class="lh-chat-icon-btn" title="Cuộc trò chuyện mới" aria-label="Xóa lịch sử trò chuyện">↺</button>
+                        <button id="lh-chat-close" type="button" class="lh-chat-icon-btn" title="Đóng" aria-label="Đóng hộp thoại">×</button>
+                    </div>
+                </header>
+                <div id="lh-chat-messages" class="lh-chat-messages" aria-live="polite"></div>
+                <div id="lh-chat-starters" class="lh-chat-starters">
+                    <button type="button" class="lh-chat-support-chip" data-chat-support="true">Yêu cầu hỗ trợ</button>
+                    <button type="button" data-chat-prompt="Gợi ý cho mình vài cuốn sách hay hiện có">Gợi ý sách hay</button>
+                    <button type="button" data-chat-prompt="Quy định mượn sách, thời hạn và phí phạt trả trễ thế nào?">Quy định mượn trả</button>
+                    <button type="button" data-chat-prompt="Tìm giúp mình sách lập trình hoặc bảo mật">Tìm sách lập trình</button>
+                    <button type="button" data-chat-prompt="Kiểm tra giúp mình tình trạng mượn sách và tiền phạt của tôi">Phiếu của tôi</button>
                 </div>
-                <div class="lh-chat-head-actions">
-                    <button id="lh-chat-reset" type="button" class="lh-chat-icon-btn" title="Cuộc trò chuyện mới" aria-label="Xóa lịch sử trò chuyện">↺</button>
-                    <button id="lh-chat-close" type="button" class="lh-chat-icon-btn" title="Đóng" aria-label="Đóng hộp thoại">×</button>
-                </div>
-            </header>
-            <div id="lh-chat-messages" class="lh-chat-messages" aria-live="polite"></div>
-            <div id="lh-chat-starters" class="lh-chat-starters">
-                <button type="button" data-chat-prompt="Gợi ý cho mình vài cuốn sách hay hiện có">Gợi ý sách hay</button>
-                <button type="button" data-chat-prompt="Quy định mượn sách, thời hạn và phí phạt trả trễ thế nào?">Quy định mượn trả</button>
-                <button type="button" data-chat-prompt="Tìm giúp mình sách lập trình hoặc bảo mật">Tìm sách lập trình</button>
-                <button type="button" data-chat-prompt="Kiểm tra giúp mình tình trạng mượn sách và tiền phạt của tôi">Phiếu của tôi</button>
-            </div>
-            <form id="lh-chat-form" class="lh-chat-form">
-                <input id="lh-chat-input" type="text" maxlength="1000" autocomplete="off" placeholder="Hỏi về sách, mượn trả, gia hạn…" aria-label="Nhập câu hỏi cho trợ lý thư viện" />
-                <button id="lh-chat-send" type="submit" aria-label="Gửi câu hỏi">Gửi</button>
-            </form>
-        </section>
-    </div>
+                <form id="lh-chat-form" class="lh-chat-form">
+                    <input id="lh-chat-input" type="text" maxlength="1000" autocomplete="off" placeholder="Hỏi về sách, mượn trả, gia hạn…" aria-label="Nhập câu hỏi cho trợ lý thư viện" />
+                    <button id="lh-chat-send" type="submit" aria-label="Gửi câu hỏi">Gửi</button>
+                </form>
+            </section>
+        </div>
+    }
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true" defer></script>
     <script src="~/lib/lenis/lenis.min.js" asp-append-version="true" defer></script>
@@ -270,7 +274,10 @@
     <script src="~/js/app.js" asp-append-version="true"></script>
     <script src="~/js/smart-search.js" asp-append-version="true"></script>
     <script src="~/js/motion-library.js" asp-append-version="true" defer></script>
-    <script src="~/js/chatbot.js" asp-append-version="true" defer></script>
+    @if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
+    {
+        <script src="~/js/chatbot.js" asp-append-version="true" defer></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

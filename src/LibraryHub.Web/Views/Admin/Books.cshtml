@@ -14,24 +14,6 @@
             </div>
         </div>
         <div id="admin-message" class="alert" hidden></div>
-        <form id="book-form" class="panel admin-form form-grid" hidden>
-            <input id="book-id" type="hidden" />
-            <div class="panel-head span-2"><h2 id="book-form-title">Thêm sách</h2><button class="icon-button" id="close-book-form" type="button" aria-label="Đóng biểu mẫu">×</button></div>
-            <label>ISBN<input name="isbn" required /></label><label>Tên sách<input name="title" required /></label>
-            <label class="span-2">Mô tả<textarea name="description" rows="3"></textarea></label>
-            <label>Ấn bản<input name="edition" /></label><label>Từ khóa<input name="keywords" /></label>
-            <label>Năm xuất bản<input name="publicationYear" type="number" min="0" /></label><label>Số trang<input name="pageCount" type="number" min="0" /></label>
-            <label>Ngôn ngữ<input name="language" /></label><label>Giá<input name="price" type="number" min="0" /></label>
-            <label>Tổng số bản vật lý<input name="totalQuantity" type="number" min="0" /></label><label>Số bản khả dụng<input name="availableQuantity" type="number" min="0" /></label>
-            <label>Độ tuổi tối thiểu<input name="minimumAge" type="number" min="0" /></label><label>Đường dẫn ảnh bìa<input name="coverImagePath" /></label>
-            <label class="span-2">Hoặc tải ảnh mới (JPEG/PNG/WebP, tối đa 5 MB)<input id="cover-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
-            <label>Danh mục<select name="categoryId">@foreach(var x in Model.Categories){<option value="@x.Id">@x.Name</option>}</select></label>
-            <label>Tác giả<select name="authorId">@foreach(var x in Model.Authors){<option value="@x.Id">@x.Name</option>}</select></label>
-            <label>Nhà xuất bản<select name="publisherId">@foreach(var x in Model.Publishers){<option value="@x.Id">@x.Name</option>}</select></label>
-            <label>Kệ sách<select name="shelfId">@foreach(var x in Model.Shelves){<option value="@x.Id">@x.Code · @x.Name</option>}</select></label>
-            <p class="span-2 empty-inline">Trạng thái phục vụ được thay đổi bằng các thao tác “Ngừng phục vụ”, “Khôi phục” và “Hoàn tất bảo trì” để bảo toàn lịch sử.</p>
-            <div class="span-2 action-row"><button class="button" type="submit">Lưu sách</button><button class="button button-secondary" id="cancel-book" type="button">Hủy</button></div>
-        </form>
         <div class="panel table-panel">
             <form class="table-tools filter-form" method="get">
                 <input name="q" value="@Model.Query" placeholder="Tìm theo tên hoặc ISBN" />
@@ -174,6 +156,34 @@
         <partial name="_Pager" model="@(new PagerModel(Model.Page, Model.TotalPages, Context.Request.QueryString.Value ?? ""))" />
     </section>
 </div>
+
+<dialog id="book-modal" class="library-dialog admin-modal admin-modal-wide" aria-labelledby="book-form-title">
+    <form id="book-form" class="dialog-card admin-form form-grid">
+        <input id="book-id" type="hidden" />
+        <div class="panel-head span-2">
+            <h2 id="book-form-title">Thêm sách</h2>
+            <button class="icon-button dialog-cancel" id="close-book-form" type="button" aria-label="Đóng biểu mẫu">×</button>
+        </div>
+        <div id="book-modal-error" class="alert alert-error span-2" hidden></div>
+        <label>ISBN<input name="isbn" required /></label><label>Tên sách<input name="title" required /></label>
+        <label class="span-2">Mô tả<textarea name="description" rows="3"></textarea></label>
+        <label>Ấn bản<input name="edition" /></label><label>Từ khóa<input name="keywords" /></label>
+        <label>Năm xuất bản<input name="publicationYear" type="number" min="0" /></label><label>Số trang<input name="pageCount" type="number" min="0" /></label>
+        <label>Ngôn ngữ<input name="language" /></label><label>Giá<input name="price" type="number" min="0" /></label>
+        <label>Tổng số bản vật lý<input name="totalQuantity" type="number" min="0" /></label><label>Số bản khả dụng<input name="availableQuantity" type="number" min="0" /></label>
+        <label>Độ tuổi tối thiểu<input name="minimumAge" type="number" min="0" /></label><label>Đường dẫn ảnh bìa<input name="coverImagePath" /></label>
+        <label class="span-2">Hoặc tải ảnh mới (JPEG/PNG/WebP, tối đa 5 MB)<input id="cover-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+        <label>Danh mục<select name="categoryId">@foreach(var x in Model.Categories){<option value="@x.Id">@x.Name</option>}</select></label>
+        <label>Tác giả<select name="authorId">@foreach(var x in Model.Authors){<option value="@x.Id">@x.Name</option>}</select></label>
+        <label>Nhà xuất bản<select name="publisherId">@foreach(var x in Model.Publishers){<option value="@x.Id">@x.Name</option>}</select></label>
+        <label>Kệ sách<select name="shelfId">@foreach(var x in Model.Shelves){<option value="@x.Id">@x.Code · @x.Name</option>}</select></label>
+        <p class="span-2 empty-inline" style="padding:0">Trạng thái phục vụ được thay đổi bằng các thao tác “Ngừng phục vụ”, “Khôi phục” và “Hoàn tất bảo trì” để bảo toàn lịch sử.</p>
+        <div class="span-2 dialog-actions">
+            <button class="button button-secondary dialog-cancel" id="cancel-book" type="button">Hủy</button>
+            <button class="button" type="submit">Lưu sách</button>
+        </div>
+    </form>
+</dialog>
 
 <dialog id="suspend-book-dialog" class="library-dialog lifecycle-dialog" aria-labelledby="suspend-dialog-title">
     <form id="suspend-book-form" class="dialog-card">

@@ -228,3 +228,29 @@ if (featuredForm) {
     }
   });
 }
+
+// VietQR copy-to-clipboard & live QR amount refresh
+document.querySelectorAll(".copy-chip[data-copy]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const text = btn.dataset.copy || "";
+    try {
+      await navigator.clipboard.writeText(text);
+      const prev = btn.textContent;
+      btn.textContent = "Đã chép";
+      setTimeout(() => { btn.textContent = prev; }, 1400);
+    } catch {
+      LibraryHub.message(messageBox, `Nội dung: ${text}`);
+    }
+  });
+});
+
+document.querySelectorAll(".vietqr-submit-form input[name=amount]").forEach((input) => {
+  input.addEventListener("change", () => {
+    const card = input.closest(".vietqr-box");
+    const img = card?.querySelector(".vietqr-image");
+    if (!img) return;
+    const base = img.src.split("?")[0];
+    const amt = Math.max(1, Math.round(Number(input.value) || 0));
+    img.src = `${base}?amount=${amt}`;
+  });
+});

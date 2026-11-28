@@ -4,40 +4,16 @@
     <partial name="_AdminNav" />
     <section class="admin-main">
         <div class="admin-heading">
-            <div><span class="eyebrow">Vận hành</span><h1>Mượn, trả & phạt</h1><p>Duyệt phiếu, giao sách, lập phiếu tại quầy, gia hạn và ghi nhận tình trạng trả theo từng cuốn.</p></div>
+            <div><span class="eyebrow">Vận hành</span><h1>Mượn, trả &amp; phạt</h1><p>Duyệt phiếu, giao sách, lập phiếu tại quầy, gia hạn và ghi nhận tình trạng trả theo từng cuốn.</p></div>
             <div class="action-row">
                 <a class="button button-small button-secondary" href="/admin/exports/borrows.csv">Xuất phiếu CSV</a>
                 <a class="button button-small button-secondary" href="/admin/exports/fines.csv">Xuất phạt CSV</a>
+                <button class="button button-small button-secondary" id="toggle-scanner-btn" type="button">Quét QR / Mã vạch</button>
                 <button class="button button-small" id="toggle-walkin-btn" type="button">+ Lập phiếu tại quầy</button>
             </div>
         </div>
         <div id="admin-message" class="alert" hidden></div>
-        @if (Model.WalkInReaders is { Count: > 0 } && Model.WalkInBooks is { Count: > 0 })
-        {
-            <form id="walkin-form" class="panel admin-form form-grid portal-section" hidden>
-                <div class="panel-head span-2"><h2>Lập phiếu mượn tại quầy</h2><button class="icon-button" id="close-walkin-btn" type="button" aria-label="Đóng">×</button></div>
-                <label>Độc giả
-                    <select name="readerId" required>
-                        @foreach (var reader in Model.WalkInReaders)
-                        {
-                            <option value="@reader.Id">@reader.FullName (@reader.ReaderCode)</option>
-                        }
-                    </select>
-                </label>
-                <label>Sách mượn
-                    <select name="bookId" required>
-                        @foreach (var book in Model.WalkInBooks)
-                        {
-                            <option value="@book.Id">@book.Title (Còn @book.AvailableQuantity)</option>
-                        }
-                    </select>
-                </label>
-                <label>Số lượng<input name="quantity" type="number" min="1" max="5" value="1" required /></label>
-                <label>Ghi chú<input name="note" placeholder="Nhận trực tiếp tại quầy" /></label>
-                <label class="check-row span-2"><input name="deliverImmediately" type="checkbox" checked /> Giao sách ngay tại quầy (chuyển sang Đang mượn &amp; trừ tồn kho)</label>
-                <div class="span-2 action-row"><button class="button button-small" type="submit">Tạo phiếu mượn</button></div>
-            </form>
-        }
+
         <form class="panel filter-form" method="get">
             <label>Tìm kiếm<input name="q" value="@Model.Query" placeholder="Mã phiếu, tên độc giả hoặc tên sách" /></label>
             <label>Phiếu mượn<select name="borrowStatus">
@@ -62,6 +38,7 @@
                 <a class="button button-small button-secondary" href="/admin/circulation">Đặt lại</a>
             </div>
         </form>
+
         <div id="borrows" class="panel portal-section">
             <div class="panel-head"><h2>Phiếu mượn</h2><span>@Model.Borrows.Total phiếu</span></div>
             @foreach (var slip in Model.Borrows.Items)
@@ -105,36 +82,17 @@
                             @if (slip.Status == BorrowStatus.ApprovedAwaitingPickup) { <button class="button button-small circulation-action" data-endpoint="/api/v1/borrows/@slip.Id/deliver" type="button">Giao sách</button> }
                             @if (slip.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension)
                             {
-                                <button class="button button-small open-return" type="button">Ghi nhận trả sách</button>
+                                <button class="button button-small open-return" data-modal-id="return-modal-@slip.Id" type="button">Ghi nhận trả sách</button>
                             }
                             <a class="button button-small button-secondary" href="/admin/circulation/print/@slip.Id" target="_blank" rel="noopener">In phiếu</a>
                         </div>
-                        @if (slip.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension)
-                        {
-                            <form class="admin-form return-form" hidden data-endpoint="/api/v1/borrows/@slip.Id/returns">
-                                <h3>Tình trạng từng cuốn</h3>
-                                @foreach(var detail in slip.Details.Where(x => x.ReturnedQuantity < x.Quantity))
-                                {
-                                    <div class="return-line" data-detail-id="@detail.Id">
-                                        <div>
-                                            <strong>@detail.Book?.Title</strong>
-                                            <small class="return-hint">Nguyên vẹn: hoàn kho, không phạt hư hỏng.</small>
-                                        </div>
-                                        <label>Số lượng<input class="return-quantity" type="number" min="1" max="@(detail.Quantity-detail.ReturnedQuantity)" value="@(detail.Quantity-detail.ReturnedQuantity)" required /></label>
-                                        <label>Tình trạng<select class="return-condition" asp-items="Html.GetEnumSelectList<ItemCondition>()"></select></label>
-                                        <label>Hư hỏng %<input class="return-damage" type="number" min="0" max="100" value="0" disabled /></label>
-                                        <label>Ghi chú<input class="return-note" placeholder="Tình trạng sách khi nhận" /></label>
-                                    </div>
-                                }
-                                <div class="action-row"><button class="button button-small" type="submit">Xác nhận trả</button><button class="button button-small button-secondary cancel-return" type="button">Hủy</button></div>
-                            </form>
-                        }
                     </div>
                 </details>
             }
             @if (Model.Borrows.Items.Count == 0) { <p class="empty-inline">Không tìm thấy phiếu mượn đang xử lý phù hợp với bộ lọc hiện tại.</p> }
             @await Html.PartialAsync("_Pager", new PagerModel(Model.Borrows.Page, Model.Borrows.TotalPages, Context.Request.QueryString.Value ?? "", "borrowPage"))
         </div>
+
         <div class="admin-grid circulation-secondary-grid">
             <div id="reservations" class="panel portal-section"><div class="panel-head"><h2>Đặt trước</h2><span>@Model.Reservations.Total</span></div>
             @foreach (var row in Model.Reservations.Items)
@@ -167,6 +125,7 @@
             }
             @if (Model.Reservations.Items.Count == 0) { <p class="empty-inline">Không tìm thấy lượt đặt trước đang xử lý phù hợp với bộ lọc hiện tại.</p> }
             @await Html.PartialAsync("_Pager", new PagerModel(Model.Reservations.Page, Model.Reservations.TotalPages, Context.Request.QueryString.Value ?? "", "reservationPage"))</div>
+
             <div id="fines" class="panel portal-section"><div class="panel-head"><h2>Khoản phạt</h2><span>@Model.Fines.Total</span></div>
             @foreach(var fine in Model.Fines.Items)
             {
@@ -185,10 +144,23 @@
                             <span>@fine.Reason</span>
                         }
                         <small>Tổng @fine.Amount.ToString("N0")đ · Đã thu @fine.PaidAmount.ToString("N0")đ · Còn nợ @remaining.ToString("N0")đ</small>
+                        @if (fine.Status == FineStatus.PendingApproval)
+                        {
+                            <div class="vietqr-staff-callout">
+                                <strong>Chờ duyệt VietQR:</strong> Độc giả báo đã chuyển <strong>@((fine.PendingTransferAmount ?? remaining).ToString("N0"))đ</strong> · Mã GD: <code>@fine.TransactionCode</code>
+                            </div>
+                        }
                     </div>
                     <div class="fine-actions">
                         <span class="status status-fine-@fine.Status.ToString().ToLowerInvariant()">@fine.Status.ToVietnamese()</span>
-                        @if (canSettle)
+                        @if (fine.Status == FineStatus.PendingApproval)
+                        {
+                            <div class="action-row">
+                                <button class="button button-small fine-approve-transfer" data-id="@fine.Id" data-code="@fine.Code" data-amount="@((fine.PendingTransferAmount ?? remaining).ToString("0"))" data-tx="@fine.TransactionCode" type="button">Xác nhận VietQR</button>
+                                <button class="button button-small danger-button fine-reject-transfer" data-id="@fine.Id" data-code="@fine.Code" type="button">Từ chối CK</button>
+                            </div>
+                        }
+                        else if (canSettle)
                         {
                             <div class="action-row">
                                 <button class="button button-small fine-collect" data-id="@fine.Id" data-code="@fine.Code" data-remaining="@remaining.ToString("0")" type="button">Thu đủ tại quầy</button>
@@ -203,4 +175,114 @@
         </div>
     </section>
 </div>
-@section Scripts { <script src="~/js/admin-circulation.js" asp-append-version="true"></script> }
+
+@if (Model.WalkInReaders is { Count: > 0 } && Model.WalkInBooks is { Count: > 0 })
+{
+    <dialog id="walkin-modal" class="library-dialog admin-modal" aria-labelledby="walkin-modal-title">
+        <form id="walkin-form" class="dialog-card admin-form form-grid">
+            <div class="panel-head span-2">
+                <h2 id="walkin-modal-title">Lập phiếu mượn tại quầy</h2>
+                <button class="icon-button dialog-cancel" id="close-walkin-btn" type="button" aria-label="Đóng">×</button>
+            </div>
+            <div id="walkin-modal-error" class="alert alert-error span-2" hidden></div>
+            <label>Độc giả
+                <select name="readerId" required>
+                    @foreach (var reader in Model.WalkInReaders)
+                    {
+                        <option value="@reader.Id">@reader.FullName (@reader.ReaderCode)</option>
+                    }
+                </select>
+            </label>
+            <label>Sách mượn
+                <select name="bookId" required>
+                    @foreach (var book in Model.WalkInBooks)
+                    {
+                        <option value="@book.Id">@book.Title (Còn @book.AvailableQuantity)</option>
+                    }
+                </select>
+            </label>
+            <label>Số lượng<input name="quantity" type="number" min="1" max="5" value="1" required /></label>
+            <label>Ghi chú<input name="note" placeholder="Nhận trực tiếp tại quầy" /></label>
+            <label class="check-row span-2"><input name="deliverImmediately" type="checkbox" checked /> Giao sách ngay tại quầy (chuyển sang Đang mượn &amp; trừ tồn kho)</label>
+            <div class="span-2 dialog-actions">
+                <button class="button button-secondary dialog-cancel" type="button">Hủy</button>
+                <button class="button" type="submit">Tạo phiếu mượn</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+<dialog id="scanner-modal" class="library-dialog admin-modal admin-modal-wide" aria-labelledby="scanner-modal-title">
+    <div id="counter-scanner-panel" class="dialog-card">
+        <div class="panel-head">
+            <div>
+                <span class="eyebrow">Quầy lưu thông nhanh</span>
+                <h2 id="scanner-modal-title">Quét mã QR phiếu mượn, thẻ độc giả hoặc ISBN</h2>
+            </div>
+            <button class="icon-button" id="close-scanner-btn" type="button" aria-label="Đóng">×</button>
+        </div>
+        <div class="scanner-grid">
+            <form id="scanner-lookup-form" class="scanner-input-form">
+                <label>Quét bằng máy đọc mã vạch USB hoặc nhập mã trực tiếp
+                    <div class="scanner-input-row">
+                        <input id="scanner-code-input" name="code" placeholder="VD: LH:SLIP:BR-..., LH:READER:DG001, email hoặc ISBN" autocomplete="off" />
+                        <button class="button button-small" type="submit">Tra cứu</button>
+                    </div>
+                </label>
+                <div class="scanner-camera-controls">
+                    <button class="button button-small" id="start-camera-scan" type="button">Bật camera quét QR</button>
+                    <button class="button button-small danger-button" id="stop-camera-scan" type="button" hidden>Tắt camera</button>
+                    <label class="button button-small button-secondary scanner-upload-btn" for="scanner-file-input">Chọn ảnh mã QR</label>
+                    <input id="scanner-file-input" type="file" accept="image/*,.svg" hidden />
+                </div>
+                <small id="scanner-camera-status" class="scanner-status-text">Hỗ trợ camera trực tiếp (mọi trình duyệt qua jsQR), tải ảnh mã QR hoặc máy quét mã vạch USB.</small>
+                <div class="scanner-video-wrap" id="scanner-video-wrap" hidden>
+                    <video id="scanner-video" class="scanner-video" playsinline autoplay muted></video>
+                    <div class="scanner-reticle" aria-hidden="true"></div>
+                </div>
+                <canvas id="scanner-canvas" hidden></canvas>
+            </form>
+            <div id="scanner-result" class="scanner-result">
+                <p class="empty-inline">Bật camera quét QR từ thẻ độc giả / phiếu in, tải ảnh mã QR hoặc gõ mã phiếu / email / ISBN để tra cứu nhanh.</p>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+@foreach (var slip in Model.Borrows.Items.Where(s => s.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension))
+{
+    <dialog id="return-modal-@slip.Id" class="library-dialog admin-modal admin-modal-wide return-modal" aria-labelledby="return-title-@slip.Id">
+        <form class="dialog-card admin-form return-form" data-endpoint="/api/v1/borrows/@slip.Id/returns">
+            <div class="panel-head">
+                <div>
+                    <span class="eyebrow">Ghi nhận trả sách</span>
+                    <h2 id="return-title-@slip.Id">@slip.Code · @slip.Reader?.FullName</h2>
+                </div>
+                <button class="icon-button cancel-return" type="button" aria-label="Đóng">×</button>
+            </div>
+            <div class="alert alert-error return-modal-error" hidden></div>
+            @foreach (var detail in slip.Details.Where(x => x.ReturnedQuantity < x.Quantity))
+            {
+                <div class="return-line" data-detail-id="@detail.Id">
+                    <div>
+                        <strong>@detail.Book?.Title</strong>
+                        <small class="return-hint">Nguyên vẹn: hoàn kho, không phạt hư hỏng.</small>
+                    </div>
+                    <label>Số lượng<input class="return-quantity" type="number" min="1" max="@(detail.Quantity - detail.ReturnedQuantity)" value="@(detail.Quantity - detail.ReturnedQuantity)" required /></label>
+                    <label>Tình trạng<select class="return-condition" asp-items="Html.GetEnumSelectList<ItemCondition>()"></select></label>
+                    <label>Hư hỏng %<input class="return-damage" type="number" min="0" max="100" value="0" disabled /></label>
+                    <label>Ghi chú<input class="return-note" placeholder="Tình trạng sách khi nhận" /></label>
+                </div>
+            }
+            <div class="dialog-actions">
+                <button class="button button-secondary cancel-return" type="button">Hủy</button>
+                <button class="button" type="submit">Xác nhận trả</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@section Scripts {
+    <script src="~/lib/jsqr/jsQR.min.js" asp-append-version="true"></script>
+    <script src="~/js/admin-circulation.js" asp-append-version="true"></script>
+}

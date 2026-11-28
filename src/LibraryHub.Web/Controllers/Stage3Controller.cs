@@ -52,7 +52,13 @@ public sealed class Stage3Controller(LibraryDbContext db, IPermissionService per
         var total = await query.CountAsync(HttpContext.RequestAborted);
         var items = await query.OrderBy(x => x.FullName).Skip((page - 1) * pageSize).Take(pageSize)
             .ToListAsync(HttpContext.RequestAborted);
-        return View(new AdminReadersViewModel(new(items, page, pageSize, total), q, type, verified));
+        var accountIds = items.Select(x => x.UserAccountId).Distinct().ToList();
+        var lockedMap = accountIds.Count == 0
+            ? new Dictionary<Guid, bool>()
+            : await db.Users.AsNoTracking()
+                .Where(u => accountIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => !u.IsActive, HttpContext.RequestAborted);
+        return View(new AdminReadersViewModel(new(items, page, pageSize, total), q, type, verified, lockedMap));
     }
 
     [Authorize(Policy = "InternalOnly")]
@@ -85,30 +91,6 @@ public sealed class Stage3Controller(LibraryDbContext db, IPermissionService per
             q, status));
     }
 
-    [Authorize(Policy = "AdministratorOnly")]
-    [HttpGet("/admin/rbac")]
-    public async Task<IActionResult> Rbac()
-    {
-        var permissionItems = await db.Permissions.AsNoTracking().OrderBy(x => x.GroupName).ThenBy(x => x.Code)
-            .ToListAsync(HttpContext.RequestAborted);
-        var roleItems = await db.SecurityRoles.AsNoTracking().Where(x => !x.IsDeleted).OrderBy(x => x.Name)
-            .ToListAsync(HttpContext.RequestAborted);
-        var roleAssignments = await db.RolePermissions.AsNoTracking()
-            .Where(x => x.Effect == PermissionEffect.Allow).ToListAsync(HttpContext.RequestAborted);
-        var employees = await db.Employees.AsNoTracking().Where(x => !x.IsDeleted).OrderBy(x => x.FullName)
-            .ToListAsync(HttpContext.RequestAborted);
-        var overrides = await db.UserPermissions.AsNoTracking().ToListAsync(HttpContext.RequestAborted);
-        return View(new AdminRbacViewModel(
-            permissionItems,
-            roleItems.Select(role => new RolePermissionRow(
-                role,
-                roleAssignments.Where(x => x.RoleId == role.Id).Select(x => x.PermissionId).ToHashSet())).ToList(),
-            employees.Select(employee => new EmployeePermissionRow(
-                employee,
-                overrides.Where(x => x.EmployeeId == employee.Id)
-                    .ToDictionary(x => x.PermissionId, x => x.Effect))).ToList()));
-    }
-
     [Authorize(Policy = "InternalOnly")]
     [HttpGet("/admin/support")]
     public async Task<IActionResult> AdminSupport(string? q, SupportTicketStatus? status, int? ticketId, int page = 1)
@@ -121,6 +103,70 @@ public sealed class Stage3Controller(LibraryDbContext db, IPermissionService per
             ticketId.HasValue ? rows.SingleOrDefault(x => x.Ticket.Id == ticketId.Value) : rows.FirstOrDefault());
         if (selected is not null) await MarkTicketReadAsync(selected.Ticket, true);
         return View("Support", new SupportCenterViewModel(rows, selected, true, q, status, page, pageSize, total));
+    }
+
+    [Authorize(Policy = "AdministratorOnly")]
+    [HttpGet("/admin/audit-logs")]
+    public async Task<IActionResult> AuditLogs(
+        string? q,
+        string? actionFilter,
+        string? entityType,
+        DateOnly? from,
+        DateOnly? to,
+        int page = 1)
+    {
+        var ct = HttpContext.RequestAborted;
+        page = Math.Max(1, page);
+        const int pageSize = 25;
+
+        var query = db.AuditLogs.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim();
+            query = query.Where(x =>
+                x.ActorName.Contains(term)
+                || x.Action.Contains(term)
+                || x.EntityType.Contains(term)
+                || (x.EntityId != null && x.EntityId.Contains(term))
+                || (x.Summary != null && x.Summary.Contains(term)));
+        }
+        if (!string.IsNullOrWhiteSpace(actionFilter))
+            query = query.Where(x => x.Action == actionFilter.Trim());
+        if (!string.IsNullOrWhiteSpace(entityType))
+            query = query.Where(x => x.EntityType == entityType.Trim());
+        if (from.HasValue)
+        {
+            var startUtc = new DateTimeOffset(from.Value.ToDateTime(TimeOnly.MinValue), TimeZoneInfo.Local.GetUtcOffset(DateTime.Now)).ToUniversalTime();
+            query = query.Where(x => x.CreatedAt >= startUtc);
+        }
+        if (to.HasValue)
+        {
+            var endExclusiveUtc = new DateTimeOffset(to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeZoneInfo.Local.GetUtcOffset(DateTime.Now)).ToUniversalTime();
+            query = query.Where(x => x.CreatedAt < endExclusiveUtc);
+        }
+
+        var total = await query.CountAsync(ct);
+        var items = await query
+            .OrderByDescending(x => x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        var actions = await db.AuditLogs.AsNoTracking()
+            .Select(x => x.Action).Distinct().OrderBy(x => x).ToListAsync(ct);
+        var entities = await db.AuditLogs.AsNoTracking()
+            .Select(x => x.EntityType).Distinct().OrderBy(x => x).ToListAsync(ct);
+
+        return View(new AdminAuditLogsViewModel(
+            new PagedResult<AuditLog>(items, page, pageSize, total),
+            q,
+            actionFilter,
+            entityType,
+            from,
+            to,
+            actions,
+            entities));
     }
 
     [Authorize(Policy = "AdministratorOnly")]
