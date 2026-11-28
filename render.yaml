@@ -4,6 +4,7 @@ services:
     runtime: docker
     region: singapore
     plan: free
+    branch: online
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health

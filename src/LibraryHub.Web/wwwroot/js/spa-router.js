@@ -84,15 +84,6 @@
     });
   };
 
-  const syncQuickLoginReturnUrls = (finalUrl) => {
-    const current = finalUrl.pathname.startsWith("/login") || finalUrl.pathname.startsWith("/register")
-      ? (finalUrl.searchParams.get("returnUrl") || "")
-      : `${finalUrl.pathname}${finalUrl.search}`;
-    document.querySelectorAll('.quick-login-item-form input[name="ReturnUrl"]').forEach((input) => {
-      input.value = current;
-    });
-  };
-
   const syncChatbot = async (nextDoc) => {
     const nextChat = nextDoc.querySelector("#lh-chatbot-root");
     const currentChat = document.querySelector("#lh-chatbot-root");
@@ -213,12 +204,6 @@
     if (nav?.classList.contains("open")) {
       nav.classList.remove("open");
       toggle?.setAttribute("aria-expanded", "false");
-    }
-    const quickMenu = document.querySelector("#quick-login-menu");
-    const quickToggle = document.querySelector("#quick-login-toggle");
-    if (quickMenu && !quickMenu.hidden) {
-      quickMenu.hidden = true;
-      quickToggle?.setAttribute("aria-expanded", "false");
     }
   };
 
@@ -368,7 +353,6 @@
 
       if (nextDoc.title) document.title = nextDoc.title;
       updateActiveNav(finalUrl.pathname);
-      syncQuickLoginReturnUrls(finalUrl);
       await syncChatbot(nextDoc);
 
       const isAdminNow = Boolean(currentMain.querySelector(".admin-shell"));

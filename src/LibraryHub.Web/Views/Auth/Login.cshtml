@@ -39,30 +39,9 @@
             <button class="button" type="submit">Đăng nhập</button>
             <div class="auth-links">Chưa có tài khoản? <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl">Đăng ký độc giả</a></div>
         </form>
-        <section class="auth-card auth-card-compact quick-role-card" aria-labelledby="quick-role-title">
-            <div class="external-login-header">
-                <strong id="quick-role-title">Đăng nhập nhanh theo vai trò</strong>
-                <p>Bấm một lần để đăng nhập ngay bằng tài khoản hệ thống có sẵn.</p>
-            </div>
-            <div class="quick-role-grid">
-                @foreach (var role in new[]
-                {
-                    ("Quản trị viên (Nguyễn Hoàng Long)", "Quản trị viên", "admin@library.com", "Admin@123"),
-                    ("Thủ thư (Lê Văn Hùng)", "Thủ thư", "librarian@library.com", "Librarian@123"),
-                    ("Độc giả (Lê Phú An)", "Độc giả", "reader@library.com", "Reader@123")
-                })
-                {
-                    <button type="button" class="quick-role-btn js-quick-login-role"
-                            data-email="@role.Item3" data-password="@role.Item4">
-                        <span><strong>@role.Item1</strong><small>@role.Item3</small></span>
-                        <em>@role.Item2</em>
-                    </button>
-                }
-            </div>
-        </section>
         <section class="auth-card auth-card-compact external-login-card" aria-labelledby="external-login-title">
             <div class="external-login-header">
-                <strong id="external-login-title">Hoặc đăng nhập nhanh</strong>
+                <strong id="external-login-title">Hoặc đăng nhập với tài khoản liên kết</strong>
                 @if (Model.ExternalProviders.Count > 0)
                 {
                     <p>Chọn tài khoản Google hoặc Facebook đã được cấu hình.</p>

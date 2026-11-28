@@ -14,22 +14,19 @@ Bản sao `LibraryHub.Online` đã được chuyển đổi hoàn toàn sang **P
 
 ---
 
-## Bước 2: Đẩy thư mục `LibraryHub.Online` lên một GitHub Repository mới
-Mở PowerShell tại `d:\test\LibraryHub.Online` và chạy:
-
-```powershell
-git remote add origin https://github.com/<USERNAME>/<TEN-REPO-MOI>.git
-git push -u origin main
-```
+## Bước 2: Đã đẩy sẵn code lên nhánh `online` trên GitHub
+- Code của bản `LibraryHub Online` (đã bỏ nút/thẻ **Đăng nhập nhanh**) được đẩy sẵn lên nhánh `online` của repository:
+  `https://github.com/anime4412/LibraryHub.Next/tree/online`
 
 ---
 
 ## Bước 3: Deploy Web Service lên Render
 1. Truy cập https://dashboard.render.com → Đăng nhập bằng GitHub.
 2. Chọn **New +** → **Blueprint** (hoặc **Web Service**):
-   - Kết nối tới repo `<TEN-REPO-MOI>` vừa đẩy.
-   - Nếu chọn **Blueprint**, Render sẽ tự đọc file [render.yaml](render.yaml) (chọn region Singapore, runtime Docker, plan Free, health check `/health`).
+   - Chọn repo `anime4412/LibraryHub.Next` và trỏ nhánh **`online`**.
+   - Nếu chọn **Blueprint**, Render sẽ tự đọc file [render.yaml](render.yaml) (chọn nhánh `online`, region Singapore, runtime Docker, plan Free, health check `/health`).
    - Nếu tạo **Web Service** thủ công:
+     - Branch: **`online`**
      - Runtime: **Docker**
      - Region: **Singapore**
      - Instance Type: **Free**

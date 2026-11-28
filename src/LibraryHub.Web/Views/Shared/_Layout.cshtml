@@ -104,46 +104,6 @@
                 }
                 else
                 {
-                    <div class="quick-login-wrap">
-                        <button type="button" id="quick-login-toggle" class="button button-small button-secondary pp-quick-btn" aria-expanded="false" aria-controls="quick-login-menu">
-                            Đăng nhập nhanh <span aria-hidden="true">▾</span>
-                        </button>
-                        <div id="quick-login-menu" class="quick-login-popover" hidden>
-                            <div class="quick-login-head">
-                                <strong>Đăng nhập nhanh (1 chạm)</strong>
-                                <small>Chọn 1 trong 3 vai trò chính</small>
-                            </div>
-                            <div class="quick-login-list">
-                                @foreach (var acct in new[]
-                                {
-                                    ("Quản trị viên · Nguyễn Hoàng Long", "admin@library.com", "Admin@123", "Quản trị viên"),
-                                    ("Thủ thư · Lê Văn Hùng", "librarian@library.com", "Librarian@123", "Thủ thư"),
-                                    ("Độc giả · Lê Phú An", "reader@library.com", "Reader@123", "Độc giả")
-                                })
-                                {
-                                    <form method="post" action="/login" class="quick-login-item-form">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="Email" value="@acct.Item2" />
-                                        <input type="hidden" name="Password" value="@acct.Item3" />
-                                        <input type="hidden" name="RememberMe" value="true" />
-                                        @{
-                                            var rawQuickReturn = Context.Request.Path.Value?.StartsWith("/login") == true || Context.Request.Path.Value?.StartsWith("/register") == true
-                                                ? Context.Request.Query["returnUrl"].ToString()
-                                                : $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
-                                            var safeQuickReturn = !string.IsNullOrWhiteSpace(rawQuickReturn) && Url.IsLocalUrl(rawQuickReturn)
-                                                ? rawQuickReturn
-                                                : "";
-                                        }
-                                        <input type="hidden" name="ReturnUrl" value="@safeQuickReturn" />
-                                        <button type="submit" class="quick-login-option">
-                                            <span><strong>@acct.Item1</strong><small>@acct.Item2</small></span>
-                                            <em>@acct.Item4</em>
-                                        </button>
-                                    </form>
-                                }
-                            </div>
-                        </div>
-                    </div>
                     <a class="button button-small button-secondary pp-register-btn" href="/register">Đăng ký</a>
                     <a class="button button-small" href="/login">Đăng nhập</a>
                 }
@@ -162,7 +122,7 @@
                     </span>
                     <span class="brand-copy">
                         <strong>LIBRARYHUB</strong>
-                        <small>SCHOLASTIC ARCHIVE</small>
+                        <small>THƯ VIỆN ONLINE</small>
                     </span>
                 </a>
                 <p>Chúng tôi tin rằng mỗi cuốn sách hay đều có sức mạnh mở rộng thế giới quan và nuôi dưỡng tâm hồn bền lâu.</p>
