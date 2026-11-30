@@ -59,13 +59,6 @@ public sealed class AuthController(
             return await LoginViewAsync(input);
         }
 
-        if (!user.EmailConfirmed)
-        {
-            input.CanResendConfirmation = true;
-            ModelState.AddModelError("", "Email của bạn chưa được xác thực. Vui lòng kiểm tra hộp thư hoặc gửi lại email xác thực.");
-            return await LoginViewAsync(input);
-        }
-
         var result = await signIn.PasswordSignInAsync(user, input.Password, input.RememberMe, true);
         if (!result.Succeeded)
         {
@@ -103,10 +96,14 @@ public sealed class AuthController(
             return await LoginViewAsync(input);
         }
 
+        if (!user.EmailConfirmed)
+            user.EmailConfirmed = true;
         user.LastLoginAt = DateTimeOffset.UtcNow;
         await users.UpdateAsync(user);
         if (readerProfile is not null)
         {
+            if (!readerProfile.EmailConfirmed)
+                readerProfile.EmailConfirmed = true;
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
             if (readerProfile.LastStreakOn != today)
                 readerProfile.ConsecutiveLoginDays = readerProfile.LastStreakOn == today.AddDays(-1)
@@ -427,6 +424,8 @@ public sealed class AuthController(
             return View(input);
         }
 
+        var now = DateTimeOffset.UtcNow;
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
         var user = new LibraryUser
         {
             Id = Guid.NewGuid(),
@@ -434,7 +433,8 @@ public sealed class AuthController(
             Email = normalizedEmail,
             DisplayName = normalizedFullName,
             AccountKind = AccountKind.Reader,
-            EmailConfirmed = false
+            EmailConfirmed = true,
+            LastLoginAt = now
         };
 
         var creationErrors = new List<IdentityError>();
@@ -463,10 +463,13 @@ public sealed class AuthController(
                 Email = normalizedEmail,
                 Phone = input.Phone?.Trim(),
                 Address = input.Address?.Trim(),
-                RegisteredOn = DateOnly.FromDateTime(DateTime.UtcNow),
-                ExpiresOn = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
+                RegisteredOn = today,
+                ExpiresOn = today.AddYears(1),
+                LastStreakOn = today,
+                ConsecutiveLoginDays = 1,
+                LastLoginAt = now,
                 Type = input.ReaderType,
-                EmailConfirmed = false,
+                EmailConfirmed = true,
                 IsVerified = true,
                 MaxBorrowBooks = settings.MaxBorrowBooks
             });
@@ -483,13 +486,11 @@ public sealed class AuthController(
 
         HttpContext.RequestServices.GetService<CatalogReadCache>()?.Invalidate();
 
-        var delivery = await SendConfirmationEmailAsync(user, normalizedFullName, cancellationToken);
-        SetEmailOutcome(
-            delivery.Result,
-            delivery.Url,
-            "Đăng ký tài khoản thành công. Hãy kiểm tra hộp thư để xác thực email trước khi đăng nhập.",
-            "Tài khoản đã được tạo nhưng chưa gửi được email xác thực. Hãy bấm gửi lại email xác thực khi đăng nhập.");
-        return RedirectToAction(nameof(Login), new { returnUrl = input.ReturnUrl });
+        await signIn.SignInAsync(user, isPersistent: false);
+        TempData["Success"] = "Đăng ký tài khoản thành công. Chào mừng bạn đến với LibraryHub Online!";
+        return !string.IsNullOrWhiteSpace(input.ReturnUrl)
+            ? LocalRedirect(input.ReturnUrl)
+            : Redirect("/me");
     }
 
     [AllowAnonymous]
