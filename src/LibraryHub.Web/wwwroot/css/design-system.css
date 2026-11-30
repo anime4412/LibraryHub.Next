@@ -28,7 +28,7 @@ h1,h2,h3,p { margin-top:0 }h1,h2 { font-family:"Newsreader",serif;letter-spacing
 .search { display:flex;align-items:center;gap:.8rem;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:.5rem .5rem .5rem 1.15rem;margin:2rem 0;box-shadow:var(--shadow) }.search input { min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--ink) }.search button { border:0;border-radius:999px;background:var(--brand);color:white;padding:.75rem 1.1rem }
 .hero-stats { display:flex;gap:2rem;color:var(--ink-soft);font-size:.75rem }.hero-stats span { display:grid }.hero-stats strong { color:var(--ink);font:700 1.1rem "Newsreader",serif }
 .hero-art { position:relative;min-height:500px;border-radius:48% 48% 16% 16% / 42% 42% 10% 10%;background:#d8c9ab;overflow:hidden;box-shadow:var(--shadow) }.hero-art:before { content:"";position:absolute;inset:42% -10% -20%;background:linear-gradient(145deg,#315f55,#193c36);clip-path:polygon(0 20%,100% 0,100% 100%,0 100%) }.sun { position:absolute;width:160px;height:160px;border-radius:50%;background:#e6a64c;top:55px;right:60px }.book { position:absolute;width:210px;height:280px;border-radius:4px 14px 14px 4px;box-shadow:16px 18px 25px rgba(0,0,0,.24);transform:rotate(-10deg);top:145px;left:75px;background:linear-gradient(90deg,#792e28 6%,#bd5641 7% 93%,#e8c6a0 94%) }.book-two { width:175px;height:235px;background:linear-gradient(90deg,#1d5148 6%,#397568 7% 93%,#e8c6a0 94%);transform:rotate(12deg);top:210px;left:225px }.quote { position:absolute;z-index:2;bottom:25px;left:30px;right:30px;background:color-mix(in srgb,var(--surface) 90%,transparent);padding:1rem 1.2rem;border-radius:var(--radius);font:600 1rem "Newsreader",serif;color:var(--ink) }
-.section { padding-block:var(--space-7) }.section-heading { display:flex;align-items:end;justify-content:space-between;margin-bottom:2rem }.section-heading h2 { margin:.35rem 0 0;font-size:2.5rem }.section-heading>a:not(.button),.panel a:not(.button) { color:var(--brand);font-weight:600;font-size:.85rem }
+.section { padding-block:var(--space-7) }.section-heading { display:flex;align-items:end;justify-content:space-between;margin-bottom:2rem }.section-heading h2 { margin:.35rem 0 0;font-size:2.5rem }.section-heading>a:not(.button):not(.quick-chip),.panel a:not(.button):not(.quick-chip) { color:var(--brand);font-weight:600;font-size:.85rem }
 .book-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem 1.4rem }.book-card { min-width:0 }.cover { aspect-ratio:3/4;display:grid;place-items:center;background:linear-gradient(145deg,#c7d3c7,#e9dcbf);border-radius:var(--radius-sm);overflow:hidden;position:relative;box-shadow:var(--shadow) }.cover img { width:100%;height:100%;object-fit:cover }.cover>span:not(.availability) { font:700 5rem "Newsreader",serif;color:#ffffffaa }.availability { position:absolute;left:.7rem;bottom:.7rem;background:#f4faf1;color:#315d45;border-radius:999px;padding:.25rem .6rem;font-size:.68rem;font-weight:700 }.book-meta { display:flex;justify-content:space-between;color:var(--brand);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;margin-top:.9rem;gap:.5rem }.book-meta span { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }.book-card h3 { font:700 1.3rem/1.2 "Newsreader",serif;margin:.35rem 0;overflow-wrap:anywhere }.book-card p { color:var(--ink-soft);font-size:.82rem;overflow-wrap:anywhere }
 .feature-band { background:var(--navy);color:#eaf3ef;padding:4rem 0 }.feature-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:3rem }.feature-grid span { color:#e8b64b;font:700 2rem "Newsreader",serif }.feature-grid h3 { font:700 1.5rem "Newsreader",serif;margin:.8rem 0 }.feature-grid p { color:#aac0b9;margin:0 }
 footer.pp-footer { background:#17291f;color:rgba(242,238,228,.86) }
@@ -2261,32 +2261,34 @@ dialog.smart-dialog[open] .smart-dialog-card {
   gap: .75rem;
 }
 .lh-chat-fab {
+  order: 2;
   display: inline-flex;
   align-items: center;
   gap: .55rem;
   padding: .75rem 1.15rem;
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,.18);
-  background: linear-gradient(135deg, #182C21 0%, #244030 100%);
+  background: linear-gradient(135deg, var(--navy) 0%, var(--brand) 100%);
   color: #F8F5EE;
   font-weight: 600;
   font-size: .88rem;
   cursor: pointer;
-  box-shadow: 0 14px 30px -10px rgba(24,44,33,.55);
+  box-shadow: 0 14px 30px -10px rgba(15,23,42,.55);
   transition: transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease;
 }
 .lh-chat-fab:hover {
   transform: translateY(-2px);
-  box-shadow: 0 18px 36px -10px rgba(24,44,33,.65);
+  box-shadow: 0 18px 36px -10px rgba(15,23,42,.65);
 }
 .lh-chat-panel {
+  order: 1;
   width: min(390px, calc(100vw - 2rem));
   height: min(560px, calc(100dvh - 6.5rem));
   display: flex;
   flex-direction: column;
-  background: var(--surface, #fff);
-  color: var(--ink, #171E18);
-  border: 1px solid var(--line, #E2DED2);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 24px 60px -16px rgba(17,28,22,.34);
@@ -2303,35 +2305,35 @@ dialog.smart-dialog[open] .smart-dialog-card {
   justify-content: space-between;
   gap: .75rem;
   padding: .85rem 1rem;
-  background: #182C21;
-  color: #F8F5EE;
+  background: var(--navy);
+  color: #f8fafc;
 }
 .lh-chat-kicker {
   display: block;
   font-size: .64rem;
   letter-spacing: .12em;
-  color: #A8C7B2;
+  color: rgba(248,250,252,.72);
   font-weight: 600;
 }
 .lh-chat-head h2 {
   margin: .1rem 0 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #F8F5EE;
+  color: #f8fafc;
 }
 .lh-chat-head-actions { display: flex; gap: .35rem; }
 .lh-chat-icon-btn {
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,.2);
-  background: rgba(255,255,255,.08);
-  color: #F8F5EE;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(255,255,255,.1);
+  color: #f8fafc;
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
 }
-.lh-chat-icon-btn:hover { background: rgba(255,255,255,.18); }
+.lh-chat-icon-btn:hover { background: rgba(255,255,255,.2); }
 .lh-chat-messages {
   flex: 1;
   overflow-y: auto;
@@ -2339,7 +2341,8 @@ dialog.smart-dialog[open] .smart-dialog-card {
   display: flex;
   flex-direction: column;
   gap: .75rem;
-  background: var(--bg, #F8F5EE);
+  background: var(--paper);
+  color: var(--ink);
 }
 .lh-chat-msg {
   display: flex;
@@ -2357,14 +2360,14 @@ dialog.smart-dialog[open] .smart-dialog-card {
   word-break: break-word;
 }
 .lh-chat-msg.is-user .lh-chat-bubble {
-  background: #182C21;
-  color: #F8F5EE;
+  background: var(--brand);
+  color: #ffffff;
   border-bottom-right-radius: 4px;
 }
 .lh-chat-msg.is-bot .lh-chat-bubble {
-  background: var(--surface, #fff);
-  color: var(--ink, #171E18);
-  border: 1px solid var(--line, #E2DED2);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-bottom-left-radius: 4px;
 }
 .lh-chat-bubble.is-typing {
@@ -2376,7 +2379,7 @@ dialog.smart-dialog[open] .smart-dialog-card {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ink-soft, #59635B);
+  background: var(--ink-soft);
   animation: lhDot 1s infinite ease-in-out;
 }
 .lh-chat-bubble.is-typing span:nth-child(2) { animation-delay: .15s; }
@@ -2395,15 +2398,15 @@ dialog.smart-dialog[open] .smart-dialog-card {
   align-items: center;
   gap: .55rem;
   padding: .45rem .55rem;
-  background: var(--surface, #fff);
-  border: 1px solid var(--line, #E2DED2);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
   text-decoration: none;
-  color: var(--ink, #171E18);
+  color: var(--ink);
   transition: border-color .15s ease, transform .15s ease;
 }
 .lh-chat-book:hover {
-  border-color: #182C21;
+  border-color: var(--brand);
   transform: translateY(-1px);
 }
 .lh-chat-book img, .lh-chat-book-ph {
@@ -2412,7 +2415,8 @@ dialog.smart-dialog[open] .smart-dialog-card {
   object-fit: cover;
   border-radius: 6px;
   flex-shrink: 0;
-  background: #E2DED2;
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 .lh-chat-book-ph {
   display: grid;
@@ -2433,7 +2437,7 @@ dialog.smart-dialog[open] .smart-dialog-card {
 }
 .lh-chat-book-meta span {
   font-size: .72rem;
-  color: var(--ink-soft, #59635B);
+  color: var(--ink-soft);
 }
 .lh-chat-actions {
   display: flex;
@@ -2445,56 +2449,71 @@ dialog.smart-dialog[open] .smart-dialog-card {
   font-weight: 600;
   padding: .28rem .6rem;
   border-radius: 999px;
-  border: 1px solid #C8D4CA;
-  background: #EEF3EE;
-  color: #182C21;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--line));
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+  color: var(--brand);
   text-decoration: none;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
-.lh-chat-action:hover { background: #182C21; color: #F8F5EE; }
+.lh-chat-action:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
 .lh-chat-starters {
   display: flex;
   flex-wrap: wrap;
   gap: .35rem;
   padding: .55rem .8rem;
-  border-top: 1px solid var(--line, #E2DED2);
-  background: var(--surface, #fff);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
 }
 .lh-chat-starters button {
   font-size: .74rem;
-  padding: .3rem .6rem;
+  font-weight: 500;
+  padding: .3rem .65rem;
   border-radius: 999px;
-  border: 1px solid var(--line, #E2DED2);
-  background: var(--bg, #F8F5EE);
-  color: var(--ink, #171E18);
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--ink);
   cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
 .lh-chat-starters button:hover {
-  border-color: #182C21;
-  background: #EAE5D9;
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 14%, var(--surface));
+  color: var(--ink);
 }
 .lh-chat-form {
   display: flex;
   gap: .45rem;
   padding: .65rem .75rem;
-  border-top: 1px solid var(--line, #E2DED2);
-  background: var(--surface, #fff);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
 }
 .lh-chat-form input {
   flex: 1;
   min-width: 0;
   padding: .55rem .75rem;
-  border: 1px solid var(--line, #E2DED2);
+  border: 1px solid var(--line);
   border-radius: 10px;
   font-size: .86rem;
-  background: var(--bg, #F8F5EE);
-  color: var(--ink, #171E18);
+  background: var(--paper);
+  color: var(--ink);
+}
+.lh-chat-form input::placeholder {
+  color: var(--ink-soft);
+}
+.lh-chat-form input:focus {
+  outline: none;
+  border-color: var(--brand);
 }
 .lh-chat-form button {
   padding: .55rem .95rem;
   border: 0;
   border-radius: 10px;
-  background: #182C21;
-  color: #F8F5EE;
+  background: var(--brand);
+  color: #ffffff;
   font-weight: 600;
   font-size: .84rem;
   cursor: pointer;

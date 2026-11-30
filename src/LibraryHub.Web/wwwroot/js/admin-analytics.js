@@ -113,7 +113,7 @@
       return;
     }
 
-    const palette = ["#1a3024", "#c49a52", "#3b7a62", "#8c6239", "#4f7fa3", "#9b5d56"];
+    const palette = ["#3b82f6", "#f59e0b", "#10b981", "#38bdf8", "#a855f7", "#f43f5e"];
     const total = rows.reduce((acc, r) => acc + Number(r.borrowCount), 0);
     const size = 180, r = 64, cx = 90, cy = 90;
     const circum = 2 * Math.PI * r;

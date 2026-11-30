@@ -1,9 +1,20 @@
 const root = document.documentElement;
+const syncThemeUi = (theme) => {
+  const normalized = theme === "dark" ? "dark" : "light";
+  root.dataset.theme = normalized;
+  root.style.colorScheme = normalized;
+  const toggleBtn = document.querySelector("#theme-toggle");
+  if (toggleBtn) {
+    toggleBtn.setAttribute("aria-pressed", String(normalized === "dark"));
+    toggleBtn.setAttribute("title", normalized === "dark" ? "Chuyển sang chế độ Sáng" : "Chuyển sang chế độ Tối");
+  }
+};
 const savedTheme = localStorage.getItem("library-theme");
-if (savedTheme) root.dataset.theme = savedTheme;
+syncThemeUi(savedTheme || root.dataset.theme || "light");
 document.querySelector("#theme-toggle")?.addEventListener("click", () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  localStorage.setItem("library-theme", root.dataset.theme);
+  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+  syncThemeUi(nextTheme);
+  localStorage.setItem("library-theme", nextTheme);
 });
 
 document.querySelector("#menu-toggle")?.addEventListener("click", event => {
