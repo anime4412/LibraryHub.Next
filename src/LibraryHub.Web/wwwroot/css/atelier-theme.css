@@ -543,6 +543,26 @@ footer.pp-footer {
   color: #090d16;
 }
 
+.pp-footer .pp-socials {
+  gap: 0.65rem;
+}
+
+.pp-footer .pp-socials a {
+  width: 36px;
+  height: 36px;
+  color: rgba(248, 250, 252, 0.84);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  transition: transform 160ms var(--ease-out), border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+.pp-footer .pp-socials a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.09);
+  transform: translateY(-2px);
+}
+
 /* Global Dark Mode Polishing: Code, Charts, Alerts, Modals & Chatbot */
 code:not(pre code) {
   color: #9a3412;
