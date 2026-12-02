@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 19 — State Machine — SupportTicket, CommentReport &amp; EmailDispatchLog | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1160px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1160px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML STATE MACHINE DIAGRAM · HÌNH 19</div>
+        <h1>State Machine — SupportTicket, CommentReport &amp; EmailDispatchLog</h1>
+        <p class="subtitle">Vòng đời xử lý yêu cầu hỗ trợ, kiểm duyệt bình luận vi phạm và trạng thái gửi Email SMTP</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 520" width="1160" height="520" role="img" aria-labelledby="st_sup_mod-title st_sup_mod-desc">
+        <title id="st_sup_mod-title">State Machine — SupportTicket, CommentReport &amp; EmailDispatchLog</title>
+        <desc id="st_sup_mod-desc">Sơ đồ trạng thái State Machine — SupportTicket, CommentReport &amp; EmailDispatchLog của LibraryHub.Online</desc>
+        <defs>
+  <marker id="st_sup_mod-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="st_sup_mod-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="st_sup_mod-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="st_sup_mod-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="st_sup_mod-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_sup_mod-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_sup_mod-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_sup_mod-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_sup_mod-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="st_sup_mod-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="st_sup_mod-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_sup_mod-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_sup_mod-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_sup_mod-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1160" height="520" fill="#ffffff"/>
+        <path d="M 64.0,83.8 Q 122.0,82.4 180.0,81.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="89.6" y="72.9" width="64.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="122.0" y="85.4" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Reader tạo</text>
+<path d="M 355.0,79.0 Q 410.0,79.0 465.0,79.0" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-accent)"/>
+<rect x="377.1" y="69.5" width="65.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="410.0" y="82.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b45309">Staff Claim</text>
+<path d="M 650.0,79.0 Q 702.5,79.0 755.0,79.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="668.5" y="69.5" width="68.0" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="702.5" y="82.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Staff Close</text>
+<path d="M 930.0,81.2 Q 979.5,82.5 1029.0,83.7" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<path d="M 64.0,233.8 Q 122.0,232.4 180.0,231.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="97.9" y="222.9" width="48.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="122.0" y="235.4" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Báo cáo</text>
+<path d="M 355.0,229.0 Q 410.0,229.0 465.0,229.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="377.9" y="219.5" width="64.2" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="410.0" y="232.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Mở xem xét</text>
+<path d="M 355.0,224.3 Q 553.5,185.6 755.0,202.8" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-accent)"/>
+<rect x="506.0" y="190.1" width="96.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="554.2" y="202.6" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b45309">Resolve trực tiếp</text>
+<path d="M 650.0,219.0 Q 702.5,213.4 755.0,207.7" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-accent)"/>
+<rect x="666.4" y="203.9" width="72.2" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="702.5" y="216.4" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b45309">Xử lý vi phạm</text>
+<path d="M 650.0,243.2 Q 702.5,251.2 755.0,259.2" fill="none" stroke="#b91c1c" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="664.1" y="241.7" width="76.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="702.5" y="254.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b91c1c">Không vi phạm</text>
+<path d="M 935.0,214.7 Q 982.1,223.4 1029.2,232.2" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<path d="M 935.0,254.9 Q 982.1,245.4 1029.2,236.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<path d="M 64.0,393.8 Q 122.0,392.4 180.0,391.1" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="81.6" y="382.9" width="80.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="122.0" y="395.4" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Quét nhắc hạn</text>
+<path d="M 365.0,379.6 Q 425.0,373.5 485.0,367.4" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-accent)"/>
+<rect x="395.9" y="364.0" width="58.2" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="425.0" y="376.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b45309">[SMTP OK]</text>
+<path d="M 365.0,400.6 Q 425.0,408.2 485.0,415.7" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="396.8" y="398.7" width="56.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="425.0" y="411.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">[No SMTP]</text>
+<path d="M 670.0,377.6 Q 722.5,388.8 775.0,399.9" fill="none" stroke="#b91c1c" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<rect x="679.4" y="379.3" width="86.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="722.5" y="391.8" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b91c1c">SMTP Exception</text>
+<path d="M 670.0,365.2 Q 849.5,379.2 1029.0,393.2" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<path d="M 680.0,420.7 Q 854.5,407.7 1029.0,394.7" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_sup_mod-arrow-ink)"/>
+<circle cx="54" cy="84" r="9" fill="#0f172a"/>
+<rect x="180" y="55" width="175" height="48" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="267.5" y="76" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đang mở</text>
+<text x="267.5" y="92" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Ticket: Open</text>
+<rect x="465" y="55" width="185" height="48" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="557.5" y="76" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đang xử lý</text>
+<text x="557.5" y="92" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Ticket: InProgress</text>
+<rect x="755" y="55" width="175" height="48" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="842.5" y="76" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đã đóng</text>
+<text x="842.5" y="92" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Ticket: Closed</text>
+<circle cx="1040" cy="85" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><circle cx="1040" cy="85" r="5.5" fill="#0f172a"/>
+<circle cx="54" cy="234" r="9" fill="#0f172a"/>
+<rect x="180" y="205" width="175" height="48" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="267.5" y="226" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Chờ kiểm duyệt</text>
+<text x="267.5" y="242" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Report: Pending</text>
+<rect x="465" y="205" width="185" height="48" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="557.5" y="226" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đang xem xét</text>
+<text x="557.5" y="242" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Report: Reviewing</text>
+<rect x="755" y="175" width="180" height="46" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="845.0" y="196" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đã xử lý (Xóa/Khóa)</text>
+<text x="845.0" y="212" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Report: Resolved</text>
+<rect x="755" y="250" width="180" height="46" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="845.0" y="271" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Bị từ chối</text>
+<text x="845.0" y="287" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Report: Rejected</text>
+<circle cx="1040" cy="235" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><circle cx="1040" cy="235" r="5.5" fill="#0f172a"/>
+<circle cx="54" cy="394" r="9" fill="#0f172a"/>
+<rect x="180" y="365" width="185" height="48" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="272.5" y="386" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Kiểm tra SMTP</text>
+<text x="272.5" y="402" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">IsSmtpConfigured()</text>
+<rect x="485" y="335" width="185" height="46" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="577.5" y="356" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đã gửi SMTP</text>
+<text x="577.5" y="372" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Status: Sent</text>
+<rect x="485" y="405" width="195" height="46" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="582.5" y="426" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Ghi nhận nội bộ</text>
+<text x="582.5" y="442" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">SimulatedNoSmtp</text>
+<rect x="775" y="395" width="170" height="46" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="860.0" y="416" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Gửi thất bại</text>
+<text x="860.0" y="432" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Status: Failed</text>
+<circle cx="1040" cy="395" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><circle cx="1040" cy="395" r="5.5" fill="#0f172a"/>
+        <line x1="24" y1="464" x2="1136" y2="464" stroke="#cbd5e1" stroke-width="1"/><rect x="28" y="476" width="14" height="14" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/><text x="48" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trạng thái bình thường</text><rect x="197" y="476" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="217" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trạng thái trọng tâm / Hoàn tất</text><rect x="416" y="476" width="14" height="14" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.2"/><text x="436" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trạng thái cảnh báo / Hủy / Phạt</text><line x1="639" y1="483" x2="663" y2="483" stroke="#0f172a" stroke-width="1.4" marker-end="url(#st_sup_mod-arrow-ink)"/><text x="669" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Chuyển trạng thái hợp lệ</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

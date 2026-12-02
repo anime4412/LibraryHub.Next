@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 09 — ERD Module 1 — Danh mục &amp; Kho sách (5 Bảng) | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1180px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1180px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">ENTITY RELATIONSHIP DIAGRAM (ERD) · HÌNH 09</div>
+        <h1>ERD Module 1 — Danh mục &amp; Kho sách (5 Bảng)</h1>
+        <p class="subtitle">Chi tiết khóa chính (PK), khóa ngoại (FK), ràng buộc Unique &amp; Check tồn kho trên PostgreSQL</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 677" width="1180" height="677" role="img" aria-labelledby="erd_cat-title erd_cat-desc">
+        <title id="erd_cat-title">ERD Module 1 — Danh mục &amp; Kho sách (5 Bảng)</title>
+        <desc id="erd_cat-desc">Sơ đồ ERD ERD Module 1 — Danh mục &amp; Kho sách (5 Bảng) của cơ sở dữ liệu LibraryHub.Online</desc>
+        <defs>
+  <marker id="erd_cat-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="erd_cat-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="erd_cat-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="erd_cat-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="erd_cat-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_cat-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_cat-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_cat-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_cat-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="erd_cat-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="erd_cat-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_cat-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_cat-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_cat-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1180" height="677" fill="#ffffff"/>
+        <path d="M 305.0,124.0 L 349.5,124.0 Q 355.5,124.0 355.5,130.0 L 355.5,157.5 Q 355.5,163.5 361.5,163.5 L 430.0,163.5" fill="none" stroke="#475569" stroke-width="1.3" marker-start="url(#erd_cat-crow-one)" marker-end="url(#erd_cat-crow-many)"/>
+<path d="M 305.0,329.0 L 361.5,329.0 Q 367.5,329.0 367.5,323.0 L 367.5,265.0 Q 367.5,259.0 373.5,259.0 L 430.0,259.0" fill="none" stroke="#475569" stroke-width="1.3" marker-start="url(#erd_cat-crow-one)" marker-end="url(#erd_cat-crow-many)"/>
+<path d="M 305.0,534.0 L 373.5,534.0 Q 379.5,534.0 379.5,528.0 L 379.5,360.5 Q 379.5,354.5 385.5,354.5 L 430.0,354.5" fill="none" stroke="#475569" stroke-width="1.3" marker-start="url(#erd_cat-crow-one)" marker-end="url(#erd_cat-crow-many)"/>
+<path d="M 865.0,299.0 L 804.0,299.0 Q 798.0,299.0 798.0,293.0 L 798.0,265.0 Q 798.0,259.0 792.0,259.0 L 755.0,259.0" fill="none" stroke="#475569" stroke-width="1.3" marker-start="url(#erd_cat-crow-one)" marker-end="url(#erd_cat-crow-many)"/>
+<rect x="45" y="45" width="260" height="136" rx="5" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.4"/><path d="M 45,73 V 50 Q 45,45 50,45 H 300 Q 305,45 305,50 V 73 Z" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="55" y="63" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Categories</text>
+<text x="53" y="91" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#b45309">PK</text>
+<text x="81" y="91" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Id</text><text x="297" y="91" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="47" y="97" width="256" height="20" fill="#f8f9fb"/>
+<text x="53" y="111" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">NN</text>
+<text x="81" y="111" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Name</text><text x="297" y="111" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="55" y="131" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Description</text><text x="297" y="131" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="47" y="137" width="256" height="20" fill="#f8f9fb"/>
+<text x="55" y="151" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">ImagePath</text><text x="297" y="151" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">varchar(2048)</text>
+<text x="55" y="171" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">IsDeleted</text><text x="297" y="171" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">bool</text>
+<rect x="45" y="240" width="260" height="156" rx="5" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.4"/><path d="M 45,268 V 245 Q 45,240 50,240 H 300 Q 305,240 305,245 V 268 Z" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="55" y="258" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Authors</text>
+<text x="53" y="286" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#b45309">PK</text>
+<text x="81" y="286" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Id</text><text x="297" y="286" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="47" y="292" width="256" height="20" fill="#f8f9fb"/>
+<text x="53" y="306" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">NN</text>
+<text x="81" y="306" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Name</text><text x="297" y="306" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="55" y="326" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">DateOfBirth</text><text x="297" y="326" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">date</text>
+<rect x="47" y="332" width="256" height="20" fill="#f8f9fb"/>
+<text x="55" y="346" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Nationality</text><text x="297" y="346" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="55" y="366" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Biography</text><text x="297" y="366" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="47" y="372" width="256" height="20" fill="#f8f9fb"/>
+<text x="55" y="386" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">IsDeleted</text><text x="297" y="386" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">bool</text>
+<rect x="45" y="445" width="260" height="156" rx="5" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.4"/><path d="M 45,473 V 450 Q 45,445 50,445 H 300 Q 305,445 305,450 V 473 Z" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="55" y="463" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Publishers</text>
+<text x="53" y="491" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#b45309">PK</text>
+<text x="81" y="491" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Id</text><text x="297" y="491" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="47" y="497" width="256" height="20" fill="#f8f9fb"/>
+<text x="53" y="511" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">NN</text>
+<text x="81" y="511" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Name</text><text x="297" y="511" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="55" y="531" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Address</text><text x="297" y="531" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="47" y="537" width="256" height="20" fill="#f8f9fb"/>
+<text x="55" y="551" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Phone</text><text x="297" y="551" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="55" y="571" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Email</text><text x="297" y="571" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="47" y="577" width="256" height="20" fill="#f8f9fb"/>
+<text x="55" y="591" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Website</text><text x="297" y="591" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="865" y="200" width="270" height="176" rx="5" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.4"/><path d="M 865,228 V 205 Q 865,200 870,200 H 1130 Q 1135,200 1135,205 V 228 Z" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="875" y="218" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Shelves</text>
+<text x="873" y="246" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#b45309">PK</text>
+<text x="901" y="246" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Id</text><text x="1127" y="246" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="867" y="252" width="266" height="20" fill="#f8f9fb"/>
+<text x="873" y="266" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">NN</text>
+<text x="901" y="266" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Code</text><text x="1127" y="266" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="875" y="286" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">LocationCode</text><text x="1127" y="286" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="867" y="292" width="266" height="20" fill="#f8f9fb"/>
+<text x="873" y="306" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">NN</text>
+<text x="901" y="306" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Name</text><text x="1127" y="306" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="875" y="326" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Area</text><text x="1127" y="326" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="867" y="332" width="266" height="20" fill="#f8f9fb"/>
+<text x="875" y="346" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Capacity</text><text x="1127" y="346" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<text x="875" y="366" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">IsDeleted</text><text x="1127" y="366" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">bool</text>
+<rect x="430" y="40" width="325" height="416" rx="5" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/><path d="M 430,68 V 45 Q 430,40 435,40 H 750 Q 755,40 755,45 V 68 Z" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="440" y="58" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Books</text>
+<text x="438" y="86" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#b45309">PK</text>
+<text x="466" y="86" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Id</text><text x="747" y="86" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="432" y="92" width="321" height="20" fill="#f8f9fb"/>
+<text x="438" y="106" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">UQ</text>
+<text x="466" y="106" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Isbn</text><text x="747" y="106" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="438" y="126" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">NN</text>
+<text x="466" y="126" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Title</text><text x="747" y="126" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<rect x="432" y="132" width="321" height="20" fill="#f8f9fb"/>
+<text x="440" y="146" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Edition / Keywords</text><text x="747" y="146" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="440" y="166" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">PublicationYear / PageCount</text><text x="747" y="166" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="432" y="172" width="321" height="20" fill="#f8f9fb"/>
+<text x="438" y="186" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">CK</text>
+<text x="466" y="186" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Price (&gt;= 0)</text><text x="747" y="186" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">numeric(18,2)</text>
+<text x="438" y="206" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">CK</text>
+<text x="466" y="206" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">TotalQuantity (&gt;= 0)</text><text x="747" y="206" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="432" y="212" width="321" height="20" fill="#f8f9fb"/>
+<text x="438" y="226" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">CK</text>
+<text x="466" y="226" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">AvailableQuantity (&lt;= Total)</text><text x="747" y="226" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<text x="440" y="246" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">MinimumAge</text><text x="747" y="246" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="432" y="252" width="321" height="20" fill="#f8f9fb"/>
+<text x="440" y="266" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">CoverImagePath</text><text x="747" y="266" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">text</text>
+<text x="438" y="286" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#475569">NN</text>
+<text x="466" y="286" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Status (BookStatus)</text><text x="747" y="286" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="432" y="292" width="321" height="20" fill="#f8f9fb"/>
+<text x="440" y="306" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">SuspensionType / Reason</text><text x="747" y="306" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4/text</text>
+<text x="440" y="326" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">SuspendedAt / RecallDeadline</text><text x="747" y="326" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">timestamptz</text>
+<rect x="432" y="332" width="321" height="20" fill="#f8f9fb"/>
+<text x="440" y="346" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">RestoredAt / ViewCount</text><text x="747" y="346" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">timestamptz/int8</text>
+<text x="438" y="366" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="466" y="366" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">CategoryId -&gt; Categories</text><text x="747" y="366" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="432" y="372" width="321" height="20" fill="#f8f9fb"/>
+<text x="438" y="386" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="466" y="386" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">AuthorId -&gt; Authors</text><text x="747" y="386" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<text x="438" y="406" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="466" y="406" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">PublisherId -&gt; Publishers</text><text x="747" y="406" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<rect x="432" y="412" width="321" height="20" fill="#f8f9fb"/>
+<text x="438" y="426" font-family="'Consolas', 'Courier New', monospace" font-size="9" font-weight="700" fill="#1d4ed8">FK</text>
+<text x="466" y="426" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">ShelfId -&gt; Shelves</text><text x="747" y="426" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">int4</text>
+<text x="440" y="446" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">CreatedAt / UpdatedAt / RowVersion</text><text x="747" y="446" text-anchor="end" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">meta</text>
+<rect x="302.4" y="134.2" width="106.2" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="355.5" y="146.8" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">phân loại (Restrict)</text>
+<rect x="314.9" y="284.5" width="105.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="367.5" y="297.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">sáng tác (Restrict)</text>
+<rect x="326.9" y="434.8" width="105.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="379.5" y="447.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">xuất bản (Restrict)</text>
+<rect x="759.1" y="269.5" width="77.7" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="798.0" y="282.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">lưu trữ tại kệ</text>
+        <line x1="24" y1="621" x2="1156" y2="621" stroke="#cbd5e1" stroke-width="1"/><rect x="28" y="633" width="14" height="14" rx="3" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="48" y="644" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Bảng dữ liệu (Entity)</text><rect x="180" y="633" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="200" y="644" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thực thể gốc trọng tâm</text><line x1="349" y1="640" x2="377" y2="640" stroke="#0f172a" stroke-width="1.3" marker-start="url(#erd_cat-crow-one)" marker-end="url(#erd_cat-crow-many)"/><text x="383" y="644" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Quan hệ Crow&#x27;s Foot (1 ─── 0..*)</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 04 — Sơ đồ Use Case Tổng quát Hệ thống LibraryHub.Online | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1120px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1120px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML USE CASE DIAGRAM · HÌNH 04</div>
+        <h1>Sơ đồ Use Case Tổng quát Hệ thống LibraryHub.Online</h1>
+        <p class="subtitle">Tổng hợp toàn bộ phân hệ chức năng theo 4 vai trò: Khách vãng lai, Độc giả, Thủ thư, Quản trị viên</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 650" width="1120" height="650" role="img" aria-labelledby="uc_overview-title uc_overview-desc">
+        <title id="uc_overview-title">Sơ đồ Use Case Tổng quát Hệ thống LibraryHub.Online</title>
+        <desc id="uc_overview-desc">Sơ đồ Use Case Sơ đồ Use Case Tổng quát Hệ thống LibraryHub.Online của hệ thống LibraryHub.Online</desc>
+        <defs>
+  <marker id="uc_overview-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="uc_overview-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="uc_overview-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="uc_overview-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="uc_overview-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="uc_overview-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="uc_overview-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="uc_overview-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="uc_overview-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="uc_overview-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="uc_overview-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="uc_overview-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="uc_overview-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="uc_overview-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1120" height="650" fill="#ffffff"/>
+        <rect x="215" y="24" width="690" height="558" rx="6" fill="#f8f9fb" stroke="#0f172a" stroke-width="1.4"/><text x="560.0" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="13" font-weight="700" fill="#1d3e8a">Hệ thống Quản lý Thư viện Trực tuyến LibraryHub.Online</text><line x1="215" y1="52" x2="905" y2="52" stroke="#cbd5e1" stroke-width="1"/>
+<line x1="100" y1="394" x2="100" y2="216" stroke="#0f172a" stroke-width="1.3" marker-end="url(#uc_overview-inherit)"/>
+<line x1="1020" y1="449" x2="1020" y2="301" stroke="#0f172a" stroke-width="1.3" marker-end="url(#uc_overview-inherit)"/>
+<line x1="122.0" y1="150.0" x2="275.0" y2="95.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="122.0" y1="150.0" x2="275.0" y2="160.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="122.0" y1="150.0" x2="275.0" y2="225.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="122.0" y1="430.0" x2="275.0" y2="310.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="122.0" y1="430.0" x2="275.0" y2="380.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="122.0" y1="430.0" x2="275.0" y2="450.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="122.0" y1="430.0" x2="275.0" y2="520.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="875.0" y1="110.0" x2="998.0" y2="235.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="875.0" y1="175.0" x2="998.0" y2="235.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="875.0" y1="240.0" x2="998.0" y2="235.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="875.0" y1="305.0" x2="998.0" y2="235.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="875.0" y1="430.0" x2="998.0" y2="485.0" stroke="#475569" stroke-width="1.2"/>
+<line x1="875.0" y1="505.0" x2="998.0" y2="485.0" stroke="#475569" stroke-width="1.2"/>
+<ellipse cx="420" cy="95" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="420" y="99" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Xem trang chủ, Kệ 3D &amp; OPAC</text>
+<ellipse cx="420" cy="160" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="420" y="164" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Đăng ký, Đăng nhập &amp; OAuth2</text>
+<ellipse cx="420" cy="225" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="420" y="229" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Hỏi đáp Trợ lý AI &amp; Hướng dẫn</text>
+<ellipse cx="420" cy="310" rx="145" ry="25" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+<text x="420" y="314" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Giỏ mượn &amp; Lập phiếu mượn</text>
+<ellipse cx="420" cy="380" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="420" y="384" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Theo dõi mượn, Gia hạn &amp; Đặt trước</text>
+<ellipse cx="420" cy="450" rx="145" ry="25" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+<text x="420" y="454" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Thanh toán phạt VietQR</text>
+<ellipse cx="420" cy="520" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="420" y="524" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Cộng đồng sách, Hồ sơ &amp; Hỗ trợ</text>
+<ellipse cx="730" cy="110" rx="145" ry="25" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="730" y="114" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Duyệt, Quét QR Giao &amp; Trả sách</text>
+<ellipse cx="730" cy="175" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="730" y="179" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Cho mượn tại quầy &amp; Đặt trước</text>
+<ellipse cx="730" cy="240" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="730" y="244" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Quản lý Kho sách &amp; Danh mục</text>
+<ellipse cx="730" cy="305" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="730" y="309" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Quản lý Độc giả, Kiểm duyệt &amp; CSKH</text>
+<ellipse cx="730" cy="430" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="730" y="434" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Quản lý Nhân sự &amp; Phân quyền RBAC</text>
+<ellipse cx="730" cy="505" rx="145" ry="24" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.3"/>
+<text x="730" y="509" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0f172a">Cấu hình, Thông báo &amp; Audit Log</text>
+<circle cx="100" cy="128" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="100" y1="138" x2="100" y2="164" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="86" y1="146" x2="114" y2="146" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="100" y1="164" x2="88" y2="182" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="100" y1="164" x2="112" y2="182" stroke="#0f172a" stroke-width="1.6"/>
+<text x="100" y="198" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Khách vãng lai</text>
+<text x="100" y="212" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">(Guest)</text>
+<circle cx="100" cy="408" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="100" y1="418" x2="100" y2="444" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="86" y1="426" x2="114" y2="426" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="100" y1="444" x2="88" y2="462" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="100" y1="444" x2="112" y2="462" stroke="#0f172a" stroke-width="1.6"/>
+<text x="100" y="478" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Độc giả</text>
+<text x="100" y="492" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">(Reader)</text>
+<circle cx="1020" cy="213" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1020" y1="223" x2="1020" y2="249" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1006" y1="231" x2="1034" y2="231" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1020" y1="249" x2="1008" y2="267" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1020" y1="249" x2="1032" y2="267" stroke="#0f172a" stroke-width="1.6"/>
+<text x="1020" y="283" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Thủ thư / Nhân viên</text>
+<text x="1020" y="297" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">(Librarian)</text>
+<circle cx="1020" cy="463" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1020" y1="473" x2="1020" y2="499" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1006" y1="481" x2="1034" y2="481" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1020" y1="499" x2="1008" y2="517" stroke="#0f172a" stroke-width="1.6"/>
+<line x1="1020" y1="499" x2="1032" y2="517" stroke="#0f172a" stroke-width="1.6"/>
+<text x="1020" y="533" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Quản trị viên</text>
+<text x="1020" y="547" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">(Administrator)</text>
+        <line x1="24" y1="594" x2="1096" y2="594" stroke="#cbd5e1" stroke-width="1"/><rect x="28" y="606" width="14" height="14" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/><text x="48" y="617" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Use Case tiêu chuẩn</text><rect x="178" y="606" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="198" y="617" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Use Case trọng tâm</text><line x1="324" y1="613" x2="348" y2="613" stroke="#0f172a" stroke-width="1.4" marker-end="url(#uc_overview-arrow-ink)"/><text x="354" y="617" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Liên kết Actor - Use Case</text><line x1="517" y1="613" x2="541" y2="613" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#uc_overview-arrow-open)"/><text x="547" y="617" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">«include» / «extend»</text><line x1="684" y1="613" x2="710" y2="613" stroke="#0f172a" stroke-width="1.3" marker-end="url(#uc_overview-inherit)"/><text x="716" y="617" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Kế thừa Actor</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

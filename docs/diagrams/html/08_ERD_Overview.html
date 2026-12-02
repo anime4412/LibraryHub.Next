@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 08 — Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain) | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1260px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1260px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">ERD OVERVIEW (38 TABLES) · HÌNH 08</div>
+        <h1>Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain)</h1>
+        <p class="subtitle">Bản đồ liên kết 37 bảng nghiệp vụ + AspNetUsers theo đúng LibraryDbContext.cs</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 700" width="1260" height="700" role="img" aria-labelledby="erd_overview-title erd_overview-desc">
+        <title id="erd_overview-title">Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain)</title>
+        <desc id="erd_overview-desc">Sơ đồ Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain) của hệ thống LibraryHub.Online</desc>
+        <defs>
+  <marker id="erd_overview-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="erd_overview-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="erd_overview-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="erd_overview-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="erd_overview-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_overview-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_overview-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_overview-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_overview-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="erd_overview-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="erd_overview-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_overview-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_overview-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="erd_overview-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1260" height="700" fill="#ffffff"/>
+        <rect x="30" y="30" width="360" height="265" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="450" y="30" width="360" height="265" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="870" y="30" width="360" height="265" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="30" y="365" width="575" height="250" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="655" y="365" width="575" height="250" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<path d="M 200.0,96.0 L 205.5,96.0 Q 210.0,96.0 214.5,96.0 L 220.0,96.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#erd_overview-arrow-ink)"/>
+<path d="M 790.0,110.0 L 833.0,110.0 Q 840.0,110.0 847.0,110.0 L 890.0,110.0" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#erd_overview-arrow-accent)"/>
+<path d="M 224.0,268.0 L 224.0,327.0 Q 224.0,334.0 217.0,334.0 L 198.5,334.0 Q 191.5,334.0 191.5,341.0 L 191.5,400.0" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#erd_overview-arrow-accent)"/>
+<path d="M 616.0,268.0 L 616.0,327.0 Q 616.0,334.0 609.0,334.0 L 448.0,334.0 Q 441.0,334.0 441.0,341.0 L 441.0,400.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#erd_overview-arrow-ink)"/>
+<path d="M 630.0,268.0 L 630.0,327.0 Q 630.0,334.0 637.0,334.0 L 795.5,334.0 Q 802.5,334.0 802.5,341.0 L 802.5,400.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#erd_overview-arrow-ink)"/>
+<path d="M 1064.0,268.0 L 1064.0,327.0 Q 1064.0,334.0 1071.0,334.0 L 1087.0,334.0 Q 1094.0,334.0 1094.0,341.0 L 1094.0,400.0" fill="none" stroke="#1d4ed8" stroke-width="1.35" marker-end="url(#erd_overview-arrow-link)"/>
+<rect x="42" y="21" width="253.6" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="49" y="33" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 1: KHO SÁCH &amp; DANH MỤC (5 BẢNG)</text>
+<rect x="462" y="21" width="262.3" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="469" y="33" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 2: TÀI KHOẢN, NHÂN SỰ &amp; RBAC (11)</text>
+<rect x="882" y="21" width="233.6" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="889" y="33" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 3: LƯU THÔNG &amp; PHẠT (7 BẢNG)</text>
+<rect x="42" y="356" width="273.5" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="49" y="368" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 4A: CỘNG ĐỒNG &amp; TƯƠNG TÁC (9 BẢNG)</text>
+<rect x="667" y="356" width="297.9" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="674" y="368" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 4B: HỖ TRỢ, AUDIT, WEBHOOK &amp; EMAIL (6)</text>
+<rect x="50" y="65" width="150" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="58" y="72" width="53.5" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="63" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">4 TABLES</text><text x="60" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Danh mục nền</text>
+<text x="60" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Categories, Authors</text>
+<text x="60" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Publishers, Shelves</text>
+<rect x="220" y="65" width="150" height="90" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.35"/><rect x="228" y="72" width="33.3" height="15" rx="2" fill="#ffffff" stroke="#b45309" stroke-width="0.8"/><text x="233" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#b45309">CORE</text><text x="230" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Books</text>
+<text x="230" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ISBN, Total/AvailQty</text>
+<text x="230" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BookStatus, Lifecycle</text>
+<rect x="50" y="178" width="320" height="90" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="58" y="185" width="71.4" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="63" y="195.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">CONSTRAINTS</text><text x="60" y="215" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Ràng buộc Kho sách</text>
+<text x="60" y="231" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Unique ISBN, Check Available &lt;= Total</text>
+<text x="60" y="245" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">FK Restrict sang 4 bảng danh mục</text>
+<rect x="470" y="65" width="150" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="478" y="72" width="20.9" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="483" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">HR</text><text x="480" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Employees &amp; Staff</text>
+<text x="480" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Positions, StatusOpts</text>
+<text x="480" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">StaffAccounts (1:1)</text>
+<rect x="635" y="65" width="155" height="90" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.35"/><rect x="643" y="72" width="53.5" height="15" rx="2" fill="#ffffff" stroke="#b45309" stroke-width="0.8"/><text x="648" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#b45309">IDENTITY</text><text x="645" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">AspNetUsers &amp; Readers</text>
+<text x="645" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">LibraryUser (Guid)</text>
+<text x="645" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ReaderCode, MaxBorrow</text>
+<rect x="470" y="178" width="320" height="90" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="478" y="185" width="31.8" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="483" y="195.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">RBAC</text><text x="480" y="215" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">SecurityRoles &amp; Permissions</text>
+<text x="480" y="231" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">RolePermissions (N:M) + UserPermissions</text>
+<text x="480" y="245" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Allow/Deny Override per Employee</text>
+<rect x="890" y="65" width="155" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="898" y="72" width="71.4" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="903" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">CIRCULATION</text><text x="900" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">BorrowSlips/Details</text>
+<text x="900" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BorrowReturns</text>
+<text x="900" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">IdempotencyKey UQ</text>
+<rect x="1060" y="65" width="150" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="1068" y="72" width="38.7" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="1073" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">QUEUE</text><text x="1070" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Reservations</text>
+<text x="1070" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Waiting-&gt;Ready-&gt;Done</text>
+<text x="1070" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">SystemSettings</text>
+<rect x="890" y="178" width="320" height="90" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="898" y="185" width="48.1" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="903" y="195.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">FINANCE</text><text x="900" y="215" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Fines &amp; FineDetails</text>
+<text x="900" y="231" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Late / Damaged / Lost | VietQR</text>
+<text x="900" y="245" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">PendingTransferAmount + PaidAt</text>
+<rect x="50" y="400" width="255" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="58" y="407" width="63.5" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="63" y="417.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">BOOKS SOC</text><text x="60" y="437" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Yêu thích, Rating &amp; Lịch sử</text>
+<text x="60" y="453" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BookFavorites, BookRatings</text>
+<text x="60" y="467" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ReadingHistories, BookViewHistories</text>
+<rect x="325" y="400" width="260" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="333" y="407" width="58.1" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="338" y="417.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">COMMENTS</text><text x="335" y="437" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Bình luận &amp; Kiểm duyệt</text>
+<text x="335" y="453" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BookComments, BookCommentLikes</text>
+<text x="335" y="467" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ProfileComments, CommentReports</text>
+<rect x="50" y="508" width="535" height="85" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="58" y="515" width="49.6" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="63" y="525.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">PROFILE</text><text x="60" y="545" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Hồ sơ cá nhân mở rộng</text>
+<text x="60" y="561" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ReaderFeaturedBooks (Max 4, Check 1..4) | ProfileTagPins (JSON Tags)</text>
+<rect x="675" y="400" width="255" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="683" y="407" width="49.6" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="688" y="417.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">SUPPORT</text><text x="685" y="437" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">SupportTickets &amp; Messages</text>
+<text x="685" y="453" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Open/InProgress/Closed</text>
+<text x="685" y="467" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">SignalR Realtime Chat</text>
+<rect x="950" y="400" width="260" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="958" y="407" width="44.2" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="963" y="417.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">NOTIFY</text><text x="960" y="437" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Notifications &amp; AuditLogs</text>
+<text x="960" y="453" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">CorrelationKey UQ</text>
+<text x="960" y="467" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BeforeJson / AfterJson Diff</text>
+<rect x="675" y="508" width="535" height="85" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="683" y="515" width="72.9" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="688" y="525.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">INTEGRATION</text><text x="685" y="545" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Đối soát Thanh toán &amp; Nhắc hạn Email</text>
+<text x="685" y="561" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">PaymentWebhookLogs (Provider+ExtTxId UQ) | EmailDispatchLogs (DeduplicationKey UQ)</text>
+<rect x="191.8" y="86.5" width="36.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="210.0" y="99.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">1..N</text>
+<rect x="809.7" y="100.5" width="60.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="840.0" y="113.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#b45309">ReaderId</text>
+<rect x="183.5" y="314.5" width="48.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="207.8" y="327.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#b45309">BookId</text>
+<rect x="491.2" y="314.5" width="74.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="528.5" y="327.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">Moderation</text>
+<rect x="682.9" y="314.5" width="66.7" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="716.2" y="327.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">AccountId</text>
+<rect x="1032.6" y="314.5" width="92.7" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1079.0" y="327.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#1d4ed8">MatchedFineId</text>
+        <line x1="24" y1="644" x2="1236" y2="644" stroke="#cbd5e1" stroke-width="1"/><rect x="28" y="656" width="14" height="14" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/><text x="48" y="667" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thành phần ứng dụng</text><rect x="181" y="656" width="14" height="14" rx="3" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="201" y="667" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Lưu trữ dữ liệu / DB</text><rect x="330" y="656" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="350" y="667" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thành phần cốt lõi</text><line x1="471" y1="663" x2="495" y2="663" stroke="#1d4ed8" stroke-width="1.4" marker-end="url(#erd_overview-arrow-link)"/><text x="501" y="667" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">HTTPS / API / Webhook</text><line x1="646" y1="663" x2="670" y2="663" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#erd_overview-arrow-open)"/><text x="676" y="667" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">SignalR / Worker bất đồng bộ</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

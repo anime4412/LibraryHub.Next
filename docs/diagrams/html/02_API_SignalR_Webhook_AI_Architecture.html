@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 02 — Kiến trúc RESTful API, SignalR, VietQR Webhook &amp; Gemini AI | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1360px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1360px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">API &amp; INTEGRATION ARCHITECTURE · HÌNH 02</div>
+        <h1>Kiến trúc RESTful API, SignalR, VietQR Webhook &amp; Gemini AI</h1>
+        <p class="subtitle">Phân luồng xác thực Cookie/RBAC, CSRF Header, Idempotency-Key và các tích hợp ngoài</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 768" width="1360" height="768" role="img" aria-labelledby="api_arch-title api_arch-desc">
+        <title id="api_arch-title">Kiến trúc RESTful API, SignalR, VietQR Webhook &amp; Gemini AI</title>
+        <desc id="api_arch-desc">Sơ đồ Kiến trúc RESTful API, SignalR, VietQR Webhook &amp; Gemini AI của hệ thống LibraryHub.Online</desc>
+        <defs>
+  <marker id="api_arch-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="api_arch-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="api_arch-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="api_arch-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="api_arch-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="api_arch-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="api_arch-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="api_arch-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="api_arch-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="api_arch-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="api_arch-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="api_arch-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="api_arch-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="api_arch-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1360" height="768" fill="#ffffff"/>
+        <rect x="30" y="28" width="275" height="672" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="435" y="28" width="490" height="672" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="1055" y="28" width="275" height="672" rx="6" fill="#f8f9fb" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<path d="M 286.0,89.0 L 363.5,89.0 Q 370.5,89.0 377.5,89.0 L 455.0,89.0" fill="none" stroke="#1d4ed8" stroke-width="1.35" marker-end="url(#api_arch-arrow-link)"/>
+<path d="M 286.0,327.0 L 363.5,327.0 Q 370.5,327.0 377.5,327.0 L 455.0,327.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#api_arch-arrow-ink)"/>
+<path d="M 286.0,549.0 L 363.5,549.0 Q 370.5,549.0 377.5,549.0 L 455.0,549.0" fill="none" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#api_arch-arrow-open)"/>
+<path d="M 286.0,627.0 L 363.5,627.0 Q 370.5,627.0 377.5,627.0 L 455.0,627.0" fill="none" stroke="#1d4ed8" stroke-width="1.35" marker-end="url(#api_arch-arrow-link)"/>
+<path d="M 680.0,146.0 L 680.0,154.2 Q 680.0,161.0 686.8,161.0 L 792.2,161.0 Q 799.0,161.0 799.0,167.8 L 799.0,176.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#api_arch-arrow-ink)"/>
+<path d="M 694.0,146.0 L 694.0,154.2 Q 694.0,161.0 687.2,161.0 L 581.8,161.0 Q 575.0,161.0 575.0,167.8 L 575.0,176.0" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#api_arch-arrow-accent)"/>
+<path d="M 905.0,203.0 L 981.5,203.0 Q 988.5,203.0 988.5,196.0 L 988.5,97.0 Q 988.5,90.0 995.5,90.0 L 1072.0,90.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#api_arch-arrow-ink)"/>
+<path d="M 905.0,327.0 L 981.5,327.0 Q 988.5,327.0 988.5,320.0 L 988.5,299.0 Q 988.5,292.0 995.5,292.0 L 1072.0,292.0" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#api_arch-arrow-accent)"/>
+<path d="M 905.0,446.0 L 987.6,446.0 Q 988.5,446.0 988.5,446.9 L 988.5,447.1 Q 988.5,448.0 989.4,448.0 L 1072.0,448.0" fill="none" stroke="#1d4ed8" stroke-width="1.35" marker-end="url(#api_arch-arrow-link)"/>
+<path d="M 905.0,627.0 L 1015.5,627.0 Q 1022.5,627.0 1022.5,620.0 L 1022.5,285.0 Q 1022.5,278.0 1029.5,278.0 L 1072.0,278.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#api_arch-arrow-ink)"/>
+<path d="M 905.0,641.0 L 988.0,641.0 Q 988.5,641.0 988.5,640.5 L 988.5,640.5 Q 988.5,640.0 989.0,640.0 L 1072.0,640.0" fill="none" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#api_arch-arrow-open)"/>
+<rect x="42" y="19" width="142.4" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="49" y="31" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">CONSUMERS &amp; GATEWAYS</text>
+<rect x="447" y="19" width="183.3" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="454" y="31" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">API PIPELINE &amp; ROUTE GROUPS</text>
+<rect x="1067" y="19" width="159.9" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="1074" y="31" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">SERVICES &amp; EXTERNAL APIS</text>
+<rect x="48" y="60" width="238" height="86" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="56" y="67" width="51.1" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="61" y="77.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">BROWSER</text><text x="58" y="97" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Reader &amp; Admin UI</text>
+<text x="58" y="113" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Fetch + X-LibraryHub-Request</text>
+<text x="58" y="127" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Idempotency-Key UUID</text>
+<rect x="48" y="286" width="238" height="82" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="56" y="293" width="48.1" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="61" y="303.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">SCANNER</text><text x="58" y="323" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Camera / USB QR Scanner</text>
+<text x="58" y="339" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">jsQR Decode -&gt; LH:SLIP:{id}</text>
+<text x="58" y="353" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">-&gt; /api/v1/circulation/lookup</text>
+<rect x="48" y="496" width="238" height="78" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="56" y="503" width="62.0" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="61" y="513.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">WEBSOCKET</text><text x="58" y="533" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">SignalR JS Client</text>
+<text x="58" y="549" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Auto-reconnect Notification</text>
+<text x="58" y="563" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">&amp; Live Support Chat</text>
+<rect x="48" y="600" width="238" height="82" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.35"/><rect x="56" y="607" width="52.7" height="15" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="0.8"/><text x="61" y="617.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#64748b">WEBHOOK</text><text x="58" y="637" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">SePay / Casso Gateway</text>
+<text x="58" y="653" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">POST /webhooks/sepay</text>
+<text x="58" y="667" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">POST /webhooks/casso</text>
+<rect x="455" y="60" width="450" height="86" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.35"/><rect x="463" y="67" width="91.6" height="15" rx="2" fill="#ffffff" stroke="#b45309" stroke-width="0.8"/><text x="468" y="77.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#b45309">SECURITY FILTER</text><text x="465" y="97" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">API Guard &amp; Exception Middleware</text>
+<text x="465" y="113" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Auth Cookie + PermissionService(code)</text>
+<text x="465" y="127" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">CSRF Header Filter + DomainRuleException-&gt;400</text>
+<rect x="455" y="176" width="212" height="82" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="463" y="183" width="40.3" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="468" y="193.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">GROUP</text><text x="465" y="213" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Admin, RBAC &amp; Audit</text>
+<text x="465" y="229" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/employees, /readers, /roles</text>
+<text x="465" y="243" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/settings, /reports/overview</text>
+<rect x="693" y="176" width="212" height="82" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="701" y="183" width="40.3" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="706" y="193.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">GROUP</text><text x="703" y="213" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Catalog &amp; Search API</text>
+<text x="703" y="229" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/api/v1/books, /search/smart</text>
+<text x="703" y="243" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/uploads/book-cover</text>
+<rect x="455" y="286" width="450" height="82" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="463" y="293" width="40.3" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="468" y="303.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">GROUP</text><text x="465" y="323" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Circulation &amp; Fine API (/borrows, /reservations, /fines)</text>
+<text x="465" y="339" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/api/v1/circulation/lookup, /borrows, /reservations</text>
+<text x="465" y="353" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/api/v1/fines/{id}/submit-transfer</text>
+<rect x="455" y="392" width="212" height="80" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="463" y="399" width="45.7" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="468" y="409.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">SVG QR</text><text x="465" y="429" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">QrAndVietQrService</text>
+<text x="465" y="445" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">QRCoder EMVCo NAPAS 247</text>
+<text x="465" y="459" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">CRC16-CCITT Checksum</text>
+<rect x="693" y="392" width="212" height="80" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="701" y="399" width="40.3" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="706" y="409.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">GROUP</text><text x="703" y="429" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Community &amp; Support</text>
+<text x="703" y="445" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/ratings, /comments, /reports</text>
+<text x="703" y="459" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">/support/tickets, /help/chat</text>
+<rect x="455" y="496" width="450" height="78" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="463" y="503" width="49.6" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="468" y="513.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">SIGNALR</text><text x="465" y="533" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">NotificationHub &amp; SupportHub</text>
+<text x="465" y="549" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">User/Group Authorization + Real-time Ticket &amp; Alert Push</text>
+<rect x="455" y="600" width="450" height="82" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="463" y="607" width="60.5" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="468" y="617.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">RECONCILE</text><text x="465" y="637" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">VietQrWebhookService</text>
+<text x="465" y="653" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Verify API Key -&gt; Extract FN-xxxx -&gt; Match Fine</text>
+<text x="465" y="667" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Idempotent PaymentWebhookLogs -&gt; Paid + Email</text>
+<rect x="1072" y="60" width="240" height="88" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="1080" y="67" width="37.2" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="1085" y="77.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">CACHE</text><text x="1082" y="97" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">CatalogReadCache</text>
+<text x="1082" y="113" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">IMemoryCache Sub-ms Lookup</text>
+<text x="1082" y="127" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Smart Vietnamese Search</text>
+<rect x="1072" y="216" width="240" height="152" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="1080" y="223" width="69.0" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="1085" y="233.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">POSTGRESQL</text><text x="1082" y="253" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Neon PostgreSQL DB</text>
+<text x="1082" y="269" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Row Locks (FOR UPDATE)</text>
+<text x="1082" y="283" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">AuditLogs + WebhookLogs</text>
+<rect x="1072" y="392" width="240" height="84" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.35"/><rect x="1080" y="399" width="48.1" height="15" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="0.8"/><text x="1085" y="409.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#64748b">AI REST</text><text x="1082" y="429" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Google Gemini API</text>
+<text x="1082" y="445" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">GeminiChatbotService</text>
+<text x="1082" y="459" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Fallback RuleBasedChatbot</text>
+<rect x="1072" y="598" width="240" height="84" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.35"/><rect x="1080" y="605" width="38.7" height="15" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="0.8"/><text x="1085" y="615.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#64748b">EMAIL</text><text x="1082" y="635" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Gmail SMTP Server</text>
+<text x="1082" y="651" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Verify, Reset Password,</text>
+<text x="1082" y="665" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">DueSoon, Overdue, VietQR Receipt</text>
+<rect x="333.2" y="79.5" width="74.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="370.5" y="92.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#1d4ed8">HTTPS JSON</text>
+<rect x="336.3" y="317.5" width="68.4" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="370.5" y="330.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">QR Lookup</text>
+<rect x="336.3" y="539.5" width="68.4" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="370.5" y="552.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#475569">WebSocket</text>
+<rect x="343.2" y="617.5" width="54.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="370.5" y="630.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#1d4ed8">API Key</text>
+<rect x="958.2" y="137.0" width="60.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="988.5" y="149.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">Read Hit</text>
+<rect x="955.1" y="300.0" width="66.7" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="988.5" y="312.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#b45309">Tx + Lock</text>
+<rect x="967.3" y="437.5" width="42.4" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="988.5" y="450.0" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#1d4ed8">HTTPS</text>
+<rect x="983.1" y="515.0" width="78.9" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1022.5" y="527.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">Settle Fine</text>
+<rect x="961.2" y="631.0" width="54.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="988.5" y="643.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#475569">Receipt</text>
+        <line x1="24" y1="712" x2="1336" y2="712" stroke="#cbd5e1" stroke-width="1"/><rect x="28" y="724" width="14" height="14" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/><text x="48" y="735" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thành phần ứng dụng</text><rect x="181" y="724" width="14" height="14" rx="3" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="201" y="735" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Lưu trữ dữ liệu / DB</text><rect x="330" y="724" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="350" y="735" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thành phần cốt lõi</text><line x1="471" y1="731" x2="495" y2="731" stroke="#1d4ed8" stroke-width="1.4" marker-end="url(#api_arch-arrow-link)"/><text x="501" y="735" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">HTTPS / API / Webhook</text><line x1="646" y1="731" x2="670" y2="731" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#api_arch-arrow-open)"/><text x="676" y="735" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">SignalR / Worker bất đồng bộ</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>
