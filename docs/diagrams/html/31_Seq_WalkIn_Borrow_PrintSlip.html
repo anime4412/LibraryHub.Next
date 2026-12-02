@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 31 — Sequence Diagram — Cho mượn Trực tiếp tại Quầy (Walk-in) &amp; In Phiếu QR | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1585px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1585px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML SEQUENCE DIAGRAM · HÌNH 31</div>
+        <h1>Sequence Diagram — Cho mượn Trực tiếp tại Quầy (Walk-in) &amp; In Phiếu QR</h1>
+        <p class="subtitle">Thủ thư lập phiếu mượn nhanh cho độc giả tại quầy, giao sách ngay và mở trang in /print/{id}</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1585 742" width="1585" height="742" role="img" aria-labelledby="seq_walkin-title seq_walkin-desc">
+        <title id="seq_walkin-title">Sequence Diagram — Cho mượn Trực tiếp tại Quầy (Walk-in) &amp; In Phiếu QR</title>
+        <desc id="seq_walkin-desc">Sơ đồ tuần tự Sequence Diagram — Cho mượn Trực tiếp tại Quầy (Walk-in) &amp; In Phiếu QR của LibraryHub.Online</desc>
+        <defs>
+  <marker id="seq_walkin-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="seq_walkin-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="seq_walkin-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="seq_walkin-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="seq_walkin-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_walkin-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_walkin-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_walkin-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_walkin-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="seq_walkin-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="seq_walkin-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_walkin-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_walkin-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_walkin-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1585" height="742" fill="#ffffff"/>
+        <line x1="130.0" y1="80.0" x2="130.0" y2="646.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="420.0" y1="80.0" x2="420.0" y2="646.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="710.0" y1="80.0" x2="710.0" y2="646.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="1000.0" y1="80.0" x2="1000.0" y2="646.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="1290.0" y1="80.0" x2="1290.0" y2="646.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="416.0" y="133.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="131.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="188.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="186.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="230.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="228.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="272.0" width="8" height="42.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="332.0" width="8" height="42.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="392.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="390.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="434.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="432.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="1286.0" y="476.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="474.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="1286.0" y="518.0" width="8" height="42.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="578.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="1286.0" y="576.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<line x1="134.0" y1="137.0" x2="416.0" y2="137.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="179.3" y="96.0" width="191.3" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="109.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">1. Chọn Độc giả + Danh sách sách +</text>
+<text x="275.0" y="124.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">DeliverImmediately=true</text>
+<line x1="424.0" y1="192.0" x2="706.0" y2="192.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="459.8" y="151.0" width="210.5" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="164.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">2. POST /api/v1/borrow-slips/walk-in</text>
+<text x="565.0" y="179.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">(Idempotency-Key)</text>
+<line x1="714.0" y1="234.0" x2="996.0" y2="234.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="766.0" y="207.8" width="177.9" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="855.0" y="221.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">3. CreateWalkInAsync(command)</text>
+<path d="M 1004.0,276.0 H 1042.0 V 308.0 H 1004.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="1044.0" y="274.5" width="221.8" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1050.0" y="288.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">4. Lock Reader &amp; Books, kiểm tra đủ bản</text>
+<text x="1050.0" y="303.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">&amp; tuổi</text>
+<path d="M 1004.0,336.0 H 1042.0 V 368.0 H 1004.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="1044.0" y="334.5" width="211.1" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1050.0" y="348.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">5. book.Reserve(qty), BorrowStatus =</text>
+<text x="1050.0" y="363.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Borrowing</text>
+<line x1="996.0" y1="396.0" x2="714.0" y2="396.0" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_walkin-arrow)"/>
+<rect x="766.5" y="369.8" width="177.1" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="855.0" y="383.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">BorrowResult (Id, Code BRxxxx)</text>
+<line x1="706.0" y1="438.0" x2="424.0" y2="438.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="491.7" y="411.8" width="146.6" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="425.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">6. 201 Created + AuditLog</text>
+<line x1="134.0" y1="480.0" x2="1286.0" y2="480.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="161.0" y="453.8" width="228.1" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="467.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">7. Mở GET /admin/circulation/print/{id}</text>
+<path d="M 1294.0,522.0 H 1332.0 V 554.0 H 1294.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_walkin-arrow-ink)"/>
+<rect x="1334.0" y="520.5" width="201.2" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1340.0" y="534.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">8. Render PrintSlip.cshtml + SVG QR</text>
+<text x="1340.0" y="549.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">/qr/slip/{id}.svg</text>
+<line x1="1286.0" y1="582.0" x2="134.0" y2="582.0" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_walkin-arrow)"/>
+<rect x="1057.2" y="555.8" width="175.6" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1145.0" y="569.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Phiếu mượn in sẵn sàng (Ctrl+P)</text>
+<circle cx="130" cy="34" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="41" x2="130" y2="54" stroke="#0f172a" stroke-width="1.4"/><line x1="120" y1="46" x2="140" y2="46" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="54" x2="122" y2="64" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="54" x2="138" y2="64" stroke="#0f172a" stroke-width="1.4"/><text x="130" y="76" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Thủ thư</text>
+<rect x="58.0" y="646" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="130" y="663" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Thủ thư</text>
+<rect x="348.0" y="24" width="144" height="50" rx="4" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.3"/><text x="420" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Walk-in Dialog</text><text x="420" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">/admin/circulation</text>
+<rect x="348.0" y="646" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="420" y="663" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Walk-in Dialog</text>
+<rect x="638.0" y="24" width="144" height="50" rx="4" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.3"/><text x="710" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Api.cs</text><text x="710" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">POST /walk-in</text>
+<rect x="638.0" y="646" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="710" y="663" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Api.cs</text>
+<rect x="928.0" y="24" width="144" height="50" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/><text x="1000" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">BorrowService</text><text x="1000" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">CreateWalkInAsync</text>
+<rect x="928.0" y="646" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="1000" y="663" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">BorrowService</text>
+<rect x="1211.5" y="24" width="157" height="50" rx="4" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.3"/><text x="1290" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">AdminController + QR</text><text x="1290" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">/print/{id} &amp; /qr/slip</text>
+<rect x="1211.5" y="646" width="157" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="1290" y="663" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">AdminController + QR</text>
+        <line x1="24" y1="686" x2="1561" y2="686" stroke="#cbd5e1" stroke-width="1"/><line x1="28" y1="705" x2="52" y2="705" stroke="#0f172a" stroke-width="1.4" marker-end="url(#seq_walkin-arrow-ink)"/><text x="58" y="709" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Gọi đồng bộ (Sync)</text><line x1="178" y1="705" x2="202" y2="705" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#seq_walkin-arrow)"/><text x="208" y="709" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trả kết quả (Return)</text><line x1="342" y1="705" x2="366" y2="705" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#seq_walkin-arrow-open)"/><text x="372" y="709" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Bất đồng bộ / SignalR</text><line x1="510" y1="705" x2="534" y2="705" stroke="#b45309" stroke-width="1.6" marker-end="url(#seq_walkin-arrow-accent)"/><text x="540" y="709" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Luồng nghiệp vụ chính</text><rect x="683" y="698" width="14" height="14" rx="3" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="703" y="709" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thành phần hệ thống</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

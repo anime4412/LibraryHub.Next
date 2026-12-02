@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 16 — State Machine — Vòng đời Phiếu mượn (BorrowStatus) | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1300px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1300px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML STATE MACHINE DIAGRAM · HÌNH 16</div>
+        <h1>State Machine — Vòng đời Phiếu mượn (BorrowStatus)</h1>
+        <p class="subtitle">Chuyển trạng thái hợp lệ của 10 giá trị BorrowStatus trong BorrowService &amp; PickupExpirationWorker</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 520" width="1300" height="520" role="img" aria-labelledby="st_borrow-title st_borrow-desc">
+        <title id="st_borrow-title">State Machine — Vòng đời Phiếu mượn (BorrowStatus)</title>
+        <desc id="st_borrow-desc">Sơ đồ trạng thái State Machine — Vòng đời Phiếu mượn (BorrowStatus) của LibraryHub.Online</desc>
+        <defs>
+  <marker id="st_borrow-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="st_borrow-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="st_borrow-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="st_borrow-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="st_borrow-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_borrow-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_borrow-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_borrow-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_borrow-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="st_borrow-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="st_borrow-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_borrow-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_borrow-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="st_borrow-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1300" height="520" fill="#ffffff"/>
+        <path d="M 55.0,183.8 Q 85.0,183.2 115.0,182.7" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="56.5" y="173.7" width="57.0" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="85.0" y="186.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Tạo phiếu</text>
+<path d="M 290.0,181.0 Q 347.5,181.0 405.0,181.0" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#st_borrow-arrow-accent)"/>
+<rect x="313.5" y="171.5" width="68.0" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="347.5" y="184.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b45309">Duyệt phiếu</text>
+<path d="M 202.5,207.0 Q 202.5,281.0 202.5,355.0" fill="none" stroke="#b91c1c" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="165.2" y="271.5" width="74.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="202.5" y="284.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b91c1c">Hủy / Từ chối</text>
+<path d="M 605.0,184.0 Q 680.0,186.2 755.0,188.4" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#st_borrow-arrow-accent)"/>
+<rect x="624.8" y="176.7" width="110.4" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="680.0" y="189.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b45309">Giao sách / Quét QR</text>
+<path d="M 505.0,207.0 Q 505.0,281.0 505.0,355.0" fill="none" stroke="#b91c1c" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="446.0" y="271.5" width="118.0" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="505.0" y="284.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b91c1c">Hết hạn nhận (Worker)</text>
+<path d="M 465.7,207.0 Q 338.3,257.6 241.8,355.0" fill="none" stroke="#b91c1c" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="313.1" y="259.8" width="65.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="346.0" y="272.3" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b91c1c">Độc giả hủy</text>
+<path d="M 842.5,165.0 Q 957.5,119.5 842.5,74.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="868.3" y="110.0" width="63.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="900.0" y="122.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Xin gia hạn</text>
+<path d="M 842.5,74.0 Q 727.5,119.5 842.5,165.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="742.2" y="110.0" width="85.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="785.0" y="122.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Duyệt / Từ chối</text>
+<path d="M 842.5,217.0 Q 842.5,256.0 842.5,295.0" fill="none" stroke="#b91c1c" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="802.1" y="246.5" width="80.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="842.5" y="259.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b91c1c">Quá hạn DueAt</text>
+<path d="M 919.8,165.0 Q 1001.5,137.5 1083.2,110.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="959.9" y="128.0" width="83.2" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1001.5" y="140.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Trả 1 phần / đủ</text>
+<path d="M 930.0,193.8 Q 997.5,195.9 1065.0,198.1" fill="none" stroke="#b45309" stroke-width="1.35" marker-end="url(#st_borrow-arrow-accent)"/>
+<rect x="955.2" y="186.4" width="84.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="997.5" y="198.9" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b45309">Trả nguyên vẹn</text>
+<path d="M 910.8,295.0 Q 1000.0,261.0 1089.2,227.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="951.7" y="251.5" width="96.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1000.0" y="264.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Trả đủ + Lập phạt</text>
+<path d="M 930.0,321.0 Q 997.5,321.0 1065.0,321.0" fill="none" stroke="#b91c1c" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="950.4" y="311.5" width="94.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="997.5" y="324.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#b91c1c">Báo mất / Hư 100%</text>
+<path d="M 1157.5,110.0 Q 1157.5,142.5 1157.5,175.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<rect x="1103.2" y="133.0" width="108.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1157.5" y="145.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">Trả nốt phần còn lại</text>
+<path d="M 1157.4,227.0 Q 1157.2,315.5 1157.0,404.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<path d="M 1157.4,347.0 Q 1157.2,375.5 1157.1,404.0" fill="none" stroke="#475569" stroke-width="1.35" marker-end="url(#st_borrow-arrow-ink)"/>
+<circle cx="45" cy="184" r="9" fill="#0f172a"/>
+<rect x="115" y="155" width="175" height="52" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="202.5" y="176" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Chờ duyệt</text>
+<text x="202.5" y="192" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">PendingApproval</text>
+<rect x="405" y="155" width="200" height="52" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="505.0" y="176" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đã duyệt, chờ nhận</text>
+<text x="505.0" y="192" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">ApprovedAwaitingPickup</text>
+<rect x="755" y="165" width="175" height="52" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="842.5" y="186" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đang mượn</text>
+<text x="842.5" y="202" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Borrowing</text>
+<rect x="750" y="24" width="185" height="50" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="842.5" y="45" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Chờ duyệt gia hạn</text>
+<text x="842.5" y="61" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">PendingExtension</text>
+<rect x="755" y="295" width="175" height="52" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="842.5" y="316" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Quá hạn</text>
+<text x="842.5" y="332" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Overdue</text>
+<rect x="1065" y="60" width="185" height="50" rx="10" fill="#ffffff" stroke="#1d3e8a" stroke-width="1.5"/><text x="1157.5" y="81" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đã trả (một phần/đủ)</text>
+<text x="1157.5" y="97" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Returned</text>
+<rect x="1065" y="175" width="185" height="52" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="1157.5" y="196" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Hoàn tất</text>
+<text x="1157.5" y="212" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Completed</text>
+<rect x="1065" y="295" width="185" height="52" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="1157.5" y="316" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Mất hoặc hư hỏng</text>
+<text x="1157.5" y="332" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">LostOrDamaged</text>
+<rect x="115" y="355" width="175" height="52" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="202.5" y="376" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Đã hủy</text>
+<text x="202.5" y="392" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">Cancelled</text>
+<rect x="405" y="355" width="200" height="52" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="505.0" y="376" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Hủy quá hạn nhận</text>
+<text x="505.0" y="392" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">CanceledDueToTimeout</text>
+<circle cx="1158" cy="415" r="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/><circle cx="1158" cy="415" r="5.5" fill="#0f172a"/>
+        <line x1="24" y1="464" x2="1276" y2="464" stroke="#cbd5e1" stroke-width="1"/><rect x="28" y="476" width="14" height="14" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/><text x="48" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trạng thái bình thường</text><rect x="197" y="476" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="217" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trạng thái trọng tâm / Hoàn tất</text><rect x="416" y="476" width="14" height="14" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.2"/><text x="436" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trạng thái cảnh báo / Hủy / Phạt</text><line x1="639" y1="483" x2="663" y2="483" stroke="#0f172a" stroke-width="1.4" marker-end="url(#st_borrow-arrow-ink)"/><text x="669" y="487" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Chuyển trạng thái hợp lệ</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

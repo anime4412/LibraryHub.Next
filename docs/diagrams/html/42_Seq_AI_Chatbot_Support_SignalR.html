@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 42 — Sequence Diagram — Trợ lý AI Gemini &amp; Chuyển tiếp Hỗ trợ Realtime (SignalR) | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1435px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1435px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML SEQUENCE DIAGRAM · HÌNH 42</div>
+        <h1>Sequence Diagram — Trợ lý AI Gemini &amp; Chuyển tiếp Hỗ trợ Realtime (SignalR)</h1>
+        <p class="subtitle">Hỏi đáp AI kèm fallback quy tắc nội bộ và leo thang tạo SupportTicket chat thời gian thực</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1435 857" width="1435" height="857" role="img" aria-labelledby="seq_ai_sup-title seq_ai_sup-desc">
+        <title id="seq_ai_sup-title">Sequence Diagram — Trợ lý AI Gemini &amp; Chuyển tiếp Hỗ trợ Realtime (SignalR)</title>
+        <desc id="seq_ai_sup-desc">Sơ đồ tuần tự Sequence Diagram — Trợ lý AI Gemini &amp; Chuyển tiếp Hỗ trợ Realtime (SignalR) của LibraryHub.Online</desc>
+        <defs>
+  <marker id="seq_ai_sup-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="seq_ai_sup-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="seq_ai_sup-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="seq_ai_sup-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="seq_ai_sup-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_ai_sup-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_ai_sup-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_ai_sup-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_ai_sup-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="seq_ai_sup-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="seq_ai_sup-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_ai_sup-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_ai_sup-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_ai_sup-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1435" height="857" fill="#ffffff"/>
+        <rect x="362.0" y="167.0" width="406.0" height="270.0" rx="4" fill="rgba(29,62,138,0.02)" stroke="#64748b" stroke-width="1.1"/><path d="M 362.0,167.0 H 416.0 V 182.0 L 408.0,189.0 H 362.0 Z" fill="#e8eef7" stroke="#64748b" stroke-width="1"/><text x="387.0" y="181.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">ALT</text>
+<rect x="432.0" y="171.0" width="177.9" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="438.0" y="183.5" text-anchor="start" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">[Có cấu hình Gemini:ApiKey]</text>
+<line x1="362.0" y1="314.0" x2="768.0" y2="314.0" stroke="#64748b" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="432.0" y="319.0" width="206.6" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="438.0" y="331.5" text-anchor="start" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#475569">[Chưa cấu hình Key hoặc Timeout]</text>
+<line x1="130.0" y1="80.0" x2="130.0" y2="761.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="420.0" y1="80.0" x2="420.0" y2="761.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="710.0" y1="80.0" x2="710.0" y2="761.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="1000.0" y1="80.0" x2="1000.0" y2="761.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="1290.0" y1="80.0" x2="1290.0" y2="761.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="416.0" y="133.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="131.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="234.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="232.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="276.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="274.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="375.0" width="8" height="42.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="457.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="455.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="512.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="510.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="1286.0" y="554.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="552.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="609.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="1286.0" y="607.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="651.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="649.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="693.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="1286.0" y="691.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<line x1="134.0" y1="137.0" x2="416.0" y2="137.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_ai_sup-arrow-ink)"/>
+<rect x="141.8" y="96.0" width="266.3" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="109.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">1. Nhập câu hỏi trong #lh-chatbot-root -&gt; POST</text>
+<text x="275.0" y="124.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">/help/chat</text>
+<line x1="424.0" y1="238.0" x2="706.0" y2="238.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_ai_sup-arrow-ink)"/>
+<rect x="447.8" y="211.8" width="234.4" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="225.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">2. Gửi ngữ cảnh kho sách + câu hỏi độc giả</text>
+<line x1="706.0" y1="280.0" x2="424.0" y2="280.0" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_ai_sup-arrow)"/>
+<rect x="488.4" y="253.8" width="153.1" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="267.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Câu trả lời AI &amp; Gợi ý sách</text>
+<path d="M 424.0,379.0 H 462.0 V 411.0 H 424.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_ai_sup-arrow-ink)"/>
+<rect x="464.0" y="377.5" width="177.1" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="470.0" y="391.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">3. Fallback RuleBasedChatbot +</text>
+<text x="470.0" y="406.0" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">QuickHelpService</text>
+<line x1="416.0" y1="461.0" x2="134.0" y2="461.0" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_ai_sup-arrow)"/>
+<rect x="166.1" y="434.8" width="217.8" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="448.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Hiển thị trả lời + Chip &#x27;Yêu cầu hỗ trợ&#x27;</text>
+<line x1="134.0" y1="516.0" x2="996.0" y2="516.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_ai_sup-arrow-ink)"/>
+<rect x="154.5" y="475.0" width="240.9" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="488.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">4. POST /api/v1/support/tickets (Subject,</text>
+<text x="275.0" y="503.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Message)</text>
+<line x1="1004.0" y1="558.0" x2="1286.0" y2="558.0" stroke="#1d4ed8" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_ai_sup-arrow-open)"/>
+<rect x="1014.0" y="531.8" width="261.9" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1145.0" y="545.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1d4ed8">5. SignalR Notification (SupportTicketCreated)</text>
+<line x1="1286.0" y1="613.0" x2="1004.0" y2="613.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_ai_sup-arrow-ink)"/>
+<rect x="1014.7" y="572.0" width="260.6" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1145.0" y="585.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">6. POST /tickets/{id}/claim &amp; Gửi tin nhắn trả</text>
+<text x="1145.0" y="600.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">lời</text>
+<line x1="996.0" y1="655.0" x2="134.0" y2="655.0" stroke="#1d4ed8" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_ai_sup-arrow-open)"/>
+<rect x="730.7" y="628.8" width="248.7" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="855.0" y="642.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1d4ed8">7. Push tin nhắn Realtime qua /hubs/support</text>
+<line x1="1286.0" y1="697.0" x2="1004.0" y2="697.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_ai_sup-arrow-ink)"/>
+<rect x="1024.0" y="670.8" width="242.0" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="1145.0" y="684.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">8. POST /tickets/{id}/close (Đóng yêu cầu)</text>
+<circle cx="130" cy="34" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="41" x2="130" y2="54" stroke="#0f172a" stroke-width="1.4"/><line x1="120" y1="46" x2="140" y2="46" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="54" x2="122" y2="64" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="54" x2="138" y2="64" stroke="#0f172a" stroke-width="1.4"/><text x="130" y="76" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Độc giả</text>
+<rect x="58.0" y="761" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="130" y="778" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Độc giả</text>
+<rect x="340.5" y="24" width="159" height="50" rx="4" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.3"/><text x="420" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">GeminiChatbotService</text><text x="420" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">/api/v1/help/chat</text>
+<rect x="340.5" y="761" width="159" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="420" y="778" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">GeminiChatbotService</text>
+<rect x="638.0" y="24" width="144" height="50" rx="4" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.3"/><text x="710" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Google Gemini API</text><text x="710" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">HTTPS REST</text>
+<rect x="638.0" y="761" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="710" y="778" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Google Gemini API</text>
+<rect x="928.0" y="24" width="144" height="50" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/><text x="1000" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">SupportHub &amp; API</text><text x="1000" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">/hubs/support</text>
+<rect x="928.0" y="761" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="1000" y="778" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">SupportHub &amp; API</text>
+<circle cx="1290" cy="34" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><line x1="1290" y1="41" x2="1290" y2="54" stroke="#0f172a" stroke-width="1.4"/><line x1="1280" y1="46" x2="1300" y2="46" stroke="#0f172a" stroke-width="1.4"/><line x1="1290" y1="54" x2="1282" y2="64" stroke="#0f172a" stroke-width="1.4"/><line x1="1290" y1="54" x2="1298" y2="64" stroke="#0f172a" stroke-width="1.4"/><text x="1290" y="76" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Thủ thư</text>
+<rect x="1218.0" y="761" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="1290" y="778" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Thủ thư</text>
+        <line x1="24" y1="801" x2="1411" y2="801" stroke="#cbd5e1" stroke-width="1"/><line x1="28" y1="820" x2="52" y2="820" stroke="#0f172a" stroke-width="1.4" marker-end="url(#seq_ai_sup-arrow-ink)"/><text x="58" y="824" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Gọi đồng bộ (Sync)</text><line x1="178" y1="820" x2="202" y2="820" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#seq_ai_sup-arrow)"/><text x="208" y="824" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trả kết quả (Return)</text><line x1="342" y1="820" x2="366" y2="820" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#seq_ai_sup-arrow-open)"/><text x="372" y="824" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Bất đồng bộ / SignalR</text><line x1="510" y1="820" x2="534" y2="820" stroke="#b45309" stroke-width="1.6" marker-end="url(#seq_ai_sup-arrow-accent)"/><text x="540" y="824" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Luồng nghiệp vụ chính</text><rect x="683" y="813" width="14" height="14" rx="3" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="703" y="824" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thành phần hệ thống</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

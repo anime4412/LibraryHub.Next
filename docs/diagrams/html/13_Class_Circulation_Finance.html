@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 13 — Class Diagram — Domain Lưu thông &amp; Tài chính (Chuẩn 3 ngăn StarUML) | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1180px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1180px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML CLASS DIAGRAM · HÌNH 13</div>
+        <h1>Class Diagram — Domain Lưu thông &amp; Tài chính (Chuẩn 3 ngăn StarUML)</h1>
+        <p class="subtitle">Entity kế thừa, BorrowSlip, BorrowDetail, BorrowReturn, Reservation, Fine, FineDetail &amp; SystemSettings</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 690" width="1180" height="690" role="img" aria-labelledby="cls_circ-title cls_circ-desc">
+        <title id="cls_circ-title">Class Diagram — Domain Lưu thông &amp; Tài chính (Chuẩn 3 ngăn StarUML)</title>
+        <desc id="cls_circ-desc">Sơ đồ lớp StarUML Class Diagram — Domain Lưu thông &amp; Tài chính (Chuẩn 3 ngăn StarUML) của LibraryHub.Online</desc>
+        <defs>
+  <marker id="cls_circ-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="cls_circ-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="cls_circ-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="cls_circ-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="cls_circ-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_circ-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_circ-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_circ-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_circ-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="cls_circ-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="cls_circ-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_circ-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_circ-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_circ-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1180" height="690" fill="#ffffff"/>
+        <path d="M 163.5,175.0 L 163.5,161.5 Q 163.5,155.5 169.5,155.5 L 504.0,155.5 Q 510.0,155.5 510.0,149.5 L 510.0,136.0" fill="none" stroke="#0f172a" stroke-width="1.3"  marker-end="url(#cls_circ-inherit)"/>
+<path d="M 570.0,170.0 L 570.0,159.0 Q 570.0,153.0 570.0,147.0 L 570.0,136.0" fill="none" stroke="#0f172a" stroke-width="1.3"  marker-end="url(#cls_circ-inherit)"/>
+<path d="M 1009.0,170.0 L 1009.0,159.0 Q 1009.0,153.0 1003.0,153.0 L 636.0,153.0 Q 630.0,153.0 630.0,147.0 L 630.0,136.0" fill="none" stroke="#0f172a" stroke-width="1.3"  marker-end="url(#cls_circ-inherit)"/>
+<path d="M 556.0,344.0 L 556.0,376.0 Q 556.0,382.0 556.0,388.0 L 556.0,420.0" fill="none" stroke="#0f172a" stroke-width="1.3"  marker-start="url(#cls_circ-comp)" marker-end="url(#cls_circ-arrow-open-ink)"/>
+<path d="M 430.0,507.0 L 378.5,507.0 Q 372.5,507.0 372.5,501.0 L 372.5,497.0 Q 372.5,491.0 366.5,491.0 L 315.0,491.0" fill="none" stroke="#0f172a" stroke-width="1.3"  marker-start="url(#cls_circ-aggr)" marker-end="url(#cls_circ-arrow-open-ink)"/>
+<path d="M 710.0,271.0 L 774.0,271.0 Q 780.0,271.0 786.0,271.0 L 850.0,271.0" fill="none" stroke="#0f172a" stroke-width="1.3"  marker-end="url(#cls_circ-arrow-open-ink)"/>
+<path d="M 981.0,344.0 L 981.0,376.0 Q 981.0,382.0 981.0,388.0 L 981.0,420.0" fill="none" stroke="#0f172a" stroke-width="1.3"  marker-start="url(#cls_circ-comp)" marker-end="url(#cls_circ-arrow-open-ink)"/>
+<rect x="450" y="24" width="240" height="112" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="450" y="24" width="240" height="38" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="570.0" y="37" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">«abstract»</text>
+<text x="570.0" y="54" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="italic" fill="#0f172a">Entity</text>
+<line x1="450" y1="62" x2="690" y2="62" stroke="#0f172a" stroke-width="1"/>
+<text x="458" y="76" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Id: int</text>
+<text x="458" y="92" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ CreatedAt: DateTimeOffset</text>
+<text x="458" y="108" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ UpdatedAt: DateTimeOffset</text>
+<text x="458" y="124" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ RowVersion: byte[]</text>
+<rect x="40" y="175" width="275" height="142" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="40" y="175" width="275" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="177.5" y="193" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">Reservation</text>
+<line x1="40" y1="201" x2="315" y2="201" stroke="#0f172a" stroke-width="1"/>
+<text x="48" y="215" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ ReaderId: int</text>
+<text x="48" y="231" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BookId: int</text>
+<text x="48" y="247" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ ReservedAt: DateTimeOffset</text>
+<text x="48" y="263" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ ExpiresAt: DateTimeOffset?</text>
+<text x="48" y="279" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Status: ReservationStatus</text>
+<line x1="40" y1="291" x2="315" y2="291" stroke="#0f172a" stroke-width="1"/>
+<text x="48" y="305" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ CanTransition(next): bool</text>
+<rect x="430" y="170" width="280" height="174" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/><rect x="430" y="170" width="280" height="26" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+<text x="570.0" y="188" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">BorrowSlip</text>
+<line x1="430" y1="196" x2="710" y2="196" stroke="#b45309" stroke-width="1"/>
+<text x="438" y="210" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Code: string</text>
+<text x="438" y="226" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ ReaderId: int</text>
+<text x="438" y="242" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ TotalBooks: int</text>
+<text x="438" y="258" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ RequestedAt: DateTimeOffset</text>
+<text x="438" y="274" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Status: BorrowStatus</text>
+<text x="438" y="290" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ IdempotencyKey: string</text>
+<line x1="430" y1="302" x2="710" y2="302" stroke="#b45309" stroke-width="1"/>
+<text x="438" y="316" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ AddDetail(detail): void</text>
+<text x="438" y="332" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ MarkApproved(expiresAt): void</text>
+<rect x="850" y="170" width="290" height="174" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/><rect x="850" y="170" width="290" height="26" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+<text x="995.0" y="188" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">Fine</text>
+<line x1="850" y1="196" x2="1140" y2="196" stroke="#b45309" stroke-width="1"/>
+<text x="858" y="210" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Code: string</text>
+<text x="858" y="226" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BorrowSlipId: int</text>
+<text x="858" y="242" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Type: FineType</text>
+<text x="858" y="258" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Amount: decimal</text>
+<text x="858" y="274" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ PaidAmount: decimal</text>
+<text x="858" y="290" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Status: FineStatus</text>
+<line x1="850" y1="302" x2="1140" y2="302" stroke="#b45309" stroke-width="1"/>
+<text x="858" y="316" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ RemainingAmount(): decimal</text>
+<text x="858" y="332" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ ApplyPayment(amt, txCode): void</text>
+<rect x="40" y="420" width="275" height="142" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="40" y="420" width="275" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="177.5" y="438" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">BorrowReturn</text>
+<line x1="40" y1="446" x2="315" y2="446" stroke="#0f172a" stroke-width="1"/>
+<text x="48" y="460" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BorrowDetailId: int</text>
+<text x="48" y="476" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Quantity: int</text>
+<text x="48" y="492" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Condition: ItemCondition</text>
+<text x="48" y="508" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ DamagePercent: decimal</text>
+<text x="48" y="524" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ FineAmount: decimal</text>
+<line x1="40" y1="536" x2="315" y2="536" stroke="#0f172a" stroke-width="1"/>
+<text x="48" y="550" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ IsIntact(): bool</text>
+<rect x="430" y="420" width="280" height="174" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="430" y="420" width="280" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="570.0" y="438" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">BorrowDetail</text>
+<line x1="430" y1="446" x2="710" y2="446" stroke="#0f172a" stroke-width="1"/>
+<text x="438" y="460" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BorrowSlipId: int</text>
+<text x="438" y="476" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BookId: int</text>
+<text x="438" y="492" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Quantity: int</text>
+<text x="438" y="508" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ ReturnedQuantity: int</text>
+<text x="438" y="524" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BorrowPrice: decimal</text>
+<text x="438" y="540" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ ExtensionCount: int</text>
+<line x1="430" y1="552" x2="710" y2="552" stroke="#0f172a" stroke-width="1"/>
+<text x="438" y="566" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ RemainingQty(): int</text>
+<text x="438" y="582" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ RequestExtension(days, reason)</text>
+<rect x="850" y="420" width="290" height="142" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="850" y="420" width="290" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="995.0" y="438" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">FineDetail</text>
+<line x1="850" y1="446" x2="1140" y2="446" stroke="#0f172a" stroke-width="1"/>
+<text x="858" y="460" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ FineId: int</text>
+<text x="858" y="476" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BookId: int</text>
+<text x="858" y="492" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BookPrice: decimal</text>
+<text x="858" y="508" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ LateDays: int</text>
+<text x="858" y="524" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ DamagePercent: decimal?</text>
+<line x1="850" y1="536" x2="1140" y2="536" stroke="#0f172a" stroke-width="1"/>
+<text x="858" y="550" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ ComputeSubtotal(): decimal</text>
+<rect x="521.5" y="372.5" width="69.0" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="556.0" y="385.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">gồm chi tiết</text>
+<rect x="561.3" y="349.0" width="17.4" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="570.0" y="360.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">1</text>
+<rect x="553.1" y="397.0" width="33.8" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="570.0" y="408.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">1..*</text>
+<rect x="336.9" y="489.5" width="71.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="372.5" y="502.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">ghi nhận trả</text>
+<rect x="405.3" y="488.0" width="17.4" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="414.0" y="499.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">1</text>
+<rect x="316.1" y="472.0" width="33.8" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="333.0" y="483.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">0..*</text>
+<rect x="751.5" y="261.5" width="57.0" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="780.0" y="274.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">phát sinh</text>
+<rect x="717.3" y="252.0" width="17.4" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="726.0" y="263.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">1</text>
+<rect x="815.1" y="252.0" width="33.8" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="832.0" y="263.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">0..*</text>
+<rect x="943.7" y="372.5" width="74.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="981.0" y="385.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#0f172a">chi tiết phạt</text>
+<rect x="986.3" y="349.0" width="17.4" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="995.0" y="360.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">1</text>
+<rect x="978.1" y="397.0" width="33.8" height="18.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="995.0" y="408.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="600" fill="#1d3e8a">1..*</text>
+        <line x1="24" y1="634" x2="1156" y2="634" stroke="#cbd5e1" stroke-width="1"/><line x1="28" y1="653" x2="54" y2="653" stroke="#0f172a" stroke-width="1.3" marker-end="url(#cls_circ-inherit)"/><text x="60" y="657" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Inheritance</text><line x1="147" y1="653" x2="173" y2="653" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#cls_circ-inherit)"/><text x="179" y="657" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Realization</text><line x1="261" y1="653" x2="287" y2="653" stroke="#0f172a" stroke-width="1.3" marker-start="url(#cls_circ-comp)"/><text x="293" y="657" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Composition</text><line x1="377" y1="653" x2="403" y2="653" stroke="#0f172a" stroke-width="1.3" marker-start="url(#cls_circ-aggr)"/><text x="409" y="657" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Aggregation</text><line x1="496" y1="653" x2="520" y2="653" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#cls_circ-arrow-open)"/><text x="526" y="657" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Dependency</text><rect x="609" y="646" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="629" y="657" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Lớp trọng tâm</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

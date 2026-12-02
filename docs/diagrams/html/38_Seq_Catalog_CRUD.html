@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 38 — Sequence Diagram — Quản lý Danh mục Nền (Thể loại, Tác giả, NXB, Kệ sách) | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1145px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1145px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML SEQUENCE DIAGRAM · HÌNH 38</div>
+        <h1>Sequence Diagram — Quản lý Danh mục Nền (Thể loại, Tác giả, NXB, Kệ sách)</h1>
+        <p class="subtitle">Luồng CRUD chuẩn trên /admin/catalog với kiểm tra ràng buộc khóa ngoại Restrict khi xóa mềm</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1145 695" width="1145" height="695" role="img" aria-labelledby="seq_cat_crud-title seq_cat_crud-desc">
+        <title id="seq_cat_crud-title">Sequence Diagram — Quản lý Danh mục Nền (Thể loại, Tác giả, NXB, Kệ sách)</title>
+        <desc id="seq_cat_crud-desc">Sơ đồ tuần tự Sequence Diagram — Quản lý Danh mục Nền (Thể loại, Tác giả, NXB, Kệ sách) của LibraryHub.Online</desc>
+        <defs>
+  <marker id="seq_cat_crud-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="seq_cat_crud-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="seq_cat_crud-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="seq_cat_crud-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="seq_cat_crud-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_cat_crud-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_cat_crud-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_cat_crud-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_cat_crud-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="seq_cat_crud-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="seq_cat_crud-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_cat_crud-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_cat_crud-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="seq_cat_crud-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1145" height="695" fill="#ffffff"/>
+        <rect x="72.0" y="154.0" width="696.0" height="153.0" rx="4" fill="rgba(29,62,138,0.02)" stroke="#64748b" stroke-width="1.1"/><path d="M 72.0,154.0 H 126.0 V 169.0 L 118.0,176.0 H 72.0 Z" fill="#e8eef7" stroke="#64748b" stroke-width="1"/><text x="97.0" y="168.5" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">OPT</text>
+<rect x="142.0" y="158.0" width="151.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="148.0" y="170.5" text-anchor="start" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="600" fill="#0f172a">[Thêm ảnh cho Thể loại]</text>
+<line x1="130.0" y1="80.0" x2="130.0" y2="599.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="420.0" y1="80.0" x2="420.0" y2="599.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="710.0" y1="80.0" x2="710.0" y2="599.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<line x1="1000.0" y1="80.0" x2="1000.0" y2="599.0" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="416.0" y="120.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="126.0" y="118.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="221.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="219.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="263.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="261.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="340.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="338.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="382.0" width="8" height="34.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="447.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="445.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="996.0" y="489.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="487.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="416.0" y="531.0" width="8" height="26.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<rect x="706.0" y="529.0" width="8" height="24.0" fill="#e8eef7" stroke="#1d3e8a" stroke-width="0.9"/>
+<line x1="134.0" y1="124.0" x2="416.0" y2="124.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_cat_crud-arrow-ink)"/>
+<rect x="150.3" y="97.8" width="249.3" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="111.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">1. Chọn tab Thể loại / Tác giả / NXB / Kệ sách</text>
+<line x1="424.0" y1="225.0" x2="706.0" y2="225.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_cat_crud-arrow-ink)"/>
+<rect x="451.2" y="198.8" width="227.7" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="212.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">2. POST /api/v1/uploads/category-image</text>
+<line x1="706.0" y1="267.0" x2="424.0" y2="267.0" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_cat_crud-arrow)"/>
+<rect x="512.8" y="240.8" width="104.4" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="254.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Trả về ImagePath</text>
+<line x1="424.0" y1="344.0" x2="706.0" y2="344.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_cat_crud-arrow-ink)"/>
+<rect x="481.9" y="303.0" width="166.1" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="316.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">3. GET / POST / PUT / DELETE</text>
+<text x="565.0" y="331.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">/api/v1/{resource}</text>
+<path d="M 714.0,386.0 H 752.0 V 410.0 H 714.0" fill="none" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_cat_crud-arrow-ink)"/>
+<rect x="754.0" y="388.0" width="212.1" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="760.0" y="401.5" text-anchor="start" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">4. Kiểm tra quyền catalog.* tương ứng</text>
+<line x1="714.0" y1="451.0" x2="996.0" y2="451.0" stroke="#0f172a" stroke-width="1.35" marker-end="url(#seq_cat_crud-arrow-ink)"/>
+<rect x="729.6" y="410.0" width="250.8" height="35.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="855.0" y="423.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">5. Kiểm tra tồn tại sách đang tham chiếu (nếu</text>
+<text x="855.0" y="438.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0f172a">Delete)</text>
+<line x1="714.0" y1="493.0" x2="996.0" y2="493.0" stroke="#b45309" stroke-width="1.35" marker-end="url(#seq_cat_crud-arrow-accent)"/>
+<rect x="728.7" y="466.8" width="252.7" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="855.0" y="480.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#b45309">6. Cập nhật DB + Ghi AuditLog + Làm mới Cache</text>
+<line x1="706.0" y1="535.0" x2="424.0" y2="535.0" stroke="#475569" stroke-width="1.35" stroke-dasharray="5,3" marker-end="url(#seq_cat_crud-arrow)"/>
+<rect x="472.8" y="508.8" width="184.4" height="20.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="565.0" y="522.2" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">200 OK / JSON danh mục mới nhất</text>
+<circle cx="130" cy="34" r="7" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="41" x2="130" y2="54" stroke="#0f172a" stroke-width="1.4"/><line x1="120" y1="46" x2="140" y2="46" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="54" x2="122" y2="64" stroke="#0f172a" stroke-width="1.4"/><line x1="130" y1="54" x2="138" y2="64" stroke="#0f172a" stroke-width="1.4"/><text x="130" y="76" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Thủ thư / Admin</text>
+<rect x="58.0" y="599" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="130" y="616" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Thủ thư / Admin</text>
+<rect x="348.0" y="24" width="144" height="50" rx="4" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.3"/><text x="420" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Catalog View</text><text x="420" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">/admin/catalog</text>
+<rect x="348.0" y="599" width="144" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="420" y="616" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Catalog View</text>
+<rect x="584.5" y="24" width="251" height="50" rx="4" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.3"/><text x="710" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">Generic Group API</text><text x="710" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">/categories|authors|publishers|shelves</text>
+<rect x="584.5" y="599" width="251" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="710" y="616" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Generic Group API</text>
+<rect x="926.0" y="24" width="148" height="50" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/><text x="1000" y="44" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">PostgreSQL + Cache</text><text x="1000" y="60" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9" fill="#475569">LibraryDbContext</text>
+<rect x="926.0" y="599" width="148" height="26" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/><text x="1000" y="616" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="10.5" font-weight="600" fill="#475569">PostgreSQL + Cache</text>
+        <line x1="24" y1="639" x2="1121" y2="639" stroke="#cbd5e1" stroke-width="1"/><line x1="28" y1="658" x2="52" y2="658" stroke="#0f172a" stroke-width="1.4" marker-end="url(#seq_cat_crud-arrow-ink)"/><text x="58" y="662" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Gọi đồng bộ (Sync)</text><line x1="178" y1="658" x2="202" y2="658" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#seq_cat_crud-arrow)"/><text x="208" y="662" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Trả kết quả (Return)</text><line x1="342" y1="658" x2="366" y2="658" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#seq_cat_crud-arrow-open)"/><text x="372" y="662" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Bất đồng bộ / SignalR</text><line x1="510" y1="658" x2="534" y2="658" stroke="#b45309" stroke-width="1.6" marker-end="url(#seq_cat_crud-arrow-accent)"/><text x="540" y="662" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Luồng nghiệp vụ chính</text><rect x="683" y="651" width="14" height="14" rx="3" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.2"/><text x="703" y="662" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Thành phần hệ thống</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>

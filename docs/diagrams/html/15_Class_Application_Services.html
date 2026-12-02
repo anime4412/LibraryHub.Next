@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HÌNH 15 — Class Diagram — Tầng Application Services, Contracts &amp; Infrastructure | LibraryHub.Online StarUML</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #f8f9fb;
+    color: #0f172a;
+    font-family: 'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif;
+  }
+  .diagram-sheet {
+    width: fit-content;
+    min-width: 1160px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 20px 24px 16px;
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d3e8a;
+    margin-bottom: 4px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+  .meta-badge {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    min-width: 1160px;
+    height: auto;
+    background: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <article class="diagram-sheet" id="diagram-sheet">
+    <header class="sheet-header">
+      <div>
+        <div class="eyebrow">UML CLASS DIAGRAM · HÌNH 15</div>
+        <h1>Class Diagram — Tầng Application Services, Contracts &amp; Infrastructure</h1>
+        <p class="subtitle">Thiết kế hướng giao diện (Dependency Inversion Principle) trong LibraryHub.Application &amp; Infrastructure</p>
+      </div>
+      <div class="meta-badge">LibraryHub.Online · StarUML</div>
+    </header>
+    <div class="svg-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 640" width="1160" height="640" role="img" aria-labelledby="cls_svc-title cls_svc-desc">
+        <title id="cls_svc-title">Class Diagram — Tầng Application Services, Contracts &amp; Infrastructure</title>
+        <desc id="cls_svc-desc">Sơ đồ lớp StarUML Class Diagram — Tầng Application Services, Contracts &amp; Infrastructure của LibraryHub.Online</desc>
+        <defs>
+  <marker id="cls_svc-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+  </marker>
+  <marker id="cls_svc-arrow-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#0f172a"/>
+  </marker>
+  <marker id="cls_svc-arrow-accent" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#b45309"/>
+  </marker>
+  <marker id="cls_svc-arrow-link" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"/>
+  </marker>
+  <marker id="cls_svc-arrow-open" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#475569" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_svc-arrow-open-ink" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+    <polyline points="0 0.5, 8 3.5, 0 6.5" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_svc-inherit" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_svc-inherit-accent" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto">
+    <polygon points="1 1, 11 5, 1 9" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_svc-comp" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#0f172a" stroke="#0f172a" stroke-width="1.1"/>
+  </marker>
+  <marker id="cls_svc-aggr" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto">
+    <polygon points="1 5, 7 1, 13 5, 7 9" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+  </marker>
+  <marker id="cls_svc-crow-one" markerWidth="10" markerHeight="12" refX="2" refY="6" orient="auto">
+    <line x1="6" y1="1" x2="6" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_svc-crow-many" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto">
+    <path d="M 12,1 L 2,7 L 12,13 M 2,1 L 2,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_svc-crow-many-start" markerWidth="14" markerHeight="14" refX="2" refY="7" orient="auto">
+    <path d="M 2,1 L 12,7 L 2,13 M 12,1 L 12,13" fill="none" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+  <marker id="cls_svc-crow-zero-one" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto">
+    <circle cx="11" cy="6" r="3.2" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>
+    <line x1="5" y1="1" x2="5" y2="11" stroke="#0f172a" stroke-width="1.3"/>
+  </marker>
+</defs>
+        <rect x="0" y="0" width="1160" height="640" fill="#ffffff"/>
+        <path d="M 176.0,415.0 L 176.0,377.0 Q 176.0,371.0 176.0,365.0 L 176.0,327.0" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#cls_svc-inherit)"/>
+<path d="M 580.0,415.0 L 580.0,283.5 Q 580.0,277.5 580.0,271.5 L 580.0,140.0" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#cls_svc-inherit)"/>
+<path d="M 335.0,492.0 L 374.0,492.0 Q 380.0,492.0 380.0,486.0 L 380.0,104.0 Q 380.0,98.0 386.0,98.0 L 425.0,98.0" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#cls_svc-arrow-open)"/>
+<path d="M 335.0,464.0 L 374.0,464.0 Q 380.0,464.0 380.0,458.0 L 380.0,255.0 Q 380.0,249.0 386.0,249.0 L 425.0,249.0" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#cls_svc-arrow-open)"/>
+<path d="M 805.0,278.0 L 776.0,278.0 Q 770.0,278.0 770.0,284.0 L 770.0,472.0 Q 770.0,478.0 764.0,478.0 L 735.0,478.0" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#cls_svc-arrow-open)"/>
+<path d="M 805.0,484.0 L 773.6,484.0 Q 770.0,484.0 770.0,487.6 L 770.0,488.4 Q 770.0,492.0 766.4,492.0 L 735.0,492.0" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#cls_svc-arrow-open)"/>
+<rect x="425" y="28" width="310" height="112" rx="4" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/><rect x="425" y="28" width="310" height="38" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+<text x="580.0" y="41" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">«interface»</text>
+<text x="580.0" y="58" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">ILibraryStore</text>
+<line x1="425" y1="66" x2="735" y2="66" stroke="#b45309" stroke-width="1"/>
+<text x="433" y="80" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ TransactionAsync&lt;T&gt;(op, ct): Task&lt;T&gt;</text>
+<text x="433" y="96" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ FindReaderForUpdateAsync(id, ct)</text>
+<text x="433" y="112" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ FindBookForUpdateAsync(id, ct)</text>
+<text x="433" y="128" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ SaveChangesAsync(ct): Task&lt;int&gt;</text>
+<rect x="45" y="215" width="290" height="112" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="45" y="215" width="290" height="38" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="190.0" y="228" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">«interface»</text>
+<text x="190.0" y="245" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">IBorrowService</text>
+<line x1="45" y1="253" x2="335" y2="253" stroke="#0f172a" stroke-width="1"/>
+<text x="53" y="267" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ CreateAsync(cmd, ct)</text>
+<text x="53" y="283" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ CreateWalkInAsync(cmd, ct)</text>
+<text x="53" y="299" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ ApproveAsync(id, ct)</text>
+<text x="53" y="315" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ ReturnAsync(cmd, ct)</text>
+<rect x="45" y="415" width="290" height="126" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="45" y="415" width="290" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="190.0" y="433" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">BorrowService</text>
+<line x1="45" y1="441" x2="335" y2="441" stroke="#0f172a" stroke-width="1"/>
+<text x="53" y="455" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">- _store: ILibraryStore</text>
+<text x="53" y="471" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">- _fineCalc: IFineCalculator</text>
+<text x="53" y="487" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">- _notify: INotificationPublisher</text>
+<line x1="45" y1="499" x2="335" y2="499" stroke="#0f172a" stroke-width="1"/>
+<text x="53" y="513" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ CreateAsync(...): BorrowResult</text>
+<text x="53" y="529" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ DeliverAsync(id, ct): Task</text>
+<rect x="425" y="215" width="310" height="96" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="425" y="215" width="310" height="38" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="580.0" y="228" text-anchor="middle" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">«interface»</text>
+<text x="580.0" y="245" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">IReservationService &amp; FineCalculator</text>
+<line x1="425" y1="253" x2="735" y2="253" stroke="#0f172a" stroke-width="1"/>
+<text x="433" y="267" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ ReserveAsync(cmd, ct)</text>
+<text x="433" y="283" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ TransitionAsync(id, next, ct)</text>
+<text x="433" y="299" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ Calculate(FineInput): FineQuote</text>
+<rect x="425" y="415" width="310" height="126" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="425" y="415" width="310" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="580.0" y="433" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">LibraryDbContext</text>
+<line x1="425" y1="441" x2="735" y2="441" stroke="#0f172a" stroke-width="1"/>
+<text x="433" y="455" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Books: DbSet&lt;Book&gt;</text>
+<text x="433" y="471" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ BorrowSlips: DbSet&lt;BorrowSlip&gt;</text>
+<text x="433" y="487" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">+ Fines: DbSet&lt;Fine&gt;</text>
+<line x1="425" y1="499" x2="735" y2="499" stroke="#0f172a" stroke-width="1"/>
+<text x="433" y="513" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ TransactionAsync&lt;T&gt;(...): Task&lt;T&gt;</text>
+<text x="433" y="529" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ FindBorrowForUpdateAsync(...)</text>
+<rect x="805" y="215" width="300" height="126" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="805" y="215" width="300" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="955.0" y="233" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">BookLifecycleService</text>
+<line x1="805" y1="241" x2="1105" y2="241" stroke="#0f172a" stroke-width="1"/>
+<text x="813" y="255" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">- _db: LibraryDbContext</text>
+<text x="813" y="271" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">- _notify: INotificationPublisher</text>
+<line x1="805" y1="283" x2="1105" y2="283" stroke="#0f172a" stroke-width="1"/>
+<text x="813" y="297" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ SuspendAsync(req): LifecycleResult</text>
+<text x="813" y="313" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ RecallAsync(req): LifecycleResult</text>
+<text x="813" y="329" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ RestoreAsync(req): LifecycleResult</text>
+<rect x="805" y="415" width="300" height="110" rx="4" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/><rect x="805" y="415" width="300" height="26" rx="4" fill="#e8eef7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="955.0" y="433" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" font-style="normal" fill="#0f172a">VietQrWebhookService &amp; Reminder</text>
+<line x1="805" y1="441" x2="1105" y2="441" stroke="#0f172a" stroke-width="1"/>
+<text x="813" y="455" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">- _db: LibraryDbContext</text>
+<text x="813" y="471" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#0f172a">- _email: IEmailSender</text>
+<line x1="805" y1="483" x2="1105" y2="483" stroke="#0f172a" stroke-width="1"/>
+<text x="813" y="497" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ ProcessTransferAsync(tx): Result</text>
+<text x="813" y="513" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#1d3e8a">+ RunSweepAsync(ct): Summary</text>
+<rect x="347.6" y="285.5" width="64.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="380.0" y="298.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">dùng store</text>
+<rect x="350.3" y="347.0" width="59.3" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="380.0" y="359.5" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">tính phạt</text>
+<rect x="727.2" y="368.5" width="85.5" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="770.0" y="381.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">EF Core + Audit</text>
+<rect x="737.1" y="478.5" width="65.8" height="19.0" rx="3" fill="#ffffff" stroke="#ffffff" stroke-width="2"/>
+<text x="770.0" y="491.0" text-anchor="middle" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="9.5" font-weight="600" fill="#475569">đối soát FN</text>
+        <line x1="24" y1="584" x2="1136" y2="584" stroke="#cbd5e1" stroke-width="1"/><line x1="28" y1="603" x2="54" y2="603" stroke="#0f172a" stroke-width="1.3" marker-end="url(#cls_svc-inherit)"/><text x="60" y="607" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Inheritance</text><line x1="147" y1="603" x2="173" y2="603" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#cls_svc-inherit)"/><text x="179" y="607" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Realization</text><line x1="261" y1="603" x2="287" y2="603" stroke="#0f172a" stroke-width="1.3" marker-start="url(#cls_svc-comp)"/><text x="293" y="607" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Composition</text><line x1="377" y1="603" x2="403" y2="603" stroke="#0f172a" stroke-width="1.3" marker-start="url(#cls_svc-aggr)"/><text x="409" y="607" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Aggregation</text><line x1="496" y1="603" x2="520" y2="603" stroke="#475569" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#cls_svc-arrow-open)"/><text x="526" y="607" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Dependency</text><rect x="609" y="596" width="14" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/><text x="629" y="607" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="11" fill="#475569">Lớp trọng tâm</text>
+      </svg>
+    </div>
+  </article>
+</body>
+</html>
