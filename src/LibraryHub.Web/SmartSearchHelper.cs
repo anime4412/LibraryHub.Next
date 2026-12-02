@@ -26,7 +26,8 @@ public sealed record IndexedBookSearchEntry(
     string NormIsbn,
     string NormDescription,
     string[] TitleWords,
-    string[] MetaWords);
+    string[] MetaWords,
+    bool IsNewArrival = false);
 
 public sealed record IndexedCategorySearchEntry(
     int Id,
@@ -102,7 +103,8 @@ public static class SmartSearchHelper
         BookStatus status,
         long viewCount,
         DateTimeOffset createdAt,
-        string? coverImagePath)
+        string? coverImagePath,
+        bool isNewArrival = false)
     {
         var normTitle = Normalize(title);
         var normAuthor = Normalize(authorName);
@@ -135,7 +137,8 @@ public static class SmartSearchHelper
             normIsbn,
             normDescription,
             titleWords,
-            metaWords);
+            metaWords,
+            isNewArrival);
     }
 
     public static IndexedCategorySearchEntry BuildCategoryEntry(

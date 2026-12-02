@@ -1,7 +1,7 @@
 (() => {
   const root = document.getElementById('vhsArchiveHero');
-  const books = Array.isArray(window.__LIBRARYHUB_SHELF_BOOKS__) ? window.__LIBRARYHUB_SHELF_BOOKS__ : [];
-  if (!root || books.length === 0) return;
+  const initialBooks = Array.isArray(window.__LIBRARYHUB_SHELF_BOOKS__) ? window.__LIBRARYHUB_SHELF_BOOKS__ : [];
+  if (!root || initialBooks.length === 0) return;
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isFinePointer = window.matchMedia('(pointer: fine)').matches;
@@ -19,6 +19,10 @@
   const timelineDot = document.getElementById('vhsTimelineDot');
   const timelineTicks = document.getElementById('vhsTimelineTicks');
   const bookCounter = document.getElementById('vhsBookCounter');
+  const heroBookCountEl = document.getElementById('vhsHeroBookCount');
+  const footerShelfCountEl = document.getElementById('vhsFooterShelfCount');
+  const newBookBanner = document.getElementById('vhsNewBookBanner');
+  const newBookBannerText = document.getElementById('vhsNewBookBannerText');
   const cursor = document.getElementById('vhsCursor');
 
   // Detail Sheet elements
@@ -37,6 +41,9 @@
     delay: [0, 120, 220, 300, 360, 420, 180][i]
   }));
 
+  const KNOWN_IDS_KEY = 'lh_shelf_known_ids_v1';
+  const FOCUS_NEW_ID_KEY = 'lh_focus_new_book_id';
+
   const SPINE_PALETTES = [
     ['#1B3F9E', '#ECE6DA', '#E04D36'],
     ['#183D35', '#F3EDE1', '#D4AF37'],
@@ -47,6 +54,37 @@
     ['#3A2442', '#F3EDF4', '#D79E5B'],
     ['#14293D', '#EBF1F6', '#D46046']
   ];
+
+  function loadKnownIds() {
+    try {
+      const raw = localStorage.getItem(KNOWN_IDS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length > 0 ? new Set(parsed.map(Number)) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveKnownIds(list) {
+    try {
+      localStorage.setItem(KNOWN_IDS_KEY, JSON.stringify(list.map((b) => Number(b.id))));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function consumeSessionFocusId() {
+    try {
+      const raw = sessionStorage.getItem(FOCUS_NEW_ID_KEY);
+      if (!raw) return null;
+      sessionStorage.removeItem(FOCUS_NEW_ID_KEY);
+      const num = Number(raw);
+      return Number.isFinite(num) && num > 0 ? num : null;
+    } catch {
+      return null;
+    }
+  }
 
   function makeFallbackCover(book, idx) {
     const pal = SPINE_PALETTES[idx % SPINE_PALETTES.length];
@@ -72,14 +110,29 @@
 
     ctx.fillStyle = pal[1];
     ctx.textAlign = 'center';
-    ctx.font = '600 13px "Inter Tight", sans-serif';
+    ctx.font = '600 13px "Be Vietnam Pro", "Inter Tight", sans-serif';
     ctx.fillText('LIBRARYHUB · ARCHIVE EDITION', c.width / 2, 70);
 
-    // Title wrapping
+    if (book.isNew) {
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(c.width - 148, 38, 108, 28, 14);
+      } else {
+        ctx.rect(c.width - 148, 38, 108, 28);
+      }
+      ctx.fill();
+      ctx.fillStyle = '#1A1209';
+      ctx.font = '700 11px "Be Vietnam Pro", "Inter Tight", sans-serif';
+      ctx.fillText('MỚI LÊN KỆ', c.width - 94, 56);
+    }
+
+    // Title wrapping with Vietnamese font stack
     const words = String(book.title || '').split(/\s+/);
     const lines = [];
     let cur = '';
-    ctx.font = '700 40px "Newsreader", serif';
+    ctx.fillStyle = pal[1];
+    ctx.font = '700 38px "Be Vietnam Pro", "Newsreader", serif';
     for (const w of words) {
       const t = cur ? `${cur} ${w}` : w;
       if (ctx.measureText(t).width > c.width - 96 && cur) {
@@ -91,7 +144,7 @@
     }
     if (cur) lines.push(cur);
 
-    let y = 250;
+    let y = 248;
     for (const l of lines.slice(0, 4)) {
       ctx.fillText(l, c.width / 2, y);
       y += 48;
@@ -101,10 +154,10 @@
     ctx.fillRect(c.width / 2 - 36, y + 18, 72, 2);
 
     ctx.fillStyle = pal[1];
-    ctx.font = '500 20px "Inter Tight", sans-serif';
+    ctx.font = '500 20px "Be Vietnam Pro", "Inter Tight", sans-serif';
     ctx.fillText(String(book.author || '').slice(0, 32), c.width / 2, c.height - 96);
 
-    ctx.font = '600 12px "Inter Tight", sans-serif';
+    ctx.font = '600 12px "Be Vietnam Pro", "Inter Tight", sans-serif';
     ctx.fillStyle = pal[2];
     ctx.fillText(`${book.year || 'ARCHIVE'} · ${book.category || ''}`.toUpperCase(), c.width / 2, c.height - 62);
     return c.toDataURL('image/png');
@@ -141,7 +194,7 @@
     }
 
     const ink = isLightBg ? '#181818' : pal[1];
-    const accent = isLightBg ? '#1F3FB0' : pal[2];
+    const accent = book.isNew ? '#F59E0B' : (isLightBg ? '#1F3FB0' : pal[2]);
 
     // Top miniature geometric illustration badge
     ctx.strokeStyle = accent;
@@ -149,8 +202,15 @@
     ctx.strokeRect(32, 38, c.width - 64, 96);
     ctx.fillStyle = accent;
     ctx.beginPath();
-    ctx.arc(c.width / 2, 86, 22, 0, Math.PI * 2);
+    ctx.arc(c.width / 2, 80, 20, 0, Math.PI * 2);
     ctx.fill();
+
+    if (book.isNew) {
+      ctx.fillStyle = '#F59E0B';
+      ctx.textAlign = 'center';
+      ctx.font = '700 18px "Be Vietnam Pro", "Inter Tight", sans-serif';
+      ctx.fillText('MỚI', c.width / 2, 124);
+    }
 
     // Vertical condensed serif title
     ctx.save();
@@ -159,7 +219,7 @@
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '700 44px "Newsreader", Georgia, serif';
+    ctx.font = '700 40px "Be Vietnam Pro", "Newsreader", Georgia, serif';
     ctx.fillText(String(book.title || '').slice(0, 22), 0, 0);
     ctx.restore();
 
@@ -167,14 +227,14 @@
     const surname = String(book.author || 'ARCHIVE').trim().split(/\s+/).pop().toUpperCase().slice(0, 10);
     ctx.fillStyle = accent;
     ctx.textAlign = 'center';
-    ctx.font = '600 18px "Inter Tight", sans-serif';
+    ctx.font = '600 18px "Be Vietnam Pro", "Inter Tight", sans-serif';
     ctx.fillText(surname, c.width / 2, c.height - 135);
 
     ctx.strokeStyle = ink;
     ctx.lineWidth = 2.5;
     ctx.strokeRect(30, c.height - 102, c.width - 60, 48);
     ctx.fillStyle = ink;
-    ctx.font = '700 20px "Inter Tight", sans-serif';
+    ctx.font = '700 20px "Be Vietnam Pro", "Inter Tight", sans-serif';
     ctx.fillText(book.year > 0 ? String(book.year) : 'BOOK', c.width / 2, c.height - 71);
 
     return c.toDataURL('image/png');
@@ -200,25 +260,92 @@
     }
   }
 
-  // Dynamic book count N (every newly added book automatically appears in the curved shelf!)
-  const N = books.length;
-  const COPIES = Math.max(3, Math.ceil(36 / N));
-  const TOTAL = COPIES * N;
-  const startBookOffset = N > 8 ? Math.min(5, Math.floor(N / 3)) : 0;
-  const initialVirtual = Math.floor(COPIES / 2) * N + startBookOffset;
+  // Mutable 3D Shelf State (updated seamlessly whenever new books arrive)
+  let books = [];
+  let N = 0;
+  let COPIES = 3;
+  let TOTAL = 0;
+  let minYear = 1955;
+  let maxYear = 2026;
+  let yearSpan = 71;
+  let tapes = [];
+  let fallbackCovers = [];
+  let spineUrls = [];
+  let currentBuildGeneration = 0;
 
-  // Timeline year range computed cleanly from real book years
-  const validYears = books.map((b) => b.year).filter((y) => y > 0);
-  const minYearRaw = validYears.length ? Math.min(...validYears) : 1955;
-  const maxYearRaw = validYears.length ? Math.max(...validYears) : 2026;
-  const minYear = Math.floor(minYearRaw / 5) * 5;
-  const maxYear = Math.max(minYear + 10, Math.ceil(maxYearRaw / 5) * 5);
-  const yearSpan = Math.max(1, maxYear - minYear);
-  const labelStep = yearSpan <= 40 ? 5 : yearSpan <= 85 ? 10 : yearSpan <= 165 ? 20 : 25;
-  const minorStep = labelStep >= 20 ? 5 : 1;
+  let s = 0;
+  let T = 0;
+  let activeBookIdx = 0;
+  let timelineYear = 2026;
+  let isDetailOpen = false;
+  let isDragging = false;
+  let hasMovedDrag = false;
+  let dragStartX = 0;
+  let dragStartT = 0;
+  let mouseX = window.innerWidth / 2;
+  let mouseY = window.innerHeight / 2;
+  let cursorX = mouseX;
+  let cursorY = mouseY;
+  let tiltX = 0;
+  let tiltY = 0;
+  let hoveredTape = null;
+  let hoveredTarget = null;
+  let ptrX = 0.5;
+  let ptrY = 0.45;
+  let isDarkTheme = document.documentElement.dataset.theme === 'dark';
+  let detailAnimations = [];
+  let disposed = false;
+  let latestNewBookId = null;
 
-  // Build Timeline Ruler Ticks
-  if (timelineTicks) {
+  function normalizeBookList(rawList, newlyAddedIds) {
+    return rawList.map((raw) => {
+      const id = Number(raw.id);
+      const isNew = Boolean(raw.isNew) || (newlyAddedIds ? newlyAddedIds.has(id) : false);
+      return {
+        ...raw,
+        id,
+        year: Number(raw.year) || 0,
+        pages: Number(raw.pages) || 200,
+        available: Number(raw.available) || 0,
+        createdAt: Number(raw.createdAt) || 0,
+        isNew
+      };
+    });
+  }
+
+  function findNewestBook(list) {
+    const newOnes = list.filter((b) => b.isNew);
+    if (!newOnes.length) return null;
+    return [...newOnes].sort((a, b) => (b.createdAt - a.createdAt) || (b.id - a.id))[0];
+  }
+
+  function updateNewBookBanner() {
+    if (!newBookBanner || !newBookBannerText) return;
+    const newOnes = books.filter((b) => b.isNew);
+    if (newOnes.length === 0) {
+      latestNewBookId = null;
+      newBookBanner.hidden = true;
+      return;
+    }
+    const newest = [...newOnes].sort((a, b) => (b.createdAt - a.createdAt) || (b.id - a.id))[0];
+    latestNewBookId = newest.id;
+    const suffix = newOnes.length > 1 ? ` (+${newOnes.length - 1})` : '';
+    newBookBannerText.textContent = `Sách 3D mới: ${newest.title}${suffix}`;
+    newBookBanner.title = `Nhảy tới sách 3D mới: ${newest.title}`;
+    newBookBanner.hidden = false;
+  }
+
+  function buildTimelineTicks() {
+    const validYears = books.map((b) => b.year).filter((y) => y > 0);
+    const minYearRaw = validYears.length ? Math.min(...validYears) : 1955;
+    const maxYearRaw = validYears.length ? Math.max(...validYears) : 2026;
+    minYear = Math.floor(minYearRaw / 5) * 5;
+    maxYear = Math.max(minYear + 10, Math.ceil(maxYearRaw / 5) * 5);
+    yearSpan = Math.max(1, maxYear - minYear);
+    const labelStep = yearSpan <= 40 ? 5 : yearSpan <= 85 ? 10 : yearSpan <= 165 ? 20 : 25;
+    const minorStep = labelStep >= 20 ? 5 : 1;
+
+    if (!timelineTicks) return;
     timelineTicks.replaceChildren();
     for (let y = minYear; y <= maxYear; y += minorStep) {
       const pct = ((y - minYear) / yearSpan) * 100;
@@ -245,137 +372,27 @@
     }
   }
 
-  // Build Virtual Tapes & Preload Cover Images
-  const tapes = [];
-  const fallbackCovers = books.map((b, idx) => makeFallbackCover(b, idx));
-  const spineUrls = books.map((b, idx) => makeSpineCanvas(b, idx));
-
-  books.forEach((b, idx) => {
-    if (!b.cover) return;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      const sampled = sampleCoverBg(img);
-      if (!sampled) return;
-      const tintedSpine = makeSpineCanvas(b, idx, sampled);
-      spineUrls[idx] = tintedSpine;
-      tapes.forEach((t) => {
-        if (t.bookIdx === idx) t.spEl.style.backgroundImage = `url("${tintedSpine}")`;
-      });
-    };
-    img.src = b.cover;
-  });
-
-  for (let copy = 0; copy < COPIES; copy++) {
-    for (let i = 0; i < N; i++) {
-      const v = copy * N + i;
-      const b = books[i];
-
-      const tapeEl = document.createElement('div');
-      tapeEl.className = 'vhs-tape';
-
-      const spEl = document.createElement('div');
-      spEl.className = 'vhs-face vhs-sp';
-      spEl.style.backgroundImage = `url("${spineUrls[i]}")`;
-
-      const cvEl = document.createElement('div');
-      cvEl.className = 'vhs-face vhs-cv';
-      cvEl.style.backgroundImage = b.cover
-        ? `url("${b.cover}"), url("${fallbackCovers[i]}")`
-        : `url("${fallbackCovers[i]}")`;
-
-      tapeEl.append(spEl, cvEl);
-      stage.appendChild(tapeEl);
-      tapes.push({ v, bookIdx: i, el: tapeEl, spEl, cvEl, lift: 0, visible: true });
-    }
-  }
-
-  // Arc Geometry State (cached on resize/scroll — zero layout thrash inside rAF)
-  let H = 320, ws = 54, d = 168, gap = 11, U = 416;
-  let cyPct = 48;
-  let heroLeft = 0, heroTop = 0, heroWidth = window.innerWidth, heroHeight = 680;
-  const P = 1400;
-  let XS = [];
-
-  function recomputeXS() {
-    XS = [0];
-    let acc = 0;
-    const steps = Math.ceil((3 * U) / 2);
-    for (let i = 1; i <= steps; i++) {
-      const u = i * 2;
-      acc += 2 / (1 + Math.pow(u / U, 1.6));
-      XS[i] = acc;
-    }
-  }
-
-  function syncHeroRect() {
-    const r = root.getBoundingClientRect();
-    heroLeft = r.left;
-    heroTop = r.top;
-    heroWidth = r.width || window.innerWidth;
-    heroHeight = r.height || 680;
-  }
-
-  function syncMeasurements() {
-    H = probe.clientHeight || 320;
-    ws = (H * 116) / 720;
-    d = (H * 474) / 720;
-    gap = H * 0.032;
-    U = window.innerWidth <= 767 ? H * 1.15 : H * 1.45;
-    cyPct = parseFloat(getComputedStyle(root).getPropertyValue('--cy')) || 48;
-    recomputeXS();
-    root.style.setProperty('--ws', `${ws}px`);
-    root.style.setProperty('--d', `${d}px`);
-    syncHeroRect();
-  }
-  syncMeasurements();
-  let disposed = false;
-  let cleanupResizeWebgl = null;
-  window.addEventListener('resize', syncMeasurements, { passive: true });
-  window.addEventListener('scroll', syncHeroRect, { passive: true });
-
-  const smoothstep = (val) => {
-    const x = Math.max(0, Math.min(1, val));
-    return x * x * (3 - 2 * x);
-  };
-
   function rel(v, curS) {
+    if (TOTAL <= 0) return 0;
     let r = (v - curS) % TOTAL;
     if (r < -TOTAL / 2) r += TOTAL;
     if (r >= TOTAL / 2) r -= TOTAL;
     return r;
   }
 
-  const B = (r) => (Math.abs(r) < 1 ? (r + Math.sin(Math.PI * r) / Math.PI) / 2 : r > 0 ? 0.5 : -0.5);
-  const F = (r) => r * (ws + gap) + (d - ws + 1.4 * gap) * B(r);
-  const scl = (u) => 1 / (1 + Math.pow(Math.abs(u) / U, 1.6));
-  function xsc(u) {
-    const idx = Math.min(XS.length - 1, Math.round(Math.abs(u) / 2));
-    return (u >= 0 ? 1 : -1) * (XS[idx] || 0);
+  function jumpToBookId(bookId, animate = true) {
+    const idx = books.findIndex((b) => b.id === Number(bookId));
+    if (idx < 0) return false;
+    const curIdx = ((Math.round(T) % N) + N) % N;
+    let stepDiff = idx - curIdx;
+    if (stepDiff > N / 2) stepDiff -= N;
+    if (stepDiff < -N / 2) stepDiff += N;
+    T = Math.round(T + stepDiff);
+    if (!animate || reducedMotion) {
+      s = T;
+    }
+    return true;
   }
-
-  // Interactive Motion State
-  let s = initialVirtual;
-  let T = initialVirtual;
-  let activeBookIdx = ((initialVirtual % N) + N) % N;
-  let timelineYear = books[activeBookIdx].year > 0 ? books[activeBookIdx].year : maxYear;
-  let isDetailOpen = false;
-  let isDragging = false;
-  let hasMovedDrag = false;
-  let dragStartX = 0;
-  let dragStartT = 0;
-  let mouseX = window.innerWidth / 2;
-  let mouseY = window.innerHeight / 2;
-  let cursorX = mouseX;
-  let cursorY = mouseY;
-  let tiltX = 0;
-  let tiltY = 0;
-  let hoveredTape = null;
-  let hoveredTarget = null;
-  let ptrX = 0.5;
-  let ptrY = 0.45;
-  let isDarkTheme = document.documentElement.dataset.theme === 'dark';
-  let detailAnimations = [];
 
   // Mask Slide Caption Swap (no opacity fades, mask clip slide per prompt)
   function swapMaskedText(wrapEl, text, className, dir) {
@@ -420,15 +437,214 @@
   function updateCaption(bookIdx, dir) {
     const b = books[bookIdx];
     if (!b) return;
-    swapMaskedText(titleWrap, b.title, 'vhs-title', dir);
-    swapMaskedText(subWrap, `${b.author || 'THƯ VIỆN'} / ${b.category || 'SÁCH'}`, 'vhs-subtitle vhs-lbl', dir);
+    const titleLabel = b.title;
+    const newPrefix = b.isNew ? 'MỚI · ' : '';
+    swapMaskedText(titleWrap, titleLabel, 'vhs-title', dir);
+    swapMaskedText(subWrap, `${newPrefix}${b.author || 'THƯ VIỆN'} / ${b.category || 'SÁCH'}`, 'vhs-subtitle vhs-lbl', dir);
     const yearPart = b.year > 0 ? String(b.year) : 'SÁCH THƯ VIỆN';
     const availPart = b.available > 0 ? `CÒN ${b.available} CUỐN` : 'HẾT SÁCH';
     swapMaskedText(yearWrap, `${yearPart} — ${b.category || 'VĂN HỌC'} · ${availPart}`, 'vhs-year-genre', dir);
 
     if (bookCounter) bookCounter.textContent = `${bookIdx + 1} / ${N}`;
   }
-  updateCaption(activeBookIdx, 0);
+
+  function pickTargetBookIndex(options = {}) {
+    if (options.focusBookId) {
+      const idx = books.findIndex((b) => b.id === Number(options.focusBookId));
+      if (idx >= 0) return idx;
+    }
+    const newest = findNewestBook(books);
+    if (newest) {
+      const idx = books.findIndex((b) => b.id === newest.id);
+      if (idx >= 0) return idx;
+    }
+    if (options.preserveBookId) {
+      const idx = books.findIndex((b) => b.id === Number(options.preserveBookId));
+      if (idx >= 0) return idx;
+    }
+    return N > 8 ? Math.min(5, Math.floor(N / 3)) : 0;
+  }
+
+  function rebuildShelf(nextRawList, options = {}) {
+    if (!Array.isArray(nextRawList) || nextRawList.length === 0) return;
+    const newlyAddedIds = options.newlyAddedIds instanceof Set ? options.newlyAddedIds : new Set();
+
+    books = normalizeBookList(nextRawList, newlyAddedIds);
+    N = books.length;
+    COPIES = Math.max(3, Math.ceil(36 / N));
+    TOTAL = COPIES * N;
+    currentBuildGeneration += 1;
+    const buildGen = currentBuildGeneration;
+
+    buildTimelineTicks();
+
+    if (heroBookCountEl) heroBookCountEl.textContent = String(N);
+    if (footerShelfCountEl) footerShelfCountEl.textContent = `LIBRARYHUB · KỆ SÁCH 3D (${N} CUỐN)`;
+
+    hoveredTape = null;
+    tapes = [];
+    fallbackCovers = books.map((b, idx) => makeFallbackCover(b, idx));
+    spineUrls = books.map((b, idx) => makeSpineCanvas(b, idx));
+
+    books.forEach((b, idx) => {
+      if (!b.cover) return;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (disposed || buildGen !== currentBuildGeneration) return;
+        const sampled = sampleCoverBg(img);
+        if (!sampled) return;
+        const tintedSpine = makeSpineCanvas(b, idx, sampled);
+        spineUrls[idx] = tintedSpine;
+        tapes.forEach((t) => {
+          if (t.bookIdx === idx) t.spEl.style.backgroundImage = `url("${tintedSpine}")`;
+        });
+      };
+      img.src = b.cover;
+    });
+
+    stage.replaceChildren();
+    const frag = document.createDocumentFragment();
+    for (let copy = 0; copy < COPIES; copy++) {
+      for (let i = 0; i < N; i++) {
+        const v = copy * N + i;
+        const b = books[i];
+
+        const tapeEl = document.createElement('div');
+        tapeEl.className = 'vhs-tape';
+        if (b.isNew) tapeEl.classList.add('is-new-book');
+        if (newlyAddedIds.has(b.id) || (options.highlightBookId && Number(options.highlightBookId) === b.id)) {
+          tapeEl.classList.add('is-new-arrival');
+        }
+
+        const spEl = document.createElement('div');
+        spEl.className = 'vhs-face vhs-sp';
+        spEl.style.backgroundImage = `url("${spineUrls[i]}")`;
+
+        const cvEl = document.createElement('div');
+        cvEl.className = 'vhs-face vhs-cv';
+        cvEl.style.backgroundImage = b.cover
+          ? `url("${b.cover}"), url("${fallbackCovers[i]}")`
+          : `url("${fallbackCovers[i]}")`;
+
+        if (b.isNew) {
+          const badge = document.createElement('span');
+          badge.className = 'vhs-cover-new-badge';
+          badge.setAttribute('aria-hidden', 'true');
+          badge.textContent = 'MỚI';
+          cvEl.appendChild(badge);
+        }
+
+        tapeEl.append(spEl, cvEl);
+        frag.appendChild(tapeEl);
+
+        const tapeObj = { v, bookIdx: i, el: tapeEl, spEl, cvEl, lift: 0, visible: true };
+        tapeEl.addEventListener('pointerenter', () => { hoveredTape = tapeObj; });
+        tapeEl.addEventListener('pointerleave', () => { if (hoveredTape === tapeObj) hoveredTape = null; });
+        tapeEl.addEventListener('click', () => {
+          if (hasMovedDrag || isDetailOpen) return;
+          const r = rel(tapeObj.v, s);
+          if (Math.abs(r) < 0.5) openDetail();
+          else T = Math.round(T + r);
+        });
+        tapes.push(tapeObj);
+      }
+    }
+    stage.appendChild(frag);
+
+    const targetBookIdx = pickTargetBookIndex(options);
+    const centerBase = Math.floor(COPIES / 2) * N + targetBookIdx;
+
+    if (options.animateGlide && !reducedMotion && options.focusBookId) {
+      // Place s slightly offset so the newly added 3D book visibly glides to center focus
+      T = centerBase;
+      s = centerBase - 2;
+      activeBookIdx = ((Math.round(s) % N) + N) % N;
+      updateCaption(targetBookIdx, 1);
+    } else {
+      s = centerBase;
+      T = centerBase;
+      activeBookIdx = targetBookIdx;
+      timelineYear = books[activeBookIdx].year > 0 ? books[activeBookIdx].year : maxYear;
+      updateCaption(activeBookIdx, 0);
+    }
+
+    updateNewBookBanner();
+    saveKnownIds(books);
+  }
+
+  // Arc Geometry State (cached on resize/scroll — zero layout thrash inside rAF)
+  let H = 320, ws = 54, d = 168, gap = 11, U = 416;
+  let cyPct = 48;
+  let heroLeft = 0, heroTop = 0, heroWidth = window.innerWidth, heroHeight = 680;
+  const P = 1400;
+  let XS = [];
+
+  function recomputeXS() {
+    XS = [0];
+    let acc = 0;
+    const steps = Math.ceil((3 * U) / 2);
+    for (let i = 1; i <= steps; i++) {
+      const u = i * 2;
+      acc += 2 / (1 + Math.pow(u / U, 1.6));
+      XS[i] = acc;
+    }
+  }
+
+  function syncHeroRect() {
+    const r = root.getBoundingClientRect();
+    heroLeft = r.left;
+    heroTop = r.top;
+    heroWidth = r.width || window.innerWidth;
+    heroHeight = r.height || 680;
+  }
+
+  function syncMeasurements() {
+    H = probe.clientHeight || 320;
+    ws = (H * 116) / 720;
+    d = (H * 474) / 720;
+    gap = H * 0.032;
+    U = window.innerWidth <= 767 ? H * 1.15 : H * 1.45;
+    cyPct = parseFloat(getComputedStyle(root).getPropertyValue('--cy')) || 48;
+    recomputeXS();
+    root.style.setProperty('--ws', `${ws}px`);
+    root.style.setProperty('--d', `${d}px`);
+    syncHeroRect();
+  }
+  syncMeasurements();
+  let cleanupResizeWebgl = null;
+  window.addEventListener('resize', syncMeasurements, { passive: true });
+  window.addEventListener('scroll', syncHeroRect, { passive: true });
+
+  const smoothstep = (val) => {
+    const x = Math.max(0, Math.min(1, val));
+    return x * x * (3 - 2 * x);
+  };
+
+  const B = (r) => (Math.abs(r) < 1 ? (r + Math.sin(Math.PI * r) / Math.PI) / 2 : r > 0 ? 0.5 : -0.5);
+  const F = (r) => r * (ws + gap) + (d - ws + 1.4 * gap) * B(r);
+  const scl = (u) => 1 / (1 + Math.pow(Math.abs(u) / U, 1.6));
+  function xsc(u) {
+    const idx = Math.min(XS.length - 1, Math.round(Math.abs(u) / 2));
+    return (u >= 0 ? 1 : -1) * (XS[idx] || 0);
+  }
+
+  // Initial discovery check against previously known IDs in localStorage + explicit admin focus ID
+  const previouslyKnownIds = loadKnownIds();
+  const discoveredIds = new Set();
+  if (previouslyKnownIds) {
+    for (const b of initialBooks) {
+      if (!previouslyKnownIds.has(Number(b.id))) discoveredIds.add(Number(b.id));
+    }
+  }
+  const sessionFocusId = consumeSessionFocusId();
+  const initialFocusId = sessionFocusId || (discoveredIds.size > 0 ? [...discoveredIds].sort((a, b) => b - a)[0] : null);
+  rebuildShelf(initialBooks, {
+    focusBookId: initialFocusId,
+    highlightBookId: initialFocusId,
+    newlyAddedIds: discoveredIds,
+    animateGlide: Boolean(initialFocusId)
+  });
 
   // Inputs
   root.addEventListener('pointerenter', () => {
@@ -463,7 +679,7 @@
 
   root.addEventListener('pointerdown', (e) => {
     if (isDetailOpen) return;
-    if (e.target.closest('.vhs-arrow, .vhs-timeline, .vhs-play-ring, .vhs-topbar, .vhs-detail')) return;
+    if (e.target.closest('.vhs-arrow, .vhs-timeline, .vhs-play-ring, .rh-hero-topbar, .vhs-detail')) return;
     isDragging = true;
     hasMovedDrag = false;
     dragStartX = e.clientX;
@@ -505,16 +721,8 @@
   arrowPrev?.addEventListener('click', () => { T = Math.round(T - 1); });
   arrowNext?.addEventListener('click', () => { T = Math.round(T + 1); });
   playRing?.addEventListener('click', openDetail);
-
-  tapes.forEach((t) => {
-    t.el.addEventListener('pointerenter', () => { hoveredTape = t; });
-    t.el.addEventListener('pointerleave', () => { if (hoveredTape === t) hoveredTape = null; });
-    t.el.addEventListener('click', () => {
-      if (hasMovedDrag || isDetailOpen) return;
-      const r = rel(t.v, s);
-      if (Math.abs(r) < 0.5) openDetail();
-      else T = Math.round(T + r);
-    });
+  newBookBanner?.addEventListener('click', () => {
+    if (latestNewBookId) jumpToBookId(latestNewBookId, true);
   });
 
   timelineEl?.addEventListener('click', (e) => {
@@ -568,7 +776,7 @@
     root.classList.remove('is-cursor-active');
     cursor?.classList.remove('visible');
 
-    detailSub.textContent = `${book.author || 'THƯ VIỆN'} · ${book.category || 'SÁCH'}`;
+    detailSub.textContent = `${book.isNew ? 'SÁCH MỚI · ' : ''}${book.author || 'THƯ VIỆN'} · ${book.category || 'SÁCH'}`;
     detailTitle.textContent = book.title;
     detailMeta.textContent = `${book.year > 0 ? book.year : 'SÁCH THƯ VIỆN'} / ${book.category || 'CHUNG'} / ${book.pages || 200} TRANG · ISBN ${book.isbn || ''}`;
     detailSynopsis.textContent = book.description || 'Tác phẩm tuyển chọn thuộc bộ sưu tập LibraryHub.';
@@ -581,7 +789,13 @@
       detailBorrowBtn.textContent = book.available > 0 ? '+ THÊM VÀO GIỎ MƯỢN' : 'HẾT SÁCH';
     }
 
-    posterImg.setAttribute('href', book.cover || fallbackCovers[idx]);
+    if (posterImg) {
+      const fb = fallbackCovers[idx];
+      posterImg.onerror = () => {
+        if (posterImg.getAttribute('href') !== fb) posterImg.setAttribute('href', fb);
+      };
+      posterImg.setAttribute('href', book.cover || fb);
+    }
     inkBlobs.forEach((b) => b.el?.setAttribute('r', '0'));
 
     detailAnimations.forEach((a) => a.cancel());
@@ -691,11 +905,93 @@
     }
   });
 
+  // Live Zero-Refresh Sync: automatically spawn a new 3D book whenever the database adds a book
+  let isSyncing = false;
+  async function syncFromServer(forceFocus = false) {
+    if (disposed || !root.isConnected || isSyncing) return;
+    isSyncing = true;
+    try {
+      const res = await fetch('/api/v1/books/shelf', { cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const incoming = Array.isArray(data?.books) ? data.books : [];
+      if (incoming.length === 0 || disposed || !root.isConnected) return;
+
+      const currentById = new Map(books.map((b) => [b.id, b]));
+      const added = incoming.filter((b) => !currentById.has(Number(b.id)));
+      const changed = added.length > 0
+        || incoming.length !== books.length
+        || incoming.some((b) => {
+          const prev = currentById.get(Number(b.id));
+          return !prev
+            || prev.title !== b.title
+            || prev.cover !== b.cover
+            || prev.available !== Number(b.available)
+            || prev.year !== Number(b.year)
+            || Boolean(prev.isNew) !== Boolean(b.isNew);
+        });
+
+      if (!changed) return;
+
+      window.__LIBRARYHUB_SHELF_BOOKS__ = incoming;
+      if (added.length > 0) {
+        const newestAdded = [...added].sort((a, b) => (Number(b.createdAt) - Number(a.createdAt)) || (Number(b.id) - Number(a.id)))[0];
+        const addedSet = new Set(added.map((x) => Number(x.id)));
+        rebuildShelf(incoming, {
+          focusBookId: newestAdded.id,
+          highlightBookId: newestAdded.id,
+          newlyAddedIds: addedSet,
+          animateGlide: true
+        });
+        ensureHeroLoop();
+        window.LibraryHub?.notify?.(`Kệ sách 3D vừa cập nhật thêm: “${newestAdded.title}”`, false);
+      } else {
+        const currentBookId = books[activeBookIdx]?.id;
+        rebuildShelf(incoming, {
+          focusBookId: forceFocus ? data?.newestNewBookId : null,
+          preserveBookId: currentBookId,
+          animateGlide: forceFocus && Boolean(data?.newestNewBookId)
+        });
+        ensureHeroLoop();
+      }
+    } catch {
+      /* ignore transient network errors during background sync */
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  let catalogChannel = null;
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      catalogChannel = new BroadcastChannel('libraryhub-catalog');
+      catalogChannel.onmessage = () => {
+        if (!disposed && root.isConnected) syncFromServer(true);
+      };
+    } catch {
+      catalogChannel = null;
+    }
+  }
+
+  const onWindowFocus = () => {
+    if (!disposed && root.isConnected && !isDetailOpen) syncFromServer(false);
+  };
+  window.addEventListener('focus', onWindowFocus);
+  const syncTimer = window.setInterval(() => {
+    if (!disposed && root.isConnected && !document.hidden && !isDetailOpen) syncFromServer(false);
+  }, 12000);
+
+  // Also check shortly after mount so cached SPA return or quick admin tab edits reflect immediately
+  const initialSyncTimer = window.setTimeout(() => {
+    if (!disposed && root.isConnected && !isDetailOpen) syncFromServer(false);
+  }, 600);
+
   // Track global Light / Dark mode changes for ambient particle field
   function syncThemeState() {
     isDarkTheme = document.documentElement.dataset.theme === 'dark';
   }
-  new MutationObserver(syncThemeState).observe(document.documentElement, {
+  const themeObserver = new MutationObserver(syncThemeState);
+  themeObserver.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme']
   });
@@ -801,7 +1097,10 @@
   heroObserver.observe(root);
 
   const onVisibilityChange = () => {
-    if (!document.hidden) ensureHeroLoop();
+    if (!document.hidden) {
+      ensureHeroLoop();
+      if (!isDetailOpen) syncFromServer(false);
+    }
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -809,12 +1108,17 @@
     disposed = true;
     if (heroRafId) { cancelAnimationFrame(heroRafId); heroRafId = 0; }
     clearTimeout(wheelTimer);
+    clearTimeout(initialSyncTimer);
+    clearInterval(syncTimer);
+    try { catalogChannel?.close(); } catch { /* ignore */ }
+    themeObserver.disconnect();
     heroObserver.disconnect();
     window.removeEventListener('resize', syncMeasurements);
     window.removeEventListener('scroll', syncHeroRect);
     window.removeEventListener('pointermove', onWindowPointerMove);
     window.removeEventListener('pointerup', onWindowPointerUp);
     window.removeEventListener('keydown', onWindowKeyDown);
+    window.removeEventListener('focus', onWindowFocus);
     if (cleanupResizeWebgl) window.removeEventListener('resize', cleanupResizeWebgl);
     document.removeEventListener('visibilitychange', onVisibilityChange);
   });
@@ -839,14 +1143,14 @@
     }
 
     // Wrap loops cleanly without drift
-    if (Math.abs(s) > TOTAL * 2) {
+    if (TOTAL > 0 && Math.abs(s) > TOTAL * 2) {
       const shift = Math.round(s / N) * N;
       s -= shift;
       T -= shift;
     }
 
     // 2. Active book detection & masked caption swap
-    const rounded = ((Math.round(s) % N) + N) % N;
+    const rounded = N > 0 ? ((Math.round(s) % N) + N) % N : 0;
     if (rounded !== activeBookIdx) {
       const dir = T >= s ? 1 : -1;
       activeBookIdx = rounded;
@@ -922,7 +1226,7 @@
     }
 
     // 6. Timeline dot interpolation
-    if (timelineDot) {
+    if (timelineDot && N > 0) {
       const fIdx0 = ((Math.floor(s) % N) + N) % N;
       const fIdx1 = (fIdx0 + 1) % N;
       const frac = s - Math.floor(s);

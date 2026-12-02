@@ -24,6 +24,17 @@ document.querySelector("#new-book")?.addEventListener("click", () => openForm())
 document.querySelectorAll(".edit-book").forEach((button) => button.addEventListener("click", () => openForm(button)));
 ["#close-book-form", "#cancel-book"].forEach((selector) => document.querySelector(selector)?.addEventListener("click", () => { if (bookModal?.open) closeDialog(bookModal); }));
 
+const notifyCatalogChanged = (action, extra = {}) => {
+  window.__LH_SPA_CLEAR_CACHE__?.();
+  if (typeof BroadcastChannel !== "undefined") {
+    try {
+      const ch = new BroadcastChannel("libraryhub-catalog");
+      ch.postMessage({ type: "catalog-changed", action, ts: Date.now(), ...extra });
+      ch.close();
+    } catch { /* ignore */ }
+  }
+};
+
 form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const submit = form.querySelector("[type=submit]");
@@ -37,10 +48,14 @@ form?.addEventListener("submit", async (event) => {
       const uploaded = await LibraryHub.request("/api/v1/uploads/book-cover", { method: "POST", body: upload });
       form.elements.coverImagePath.value = uploaded.path;
     }
-    await LibraryHub.request(id ? `/api/v1/books/${id}` : "/api/v1/books", {
+    const saved = await LibraryHub.request(id ? `/api/v1/books/${id}` : "/api/v1/books", {
       method: id ? "PUT" : "POST",
       body: JSON.stringify(LibraryHub.formBody(form))
     });
+    if (!id && saved?.id) {
+      try { sessionStorage.setItem("lh_focus_new_book_id", String(saved.id)); } catch { /* ignore */ }
+    }
+    notifyCatalogChanged(id ? "updated" : "created", { bookId: saved?.id || Number(id) || null, title: saved?.title || form.elements.title?.value || "" });
     if (bookModal?.open) closeDialog(bookModal);
     LibraryHub.message(message, id ? "Đã cập nhật sách." : "Đã thêm sách.");
     setTimeout(() => LibraryHub.reload(), 600);
@@ -180,6 +195,7 @@ suspendForm?.addEventListener("submit", async (event) => {
       body: JSON.stringify({ type, reason, recallDeadline: deadline })
     });
     suspensionIdempotencyKey = null;
+    notifyCatalogChanged("suspended", { bookId: lifecycleBookId });
     closeDialog(suspendDialog);
     LibraryHub.message(message, type === 1 ? "Đã thu hồi và ngừng phục vụ sách." : "Đã ngừng phục vụ sách.");
     setTimeout(() => LibraryHub.reload(), 700);
@@ -213,6 +229,7 @@ restoreForm?.addEventListener("submit", async (event) => {
       body: JSON.stringify({ reason: restoreReason.value.trim() })
     });
     restoreIdempotencyKey = null;
+    notifyCatalogChanged("restored", { bookId: lifecycleBookId });
     closeDialog(restoreDialog);
     LibraryHub.message(message, "Sách đã chuyển sang trạng thái đang bảo trì / chờ kiểm tra.");
     setTimeout(() => LibraryHub.reload(), 700);
@@ -255,6 +272,7 @@ maintenanceForm?.addEventListener("submit", async (event) => {
       body: JSON.stringify({ actualTotalQuantity, availableQuantityAfterInspection })
     });
     maintenanceIdempotencyKey = null;
+    notifyCatalogChanged("maintenance-completed", { bookId: lifecycleBookId });
     closeDialog(maintenanceDialog);
     LibraryHub.message(message, "Đã hoàn tất bảo trì và cập nhật tồn kho.");
     setTimeout(() => LibraryHub.reload(), 700);
@@ -276,6 +294,7 @@ document.querySelectorAll(".permanent-delete-book").forEach((button) => button.a
   if (!LibraryHub.setBusy(button, true)) return;
   try {
     await LibraryHub.request(`/api/v1/books/${button.dataset.id}/permanent`, { method: "DELETE" });
+    notifyCatalogChanged("deleted", { bookId: Number(button.dataset.id) || null });
     LibraryHub.message(message, "Đã xóa vĩnh viễn sách chưa từng được sử dụng.");
     button.closest("tr").remove();
   } catch (error) {

@@ -81,6 +81,41 @@ public static class Api
                     x.CoverImagePath, x.AvailableQuantity, x.Status, x.ViewCount }).ToListAsync();
             return Results.Ok(new { items, page, pageSize, total });
         });
+        books.MapGet("/shelf", async (HttpContext http, LibraryDbContext db, CatalogReadCache catalogCache, CancellationToken ct) =>
+        {
+            http.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+            var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
+            var items = snapshot.ShelfBooks
+                .Select(x => new
+                {
+                    id = x.Id,
+                    title = x.Title,
+                    author = x.AuthorName,
+                    category = x.CategoryName,
+                    year = x.PublicationYear,
+                    pages = x.PageCount,
+                    isbn = x.Isbn,
+                    available = x.AvailableQuantity,
+                    description = x.Description,
+                    cover = x.CoverImagePath,
+                    createdAt = x.CreatedAt.ToUnixTimeMilliseconds(),
+                    isNew = x.IsNewArrival
+                })
+                .ToList();
+            var newestNewBookId = snapshot.ShelfBooks
+                .Where(x => x.IsNewArrival)
+                .OrderByDescending(x => x.CreatedAt)
+                .ThenByDescending(x => x.Id)
+                .Select(x => (int?)x.Id)
+                .FirstOrDefault();
+
+            return Results.Ok(new
+            {
+                count = items.Count,
+                newestNewBookId,
+                books = items
+            });
+        });
         books.MapGet("/{id:int}", async (int id, LibraryDbContext db) =>
         {
             var book = await db.Books.AsNoTracking().Include(x => x.Author).Include(x => x.Category)
@@ -175,7 +210,7 @@ public static class Api
                 suggestions
             });
         });
-        WithPermission(books.MapPost("/", async ([FromBody] Book input, LibraryDbContext db, CancellationToken ct) =>
+        WithPermission(books.MapPost("/", async ([FromBody] Book input, HttpContext http, LibraryDbContext db, CancellationToken ct) =>
         {
             if (input.TotalQuantity < 0 || input.AvailableQuantity < 0 || input.AvailableQuantity > input.TotalQuantity)
                 throw new DomainRuleException("book.quantity.invalid", "Số lượng sách không hợp lệ.");
@@ -202,6 +237,7 @@ public static class Api
                 PublisherId = input.PublisherId,
                 ShelfId = input.ShelfId,
                 CoverImagePath = NormalizeOptional(input.CoverImagePath),
+                CreatedBy = http.User.Identity?.Name ?? "staff",
                 Status = input.AvailableQuantity > 0 ? BookStatus.Available : BookStatus.OutOfStock,
                 IsDeleted = false,
                 DeletedAt = null

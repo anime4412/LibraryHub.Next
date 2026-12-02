@@ -60,4 +60,58 @@ public sealed class OnlinePostgresTests
         Assert.Equal(32, await db.Books.CountAsync(ct));
         Assert.True(await db.Books.AllAsync(b => b.CategoryId > 0 && b.AuthorId > 0 && b.PublisherId > 0 && b.ShelfId > 0, ct));
     }
+
+    [Fact]
+    public async Task CatalogReadCache_MarksOnlyNewlyAddedNonSeedBooksAsNewArrival()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"shelf-new-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+
+        var seedPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "SeedData",
+            "catalog-seed.json"));
+        var ct = TestContext.Current.CancellationToken;
+        await InitialCatalogSeeder.SeedFromFileAsync(db, seedPath, ct);
+
+        using var memoryCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        var catalogCache = new CatalogReadCache(memoryCache);
+
+        var initialSnapshot = await catalogCache.GetSnapshotAsync(db, ct);
+        Assert.Equal(32, initialSnapshot.ShelfBooks.Count);
+        Assert.All(initialSnapshot.ShelfBooks, b => Assert.False(b.IsNewArrival));
+
+        var category = await db.Categories.FirstAsync(ct);
+        var author = await db.Authors.FirstAsync(ct);
+        var publisher = await db.Publishers.FirstAsync(ct);
+        var shelf = await db.Shelves.FirstAsync(ct);
+
+        db.Books.Add(new Book
+        {
+            Isbn = "9786049999901",
+            Title = "Hành Trình Kiến Tạo Tri Thức 3D",
+            PublicationYear = 2026,
+            PageCount = 320,
+            TotalQuantity = 5,
+            AvailableQuantity = 5,
+            CategoryId = category.Id,
+            AuthorId = author.Id,
+            PublisherId = publisher.Id,
+            ShelfId = shelf.Id,
+            CreatedBy = "admin@library.com",
+            Status = BookStatus.Available
+        });
+        await db.SaveChangesAsync(ct);
+
+        catalogCache.Invalidate();
+        var updatedSnapshot = await catalogCache.GetSnapshotAsync(db, ct);
+
+        Assert.Equal(33, updatedSnapshot.ShelfBooks.Count);
+        var added = Assert.Single(updatedSnapshot.ShelfBooks, b => b.Isbn == "9786049999901");
+        Assert.True(added.IsNewArrival);
+        Assert.Equal(1, updatedSnapshot.ShelfBooks.Count(b => b.IsNewArrival));
+    }
 }

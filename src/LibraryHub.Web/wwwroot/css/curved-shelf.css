@@ -331,6 +331,91 @@
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 }
 
+/* New Book 3D Arrival Pill & Cover Ribbon */
+.vhs-new-banner-pill {
+  grid-column: 3;
+  justify-self: end;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(32vw, 310px);
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 119, 6, 0.42);
+  background: var(--rh-pill-bg);
+  color: var(--rh-pill-ink);
+  font-family: "Inter Tight", "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(24, 17, 10, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.vhs-new-banner-pill[hidden] {
+  display: none !important;
+}
+.vhs-new-banner-pill:hover {
+  transform: translateY(-1px);
+  border-color: #D97706;
+}
+.vhs-new-banner-pill span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vhs-new-pill-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #D97706;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+}
+[data-theme="dark"] .vhs-new-banner-pill {
+  border-color: rgba(245, 158, 11, 0.48);
+  color: #FDE68A;
+}
+[data-theme="dark"] .vhs-new-pill-dot {
+  background: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.24);
+}
+
+.vhs-cover-new-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #F59E0B;
+  color: #1A1209;
+  font-family: "Inter Tight", "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.vhs-tape.is-new-arrival .vhs-cv,
+.vhs-tape.is-new-arrival .vhs-sp {
+  animation: vhsNewBookGlow 3.6s ease-out 1;
+}
+
+@keyframes vhsNewBookGlow {
+  0% {
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.95), 0 0 28px rgba(245, 158, 11, 0.75);
+  }
+  100% {
+    box-shadow: 0 34px 60px -30px rgba(20, 16, 10, 0.62);
+  }
+}
+
 /* Centered Editorial Serif Title */
 .rh-hero-head {
   position: absolute;
@@ -939,6 +1024,7 @@
   }
   .rh-hero-topbar {
     grid-template-columns: 1fr;
+    gap: 6px;
     padding: 0 14px;
     top: 12px;
   }
@@ -947,6 +1033,13 @@
     justify-self: center;
     gap: 10px;
     padding: 4px 6px 4px 12px;
+  }
+  .vhs-new-banner-pill {
+    grid-column: 1;
+    justify-self: center;
+    max-width: min(88vw, 320px);
+    padding: 4px 10px;
+    font-size: 10.5px;
   }
   .rh-pill-link { display: none; }
   .rh-window-pane { width: 105px; left: -16px; opacity: 0.65; }

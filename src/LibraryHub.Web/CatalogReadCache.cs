@@ -54,6 +54,7 @@ public sealed class CatalogReadCache(IMemoryCache cache)
                     x.Status,
                     x.ViewCount,
                     x.CreatedAt,
+                    x.CreatedBy,
                     x.CoverImagePath
                 })
                 .ToListAsync(ct);
@@ -65,6 +66,9 @@ public sealed class CatalogReadCache(IMemoryCache cache)
 
             foreach (var b in rawBooks)
             {
+                var isNewArrival = !string.Equals(b.CreatedBy, "LibraryHub rich demo seed", StringComparison.OrdinalIgnoreCase)
+                    && b.CreatedAt >= DateTimeOffset.UtcNow.AddDays(-30);
+
                 shelfBooks.Add(SmartSearchHelper.BuildBookEntry(
                     b.Id,
                     b.Title,
@@ -80,7 +84,8 @@ public sealed class CatalogReadCache(IMemoryCache cache)
                     b.Status,
                     b.ViewCount,
                     b.CreatedAt,
-                    b.CoverImagePath));
+                    b.CoverImagePath,
+                    isNewArrival));
 
                 countByCategory[b.CategoryId] = countByCategory.GetValueOrDefault(b.CategoryId) + 1;
                 if (!string.IsNullOrWhiteSpace(b.AuthorName) && b.AuthorName != "Thư viện LibraryHub")
