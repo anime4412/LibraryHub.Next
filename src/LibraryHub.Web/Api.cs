@@ -126,6 +126,15 @@ public static class Api
                 book.AvailableQuantity = 0;
             return Results.Ok(book);
         });
+        books.MapGet("/{id:int}/ai-insights", async (
+            int id,
+            bool? refresh,
+            BookInsightsService insights,
+            CancellationToken ct) =>
+        {
+            var result = await insights.GetInsightsAsync(id, refresh == true, ct);
+            return result is null ? Results.NotFound() : Results.Ok(result);
+        });
 
         api.MapGet("/search/smart", async (LibraryDbContext db, CatalogReadCache catalogCache, string? q, CancellationToken ct) =>
         {

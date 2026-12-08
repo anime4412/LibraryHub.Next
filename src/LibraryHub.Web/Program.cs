@@ -107,6 +107,7 @@ builder.Services.AddSingleton<IQuickHelpService, QuickHelpService>();
 builder.Services.AddSingleton<IChatbotService, RuleBasedChatbotService>();
 builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddScoped<GeminiChatbotService>();
+builder.Services.AddScoped<BookInsightsService>();
 builder.Services.AddScoped<BorrowReminderEmailService>();
 builder.Services.AddScoped<VietQrWebhookService>();
 builder.Services.AddScoped<IRealtimeGateway, SignalRRealtimeGateway>();

@@ -69,6 +69,37 @@
         </p>
     </div>
 </section>
+<section class="shell section ai-insights-section" id="book-ai-insights" aria-live="polite">
+    <div class="ai-insights-head">
+        <div>
+            <span class="eyebrow">GỢI Ý ĐỌC SÁCH · GEMINI AI</span>
+            <h2>Điểm hay của truyện &amp; cuốn sách</h2>
+        </div>
+        <div class="ai-insights-controls">
+            <span class="ai-insights-badge" id="ai-insights-badge">Đang phân tích…</span>
+            <button class="button button-small button-secondary" id="refresh-ai-insights" type="button">Tạo lại góc nhìn khác</button>
+        </div>
+    </div>
+    <div class="ai-insights-grid" id="ai-insights-content">
+        <article class="panel ai-insight-card ai-insight-skeleton" aria-hidden="true">
+            <div class="ai-skel-line is-short"></div>
+            <div class="ai-skel-line"></div>
+            <div class="ai-skel-line"></div>
+            <div class="ai-skel-line is-mid"></div>
+        </article>
+        <article class="panel ai-insight-card ai-insight-skeleton" aria-hidden="true">
+            <div class="ai-skel-line is-short"></div>
+            <div class="ai-skel-line"></div>
+            <div class="ai-skel-line"></div>
+            <div class="ai-skel-line is-mid"></div>
+        </article>
+        <article class="panel ai-insight-card ai-insight-skeleton" aria-hidden="true">
+            <div class="ai-skel-line is-short"></div>
+            <div class="ai-skel-line"></div>
+            <div class="ai-skel-line is-mid"></div>
+        </article>
+    </div>
+</section>
 <section class="shell section comments">
     <div class="section-heading"><div><span class="eyebrow">Cộng đồng</span><h2>Cảm nhận của độc giả</h2></div></div>
     @if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Staff") && !User.IsInRole("Administrator"))
