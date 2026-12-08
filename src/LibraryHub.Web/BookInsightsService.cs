@@ -115,6 +115,8 @@ public sealed class BookInsightsService(
             var apiKey = configuration["Gemini:ApiKey"];
             if (string.IsNullOrWhiteSpace(apiKey))
                 apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+            if (string.IsNullOrWhiteSpace(apiKey))
+                apiKey = Environment.GetEnvironmentVariable("Gemini__ApiKey");
 
             BookInsightsResult? aiResult = null;
             if (!string.IsNullOrWhiteSpace(apiKey))

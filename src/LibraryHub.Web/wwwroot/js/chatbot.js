@@ -268,6 +268,7 @@
     saveState();
     render();
 
+    const currentBookId = Number(document.querySelector(".book-detail")?.dataset.bookId) || null;
     try {
       const resp = await fetch("/api/v1/help/chat", {
         method: "POST",
@@ -276,7 +277,7 @@
           "Content-Type": "application/json",
           "X-LibraryHub-Request": "XMLHttpRequest"
         },
-        body: JSON.stringify({ question: clean, history })
+        body: JSON.stringify({ question: clean, history, currentBookId })
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();

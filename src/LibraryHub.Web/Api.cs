@@ -1269,7 +1269,7 @@ public static class Api
             if (http.User.Identity?.IsAuthenticated == true && !IsInternal(http.User))
                 readerId = await ReaderIdAsync(http.User, db, ct);
 
-            return Results.Ok(await chatbot.ReplyAsync(request.Question, request.History, readerId, ct));
+            return Results.Ok(await chatbot.ReplyAsync(request.Question, request.History, readerId, ct, request.CurrentBookId));
         });
         api.MapGet("/share", (string url) =>
         {
@@ -2226,7 +2226,7 @@ public sealed record ReadingRequest(int CurrentPage, int TotalPages);
 public sealed record ReaderProfileUpdateRequest(string FullName, string? Phone, string? Address, string? Bio);
 public sealed record TicketRequest(string Subject, string Message);
 public sealed record MessageRequest(string Content);
-public sealed record ChatRequest(string Question, IReadOnlyList<ChatTurn>? History = null);
+public sealed record ChatRequest(string Question, IReadOnlyList<ChatTurn>? History = null, int? CurrentBookId = null);
 public sealed record ProfileRequest(string? Bio, string? ActiveBadge, string? AvatarPath, string? CoverImagePath, string? BackgroundPath);
 public sealed record ReaderAdminUpdateRequest(
     string FullName,

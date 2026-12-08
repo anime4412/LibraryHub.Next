@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using LibraryHub.Application;
 using LibraryHub.Domain;
 using LibraryHub.Infrastructure;
@@ -24,7 +25,7 @@ public sealed record AiChatbotReply(
     IReadOnlyList<ChatbotBookCard> Books,
     bool PoweredByAi);
 
-public sealed class GeminiChatbotService(
+public sealed partial class GeminiChatbotService(
     LibraryDbContext db,
     CatalogReadCache catalogCache,
     IHttpClientFactory httpFactory,
@@ -32,11 +33,15 @@ public sealed class GeminiChatbotService(
     IChatbotService ruleFallback,
     ILogger<GeminiChatbotService> logger)
 {
+    [GeneratedRegex(@"/books/(\d+)", RegexOptions.CultureInvariant)]
+    private static partial Regex BookLinkPattern();
+
     public async Task<AiChatbotReply> ReplyAsync(
         string question,
         IReadOnlyList<ChatTurn>? history,
         int? readerId,
-        CancellationToken ct)
+        CancellationToken ct,
+        int? currentBookId = null)
     {
         var cleanQuestion = (question ?? string.Empty).Trim();
         var fallback = ruleFallback.Reply(cleanQuestion);
@@ -44,12 +49,12 @@ public sealed class GeminiChatbotService(
         var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
         var settings = snapshot.Settings;
         var matchedCards = FindRelevantBooks(snapshot.ShelfBooks, cleanQuestion);
+        var currentBook = currentBookId is > 0
+            ? snapshot.ShelfBooks.FirstOrDefault(x => x.Id == currentBookId.Value)
+            : null;
         var readerSummary = await BuildReaderSummaryAsync(readerId, ct);
 
-        var apiKey = configuration["Gemini:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-
+        var apiKey = ResolveApiKey();
         if (string.IsNullOrWhiteSpace(apiKey))
         {
             return new AiChatbotReply(
@@ -62,22 +67,23 @@ public sealed class GeminiChatbotService(
         var primaryModel = configuration["Gemini:Model"];
         if (string.IsNullOrWhiteSpace(primaryModel)) primaryModel = "gemini-flash-lite-latest";
 
-        var systemPrompt = BuildSystemInstruction(settings, readerSummary, matchedCards);
+        var systemPrompt = BuildSystemInstruction(settings, readerSummary, snapshot, matchedCards, currentBook);
         var payload = BuildRequestPayload(systemPrompt, cleanQuestion, history);
 
-        var candidateModels = new[] { primaryModel, "gemini-2.5-flash-lite", "gemini-flash-latest" }
+        var candidateModels = new[] { primaryModel, "gemini-flash-latest" }
             .Where(m => !string.IsNullOrWhiteSpace(m))
             .Distinct(StringComparer.OrdinalIgnoreCase);
 
         foreach (var model in candidateModels)
         {
-            var answer = await TryCallGeminiAsync(apiKey.Trim(), model, payload, ct);
+            var answer = await TryCallGeminiAsync(apiKey, model, payload, ct);
             if (!string.IsNullOrWhiteSpace(answer))
             {
+                var cards = ResolveReplyCards(answer, snapshot.ShelfBooks, matchedCards, currentBook);
                 return new AiChatbotReply(
                     answer,
-                    MergeSuggestedActions(cleanQuestion, fallback.SuggestedActions, matchedCards),
-                    matchedCards,
+                    MergeSuggestedActions(cleanQuestion, fallback.SuggestedActions, cards),
+                    cards,
                     PoweredByAi: true);
             }
         }
@@ -88,6 +94,50 @@ public sealed class GeminiChatbotService(
             matchedCards,
             PoweredByAi: false);
     }
+
+    private string? ResolveApiKey()
+    {
+        var key = configuration["Gemini:ApiKey"];
+        if (string.IsNullOrWhiteSpace(key))
+            key = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        if (string.IsNullOrWhiteSpace(key))
+            key = Environment.GetEnvironmentVariable("Gemini__ApiKey");
+        return string.IsNullOrWhiteSpace(key) ? null : key.Trim();
+    }
+
+    private static IReadOnlyList<ChatbotBookCard> ResolveReplyCards(
+        string answer,
+        IReadOnlyList<IndexedBookSearchEntry> allBooks,
+        IReadOnlyList<ChatbotBookCard> keywordCards,
+        IndexedBookSearchEntry? currentBook)
+    {
+        var mentionedIds = new List<int>();
+        foreach (Match match in BookLinkPattern().Matches(answer))
+        {
+            if (int.TryParse(match.Groups[1].Value, out var id) && !mentionedIds.Contains(id))
+                mentionedIds.Add(id);
+        }
+
+        if (mentionedIds.Count > 0)
+        {
+            var byId = allBooks.ToDictionary(x => x.Id);
+            var resolved = mentionedIds
+                .Where(byId.ContainsKey)
+                .Select(id => ToCard(byId[id]))
+                .Take(4)
+                .ToList();
+            if (resolved.Count > 0) return resolved;
+        }
+
+        if (keywordCards.Count > 0) return keywordCards;
+        if (currentBook is not null && answer.Contains(currentBook.Title, StringComparison.OrdinalIgnoreCase))
+            return [ToCard(currentBook)];
+
+        return [];
+    }
+
+    private static ChatbotBookCard ToCard(IndexedBookSearchEntry b) =>
+        new(b.Id, b.Title, b.AuthorName, b.CategoryName, b.AvailableQuantity, b.CoverImagePath);
 
     private static IReadOnlyList<ChatbotBookCard> FindRelevantBooks(
         IReadOnlyList<IndexedBookSearchEntry> candidates,
@@ -103,13 +153,7 @@ public sealed class GeminiChatbotService(
             .ThenByDescending(x => x.Item.AvailableQuantity > 0)
             .ThenByDescending(x => x.Item.ViewCount)
             .Take(4)
-            .Select(x => new ChatbotBookCard(
-                x.Item.Id,
-                x.Item.Title,
-                x.Item.AuthorName,
-                x.Item.CategoryName,
-                x.Item.AvailableQuantity,
-                x.Item.CoverImagePath))
+            .Select(x => ToCard(x.Item))
             .ToList();
 
         if (scored.Count > 0) return scored;
@@ -122,13 +166,7 @@ public sealed class GeminiChatbotService(
             .Where(x => x.AvailableQuantity > 0)
             .OrderByDescending(x => x.ViewCount)
             .Take(4)
-            .Select(x => new ChatbotBookCard(
-                x.Id,
-                x.Title,
-                x.AuthorName,
-                x.CategoryName,
-                x.AvailableQuantity,
-                x.CoverImagePath))
+            .Select(ToCard)
             .ToList();
     }
 
@@ -165,35 +203,53 @@ public sealed class GeminiChatbotService(
     private static string BuildSystemInstruction(
         SystemSettings settings,
         string? readerSummary,
-        IReadOnlyList<ChatbotBookCard> books)
+        CatalogReadSnapshot snapshot,
+        IReadOnlyList<ChatbotBookCard> matchedBooks,
+        IndexedBookSearchEntry? currentBook)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Bạn là Trợ lý Thư viện AI thân thiện và chính xác của hệ thống LibraryHub.");
-        sb.AppendLine("Nguyên tắc trả lời:");
-        sb.AppendLine("- Trả lời hoàn toàn bằng tiếng Việt tự nhiên, súc tích (2 đến 5 câu hoặc gạch đầu dòng ngắn gọn).");
-        sb.AppendLine("- Chỉ dựa trên thông tin thật được cung cấp bên dưới; tuyệt đối KHÔNG bịa thêm đầu sách hoặc tính năng không có.");
-        sb.AppendLine("- Có thể gợi ý độc giả dùng các trang: / (kho sách), /me/cart (giỏ mượn), /me/borrows (phiếu mượn), /me/reservations (đặt trước), /me/fines (khoản phạt), /support (nhắn nhân viên hỗ trợ).");
+        sb.AppendLine("Bạn là Trợ lý Thư viện AI thông minh, ấm áp và am hiểu sách của hệ thống LibraryHub.");
+        sb.AppendLine("Phong cách trả lời:");
+        sb.AppendLine("- Trò chuyện tự nhiên, linh hoạt bằng tiếng Việt, tuyệt đối KHÔNG trả lời máy móc hay lặp lại một câu khuôn mẫu cố định.");
+        sb.AppendLine("- Có thể trò chuyện thoải mái, tư vấn sách theo tâm trạng/mục tiêu học tập, nêu điểm hay của câu chuyện và điểm hay của cuốn sách (KHÔNG spoiler cái kết), so sánh sách hoặc giải đáp quy định thư viện.");
+        sb.AppendLine("- Khi nhắc tới sách có trong kho LibraryHub, hãy gắn link markdown dạng [Tên sách](/books/ID) để độc giả bấm mở ngay. Không bịa sách không có trong danh mục kho khi nói là 'hiện có trong thư viện'.");
+        sb.AppendLine("- Các đường dẫn thật của web: / (Trang chủ), /catalog (Kho sách), /me/cart (Giỏ mượn), /me/borrows (Phiếu mượn), /me/reservations (Đặt trước), /me/fines (Khoản phạt), /support (Hỗ trợ nhân viên).");
         sb.AppendLine();
         sb.AppendLine("Quy định thư viện hiện hành:");
-        sb.AppendLine($"- Số sách mượn tối đa: {settings.MaxBorrowBooks} cuốn.");
-        sb.AppendLine($"- Thời hạn mượn tiêu chuẩn: {settings.BorrowPeriodDays} ngày.");
-        sb.AppendLine($"- Thời hạn đến nhận sách sau khi duyệt: {settings.PickupWindowDays} ngày.");
-        sb.AppendLine($"- Gia hạn tối đa: {settings.MaxExtensionCount} lần, mỗi lần tối đa {settings.MaxExtensionDays} ngày.");
-        sb.AppendLine($"- Phí trả trễ: {settings.LateFeePerDay:N0}đ/ngày/cuốn.");
+        sb.AppendLine($"- Số sách mượn tối đa: {settings.MaxBorrowBooks} cuốn | Thời hạn mượn: {settings.BorrowPeriodDays} ngày | Hạn đến nhận sau khi duyệt: {settings.PickupWindowDays} ngày.");
+        sb.AppendLine($"- Gia hạn tối đa: {settings.MaxExtensionCount} lần (mỗi lần tối đa {settings.MaxExtensionDays} ngày) | Phí trả trễ: {settings.LateFeePerDay:N0}đ/ngày/cuốn.");
+
         if (!string.IsNullOrWhiteSpace(readerSummary))
         {
             sb.AppendLine();
             sb.AppendLine(readerSummary);
         }
-        if (books.Count > 0)
+
+        if (currentBook is not null)
         {
             sb.AppendLine();
-            sb.AppendLine("Các sách phù hợp hiện có trong kho LibraryHub:");
-            foreach (var book in books)
+            sb.AppendLine($"Độc giả hiện đang mở trang chi tiết của cuốn: \"{currentBook.Title}\" (/books/{currentBook.Id}) | Tác giả: {currentBook.AuthorName} | Thể loại: {currentBook.CategoryName} | Năm: {currentBook.PublicationYear} | {currentBook.PageCount} trang | Còn sẵn: {currentBook.AvailableQuantity} cuốn.");
+            if (!string.IsNullOrWhiteSpace(currentBook.Description))
+                sb.AppendLine($"Mô tả sách đang xem: {currentBook.Description}");
+        }
+
+        if (snapshot.ShelfBooks.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"Danh mục sách hiện có trong kho LibraryHub ({snapshot.ShelfBooks.Count} cuốn):");
+            foreach (var b in snapshot.ShelfBooks.Take(45))
             {
-                sb.AppendLine($"- \"{book.Title}\" | Tác giả: {book.Author} | Danh mục: {book.Category} | Còn sẵn: {book.AvailableQuantity} cuốn | Link: /books/{book.Id}");
+                sb.AppendLine($"- [ID:{b.Id}] \"{b.Title}\" — {b.AuthorName} | {b.CategoryName} | Năm {b.PublicationYear} | Còn {b.AvailableQuantity} cuốn | Link: /books/{b.Id}");
             }
         }
+        else if (matchedBooks.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("Các sách phù hợp:");
+            foreach (var book in matchedBooks)
+                sb.AppendLine($"- \"{book.Title}\" — {book.Author} | {book.Category} | Còn {book.AvailableQuantity} cuốn | Link: /books/{book.Id}");
+        }
+
         return sb.ToString();
     }
 
@@ -203,18 +259,31 @@ public sealed class GeminiChatbotService(
         IReadOnlyList<ChatTurn>? history)
     {
         var contents = new List<object>();
+        string? lastRole = null;
+
         if (history is not null)
         {
-            foreach (var turn in history.TakeLast(6))
+            foreach (var turn in history.TakeLast(8))
             {
                 if (string.IsNullOrWhiteSpace(turn.Text)) continue;
                 var role = string.Equals(turn.Role, "model", StringComparison.OrdinalIgnoreCase)
                     ? "model"
                     : "user";
+
+                if (contents.Count == 0 && role == "model")
+                    continue;
+                if (role == lastRole)
+                    continue;
+
                 var safeText = turn.Text.Length > 1000 ? turn.Text[..1000] : turn.Text;
                 contents.Add(new { role, parts = new[] { new { text = safeText } } });
+                lastRole = role;
             }
         }
+
+        if (lastRole == "user" && contents.Count > 0)
+            contents.RemoveAt(contents.Count - 1);
+
         contents.Add(new { role = "user", parts = new[] { new { text = question } } });
 
         var body = new
@@ -223,8 +292,8 @@ public sealed class GeminiChatbotService(
             contents,
             generationConfig = new
             {
-                temperature = 0.4,
-                maxOutputTokens = 512
+                temperature = 0.7,
+                maxOutputTokens = 768
             }
         };
         return JsonSerializer.Serialize(body);
@@ -274,6 +343,7 @@ public sealed class GeminiChatbotService(
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
+            if (ct.IsCancellationRequested) return null;
             logger.LogWarning("Gemini chatbot request fallback triggered ({ExceptionType}).", ex.GetType().Name);
             return null;
         }
