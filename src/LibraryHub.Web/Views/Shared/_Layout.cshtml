@@ -210,9 +210,10 @@
                 <span>Trợ lý AI</span>
             </button>
             <section id="lh-chat-panel" class="lh-chat-panel" role="dialog" aria-labelledby="lh-chat-title" hidden>
+                <div id="lh-chat-antiforgery" hidden>@Html.AntiForgeryToken()</div>
                 <header class="lh-chat-head">
                     <div>
-                        <span class="lh-chat-kicker">GEMINI LIBRARY ASSISTANT</span>
+                        <span class="lh-chat-kicker"><span class="lh-chat-live-dot" aria-hidden="true"></span> GEMINI AI · TRỰC TUYẾN</span>
                         <h2 id="lh-chat-title">Trợ lý Thư viện AI</h2>
                     </div>
                     <div class="lh-chat-head-actions">
@@ -248,6 +249,7 @@
     <script src="~/js/motion-library.js" asp-append-version="true" defer></script>
     @if (!path.StartsWith("/admin", StringComparison.OrdinalIgnoreCase))
     {
+        <script src="~/js/borrow-cart.js" asp-append-version="true" defer></script>
         <script src="~/js/chatbot.js" asp-append-version="true" defer></script>
     }
     <div id="spa-page-scripts" hidden>

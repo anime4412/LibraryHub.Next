@@ -105,7 +105,7 @@ builder.Services.AddScoped<IBookLifecycleService, BookLifecycleService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddSingleton<IQuickHelpService, QuickHelpService>();
 builder.Services.AddSingleton<IChatbotService, RuleBasedChatbotService>();
-builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(45));
 builder.Services.AddScoped<GeminiChatbotService>();
 builder.Services.AddScoped<BookInsightsService>();
 builder.Services.AddScoped<BorrowReminderEmailService>();

@@ -800,6 +800,52 @@ code:not(pre code) {
   color: #f8fafc;
 }
 
+[data-theme=dark] .lh-chat-book-add {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fcd34d;
+}
+
+[data-theme=dark] .lh-chat-book-add:hover:not(:disabled) {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #090d16;
+}
+
+[data-theme=dark] .lh-chat-book-add.is-added {
+  background: #10b981;
+  border-color: #10b981;
+  color: #06281e;
+}
+
+[data-theme=dark] .lh-chat-followup-btn {
+  background: var(--surface-soft);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #f1f5f9;
+}
+
+[data-theme=dark] .lh-chat-followup-btn:hover {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+  color: #ffffff;
+}
+
+[data-theme=dark] .lh-chat-retry-btn {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+[data-theme=dark] .lh-chat-retry-btn:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+[data-theme=dark] .lh-chat-bubble.is-streaming::after {
+  color: #f59e0b;
+}
+
 .lh-chat-fab:hover {
   transform: translateY(-2px);
 }

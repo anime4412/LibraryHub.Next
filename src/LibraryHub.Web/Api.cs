@@ -1271,6 +1271,40 @@ public static class Api
 
             return Results.Ok(await chatbot.ReplyAsync(request.Question, request.History, readerId, ct, request.CurrentBookId));
         });
+        api.MapPost("/help/chat/stream", async (
+            ChatRequest request,
+            HttpContext http,
+            LibraryDbContext db,
+            GeminiChatbotService chatbot,
+            CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Question) || request.Question.Trim().Length > 1000)
+            {
+                http.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await http.Response.WriteAsJsonAsync(new
+                {
+                    title = "Yêu cầu không hợp lệ",
+                    detail = "Câu hỏi phải từ 1 đến 1.000 ký tự."
+                }, ct);
+                return;
+            }
+
+            int? readerId = null;
+            if (http.User.Identity?.IsAuthenticated == true && !IsInternal(http.User))
+                readerId = await ReaderIdAsync(http.User, db, ct);
+
+            http.Response.Headers.ContentType = "text/event-stream; charset=utf-8";
+            http.Response.Headers.CacheControl = "no-cache, no-store";
+            http.Response.Headers["X-Accel-Buffering"] = "no";
+
+            var jsonOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+            await foreach (var ev in chatbot.StreamReplyAsync(request.Question, request.History, readerId, ct, request.CurrentBookId))
+            {
+                var payload = System.Text.Json.JsonSerializer.Serialize(ev, jsonOptions);
+                await http.Response.WriteAsync($"event: {ev.Type}\ndata: {payload}\n\n", ct);
+                await http.Response.Body.FlushAsync(ct);
+            }
+        });
         api.MapGet("/share", (string url) =>
         {
             var encoded = Uri.EscapeDataString(url);

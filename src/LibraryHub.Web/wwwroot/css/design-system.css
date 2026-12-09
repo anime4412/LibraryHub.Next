@@ -2309,11 +2309,25 @@ dialog.smart-dialog[open] .smart-dialog-card {
   color: #f8fafc;
 }
 .lh-chat-kicker {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
   font-size: .64rem;
   letter-spacing: .12em;
-  color: rgba(248,250,252,.72);
+  color: rgba(248,250,252,.78);
   font-weight: 600;
+}
+.lh-chat-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16,185,129,.25);
+  animation: lhPulse 2s ease-in-out infinite;
+}
+@keyframes lhPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: .72; }
 }
 .lh-chat-head h2 {
   margin: .1rem 0 0;
@@ -2356,8 +2370,52 @@ dialog.smart-dialog[open] .smart-dialog-card {
   padding: .65rem .85rem;
   border-radius: 14px;
   font-size: .86rem;
-  line-height: 1.48;
+  line-height: 1.5;
   word-break: break-word;
+}
+.lh-chat-bubble p {
+  margin: 0;
+}
+.lh-chat-bubble p + p,
+.lh-chat-bubble p + ul,
+.lh-chat-bubble p + ol,
+.lh-chat-bubble ul + p,
+.lh-chat-bubble ol + p {
+  margin-top: .45rem;
+}
+.lh-chat-bubble ul,
+.lh-chat-bubble ol {
+  margin: .3rem 0;
+  padding-left: 1.15rem;
+}
+.lh-chat-bubble li + li {
+  margin-top: .22rem;
+}
+.lh-chat-bubble code {
+  padding: .08rem .35rem;
+  border-radius: 5px;
+  font-size: .8em;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.lh-chat-inline-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lh-chat-bubble.is-streaming::after {
+  content: "▍";
+  display: inline-block;
+  margin-left: .15rem;
+  color: var(--brand);
+  animation: lhCaret .85s steps(1) infinite;
+}
+@keyframes lhCaret {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+.lh-chat-bubble.is-error {
+  border-color: color-mix(in srgb, #dc2626 42%, var(--line));
 }
 .lh-chat-msg.is-user .lh-chat-bubble {
   background: var(--brand);
@@ -2393,7 +2451,15 @@ dialog.smart-dialog[open] .smart-dialog-card {
   gap: .4rem;
   width: 100%;
 }
+.lh-chat-book-row {
+  display: flex;
+  align-items: stretch;
+  gap: .35rem;
+  width: 100%;
+}
 .lh-chat-book {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: .55rem;
@@ -2408,6 +2474,77 @@ dialog.smart-dialog[open] .smart-dialog-card {
 .lh-chat-book:hover {
   border-color: var(--brand);
   transform: translateY(-1px);
+}
+.lh-chat-book-add {
+  flex-shrink: 0;
+  padding: 0 .62rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--brand) 36%, var(--line));
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface));
+  color: var(--brand);
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.lh-chat-book-add:hover:not(:disabled) {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+.lh-chat-book-add.is-added {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+.lh-chat-book-add:disabled {
+  opacity: .85;
+  cursor: default;
+}
+.lh-chat-retry-wrap {
+  display: flex;
+  gap: .4rem;
+}
+.lh-chat-retry-btn {
+  font-size: .74rem;
+  font-weight: 600;
+  padding: .3rem .72rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #dc2626 42%, var(--line));
+  background: color-mix(in srgb, #dc2626 10%, var(--surface));
+  color: #b91c1c;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.lh-chat-retry-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+.lh-chat-followups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-top: .15rem;
+}
+.lh-chat-followup-btn {
+  text-align: left;
+  font-size: .73rem;
+  font-weight: 500;
+  line-height: 1.3;
+  padding: .32rem .65rem;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--brand) 35%, var(--line));
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+.lh-chat-followup-btn:hover {
+  border-style: solid;
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface));
 }
 .lh-chat-book img, .lh-chat-book-ph {
   width: 34px;

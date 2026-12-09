@@ -2,6 +2,7 @@ using LibraryHub.Domain;
 using LibraryHub.Infrastructure;
 using LibraryHub.Web;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace LibraryHub.UnitTests;
@@ -113,5 +114,170 @@ public sealed class OnlinePostgresTests
         var added = Assert.Single(updatedSnapshot.ShelfBooks, b => b.Isbn == "9786049999901");
         Assert.True(added.IsNewArrival);
         Assert.Equal(1, updatedSnapshot.ShelfBooks.Count(b => b.IsNewArrival));
+    }
+
+    [Fact]
+    public void ExtractAnswerAndFollowUps_StripsFollowUpMarkerAndExtractsUpToThreePrompts()
+    {
+        var raw = """
+            Bạn có thể thử cuốn **A Gentle Reminder** để thư giãn nhé.
+
+            [FOLLOWUPS: Cuốn này dài bao nhiêu trang? | Còn bản mượn không? | Gợi ý thêm sách chữa lành khác]
+            """;
+
+        var (cleanAnswer, followUps) = GeminiChatbotService.ExtractAnswerAndFollowUps(raw);
+
+        Assert.Equal("Bạn có thể thử cuốn **A Gentle Reminder** để thư giãn nhé.", cleanAnswer);
+        Assert.Equal(3, followUps.Count);
+        Assert.Equal("Cuốn này dài bao nhiêu trang?", followUps[0]);
+        Assert.Equal("Còn bản mượn không?", followUps[1]);
+        Assert.Equal("Gợi ý thêm sách chữa lành khác", followUps[2]);
+    }
+
+    [Fact]
+    public async Task GeminiChatbotService_WithoutApiKey_ReturnsRetryableErrorWithoutCannedFallback()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"chatbot-nokey-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+        using var memoryCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        var catalogCache = new CatalogReadCache(memoryCache);
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Gemini:ApiKey"] = "" })
+            .Build();
+
+        var service = new GeminiChatbotService(
+            db,
+            catalogCache,
+            new StubHttpClientFactory(),
+            config,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<GeminiChatbotService>.Instance);
+
+        var ct = TestContext.Current.CancellationToken;
+        var reply = await service.ReplyAsync("Gợi ý sách hay", null, null, ct);
+
+        Assert.False(reply.PoweredByAi);
+        Assert.True(reply.IsError);
+        Assert.True(reply.Retryable);
+        Assert.Empty(reply.Books);
+        Assert.Contains("Thử lại", reply.Answer);
+    }
+
+    [Fact]
+    public async Task GeminiChatbotService_BuildReaderSummary_IncludesBorrowedBooksFinesFavoritesAndReputation()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"chatbot-reader-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+
+        var category = new Category { Name = "Lập trình" };
+        var author = new Author { Name = "Robert C. Martin" };
+        var publisher = new Publisher { Name = "NXB Trẻ" };
+        var shelf = new Shelf { Code = "A1", Name = "Kệ A1", Capacity = 50 };
+        var reader = new Reader
+        {
+            UserAccountId = Guid.NewGuid(),
+            ReaderCode = "DG-999",
+            FullName = "Nguyễn Văn Test",
+            Email = "reader-test@example.com",
+            RegisteredOn = new DateOnly(2025, 1, 1),
+            ExpiresOn = new DateOnly(2027, 1, 1),
+            ConsecutiveLoginDays = 5,
+            MaxBorrowBooks = 10
+        };
+        db.AddRange(category, author, publisher, shelf, reader);
+        var ct = TestContext.Current.CancellationToken;
+        await db.SaveChangesAsync(ct);
+
+        var borrowedBook = new Book
+        {
+            Isbn = "9780132350884",
+            Title = "Clean Code Thực Chiến",
+            CategoryId = category.Id,
+            AuthorId = author.Id,
+            PublisherId = publisher.Id,
+            ShelfId = shelf.Id,
+            TotalQuantity = 5,
+            AvailableQuantity = 4
+        };
+        var favBook = new Book
+        {
+            Isbn = "9780201616224",
+            Title = "The Pragmatic Programmer",
+            CategoryId = category.Id,
+            AuthorId = author.Id,
+            PublisherId = publisher.Id,
+            ShelfId = shelf.Id,
+            TotalQuantity = 4,
+            AvailableQuantity = 4
+        };
+        db.Books.AddRange(borrowedBook, favBook);
+        await db.SaveChangesAsync(ct);
+
+        var slip = new BorrowSlip
+        {
+            Code = "PM-TEST-01",
+            ReaderId = reader.Id,
+            TotalBooks = 1,
+            RequestedAt = DateTimeOffset.UtcNow.AddDays(-3),
+            BorrowedAt = DateTimeOffset.UtcNow.AddDays(-2),
+            DueAt = DateTimeOffset.UtcNow.AddDays(5),
+            Status = BorrowStatus.Borrowing,
+            IdempotencyKey = Guid.NewGuid().ToString("N"),
+            Details =
+            [
+                new BorrowDetail
+                {
+                    BookId = borrowedBook.Id,
+                    Quantity = 1,
+                    ReturnedQuantity = 0,
+                    DueAt = DateTimeOffset.UtcNow.AddDays(5)
+                }
+            ]
+        };
+        db.BorrowSlips.Add(slip);
+        db.BookFavorites.Add(new BookFavorite { BookId = favBook.Id, ReaderId = reader.Id });
+        await db.SaveChangesAsync(ct);
+
+        db.Fines.Add(new Fine
+        {
+            Code = "PH-TEST-01",
+            BorrowSlipId = slip.Id,
+            ReaderId = reader.Id,
+            Type = FineType.Late,
+            Amount = 15000m,
+            PaidAmount = 0m,
+            Reason = "Trả trễ 3 ngày",
+            Status = FineStatus.Unpaid
+        });
+        await db.SaveChangesAsync(ct);
+
+        using var memoryCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        var catalogCache = new CatalogReadCache(memoryCache);
+        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
+        var service = new GeminiChatbotService(
+            db,
+            catalogCache,
+            new StubHttpClientFactory(),
+            config,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<GeminiChatbotService>.Instance);
+
+        var summary = await service.BuildReaderSummaryAsync(reader.Id, ct);
+
+        Assert.NotNull(summary);
+        Assert.Contains("Nguyễn Văn Test", summary);
+        Assert.Contains("85/100", summary); // 90 + 5*2 - 0 - 15 = 85
+        Assert.Contains("Clean Code Thực Chiến", summary);
+        Assert.Contains("15,000đ", summary);
+        Assert.Contains("The Pragmatic Programmer", summary);
+    }
+
+    private sealed class StubHttpClientFactory : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new();
     }
 }
