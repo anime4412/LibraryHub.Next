@@ -436,6 +436,18 @@ window.LibraryHub.reinitCommon = () => {
 consumeFlashMessage();
 restoreSavedWorkpoint();
 
+// Lưu ngữ cảnh khi bấm Đăng nhập nhanh từ thanh đầu trang
+document.querySelectorAll(".quick-login-item-form").forEach((qlForm) => {
+  qlForm.addEventListener("submit", () => {
+    const returnField = qlForm.querySelector('input[name="ReturnUrl"]');
+    if (returnField && returnField.value) {
+      if (document.querySelector("#book-actions") && !returnField.value.includes("#"))
+        returnField.value += "#book-actions";
+      saveWorkpoint();
+    }
+  });
+});
+
 window.addEventListener("pageshow", progressDone);
 observeRevealTargets();
 

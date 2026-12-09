@@ -114,6 +114,49 @@
                 }
                 else
                 {
+                    <div class="quick-login-wrap">
+                        <button type="button" id="quick-login-toggle" class="button button-small button-secondary pp-quick-btn" aria-expanded="false" aria-controls="quick-login-menu">
+                            Đăng nhập nhanh <span aria-hidden="true">▾</span>
+                        </button>
+                        <div id="quick-login-menu" class="quick-login-popover" hidden>
+                            <div class="quick-login-head">
+                                <strong>Đăng nhập nhanh (1 chạm)</strong>
+                                <small>Chọn 1 trong 3 vai trò demo</small>
+                            </div>
+                            <div class="quick-login-list">
+                                @foreach (var acct in new[]
+                                {
+                                    ("Quản trị viên · Nguyễn Hoàng Long", "admin@library.com", "Admin@123", "Quản trị viên", "internal"),
+                                    ("Thủ thư · Lê Văn Hùng", "librarian@library.com", "Librarian@123", "Thủ thư", "internal"),
+                                    ("Độc giả · Lê Phú An", "reader@library.com", "Reader@123", "Độc giả", "reader")
+                                })
+                                {
+                                    var reqPath = Context.Request.Path.Value ?? "/";
+                                    var safeQuickReturn = "";
+                                    if (acct.Item5 == "reader")
+                                    {
+                                        var rawQuickReturn = reqPath == "/" || reqPath.StartsWith("/login", StringComparison.OrdinalIgnoreCase) || reqPath.StartsWith("/register", StringComparison.OrdinalIgnoreCase)
+                                            ? Context.Request.Query["returnUrl"].ToString()
+                                            : $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+                                        safeQuickReturn = !string.IsNullOrWhiteSpace(rawQuickReturn) && Url.IsLocalUrl(rawQuickReturn)
+                                            ? rawQuickReturn
+                                            : "";
+                                    }
+                                    <form method="post" action="/login" class="quick-login-item-form" data-role-scope="@acct.Item5">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="Email" value="@acct.Item2" />
+                                        <input type="hidden" name="Password" value="@acct.Item3" />
+                                        <input type="hidden" name="RememberMe" value="true" />
+                                        <input type="hidden" name="ReturnUrl" value="@safeQuickReturn" />
+                                        <button type="submit" class="quick-login-option">
+                                            <span><strong>@acct.Item1</strong><small>@acct.Item2</small></span>
+                                            <em>@acct.Item4</em>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </div>
                     <a class="button button-small button-secondary pp-register-btn" href="/register">Đăng ký</a>
                     <a class="button button-small" href="/login">Đăng nhập</a>
                 }

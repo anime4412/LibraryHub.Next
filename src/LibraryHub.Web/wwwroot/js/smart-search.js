@@ -1,6 +1,45 @@
 (() => {
   const HISTORY_KEY = 'libraryhub_smart_search_history_v1';
 
+  // Quick-Login Popover in Header & 1-Click Role Cards on /login
+  const quickToggle = document.getElementById('quick-login-toggle');
+  const quickMenu = document.getElementById('quick-login-menu');
+
+  const closeQuickLogin = () => {
+    if (!quickMenu || !quickToggle) return;
+    quickMenu.hidden = true;
+    quickToggle.setAttribute('aria-expanded', 'false');
+  };
+
+  quickToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = quickMenu.hidden;
+    quickMenu.hidden = !opening;
+    quickToggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (quickMenu && !quickMenu.hidden && !e.target.closest('.quick-login-wrap')) {
+      closeQuickLogin();
+    }
+    const roleBtn = e.target.closest?.('.js-quick-login-role');
+    if (roleBtn) {
+      const email = roleBtn.dataset.email || '';
+      const password = roleBtn.dataset.password || '';
+      const loginForm = document.querySelector('form.auth-card');
+      const emailInput = loginForm?.querySelector('#Email, input[name="Email"]');
+      const passInput = loginForm?.querySelector('#Password, input[name="Password"]');
+      const rememberInput = loginForm?.querySelector('input[name="RememberMe"][type="checkbox"]');
+      if (loginForm && emailInput && passInput) {
+        emailInput.value = email;
+        passInput.value = password;
+        if (rememberInput) rememberInput.checked = true;
+        if (window.LibraryHub?.setBusy) window.LibraryHub.setBusy(roleBtn, true, 'Đang đăng nhập…');
+        loginForm.submit();
+      }
+    }
+  });
+
   // Recent Search History Helpers
   const readHistory = () => {
     try {
@@ -108,6 +147,7 @@
 
   const openPalette = (initialQuery = '') => {
     if (!palette) return;
+    closeQuickLogin();
     if (!palette.open) palette.showModal();
     if (paletteInput) {
       if (initialQuery) paletteInput.value = initialQuery;
@@ -178,6 +218,8 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       openPalette();
+    } else if (e.key === 'Escape') {
+      closeQuickLogin();
     }
   });
 
