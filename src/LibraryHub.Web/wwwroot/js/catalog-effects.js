@@ -1,4 +1,5 @@
-import { createBook3DViewer } from './book3d-stage.js?v=3';
+let book3dModulePromise = null;
+const loadBook3D = () => (book3dModulePromise ??= import('./book3d-stage.js?v=3'));
 
 export function initCatalogEffects() {
   const activeViewers = [];
@@ -19,27 +20,30 @@ export function initCatalogEffects() {
     badge.closest('.cart-link')?.classList.toggle('has-items', count > 0);
   };
 
-  // 1. Hero 3D Book
+  // 1. Hero 3D Book (lazy-loaded only when host element exists)
   const heroStage = document.querySelector('#hero-book3d-stage');
   if (heroStage) {
-    const viewer = createBook3DViewer(heroStage, {
-      title: 'LIBRARYHUB',
-      subtitle: 'THE ARCHITECTURAL EDITION',
-      author: 'CURATED KNOWLEDGE',
-      badge: 'SCHOLASTIC LUXURY · VOL. I',
-      paddingFactor: 1.38
-    });
-    if (viewer) activeViewers.push(viewer);
-    document.querySelector('#hero-book3d-reset')?.addEventListener('click', () => viewer?.resetView());
+    loadBook3D().then(({ createBook3DViewer }) => {
+      if (!heroStage.isConnected) return;
+      const viewer = createBook3DViewer(heroStage, {
+        title: 'LIBRARYHUB',
+        subtitle: 'THE ARCHITECTURAL EDITION',
+        author: 'CURATED KNOWLEDGE',
+        badge: 'SCHOLASTIC LUXURY · VOL. I',
+        paddingFactor: 1.38
+      });
+      if (viewer) activeViewers.push(viewer);
+      document.querySelector('#hero-book3d-reset')?.addEventListener('click', () => viewer?.resetView());
+    }).catch(() => {});
   }
 
-  // 2. Book Detail Page 2D / 3D Switcher
+  // 2. Book Detail Page 2D / 3D Switcher (lazy-loads Three.js on click only)
   const detailHost = document.querySelector('.book-detail');
   const detailStage = document.querySelector('#detail-book3d-stage');
   const detailToggle = document.querySelector('#toggle-detail-3d');
   if (detailHost && detailStage && detailToggle) {
     let detailViewer = null;
-    detailToggle.addEventListener('click', () => {
+    detailToggle.addEventListener('click', async () => {
       const active3d = detailStage.hidden === false;
       if (active3d) {
         detailStage.hidden = true;
@@ -52,6 +56,8 @@ export function initCatalogEffects() {
         detailToggle.textContent = 'Xem bìa 2D';
         detailToggle.setAttribute('aria-pressed', 'true');
         if (!detailViewer) {
+          const { createBook3DViewer } = await loadBook3D();
+          if (!detailStage.isConnected) return;
           detailViewer = createBook3DViewer(detailStage, {
             title: detailHost.dataset.bookTitle || 'LIBRARYHUB',
             subtitle: detailHost.dataset.bookCategory || 'CATALOG EDITION',
@@ -170,7 +176,7 @@ export function initCatalogEffects() {
     let previewViewer = null;
     let currentPreviewBookId = 0;
 
-    const openPreview = (card) => {
+    const openPreview = async (card) => {
       const d = card.dataset;
       currentPreviewBookId = Number(d.bookId) || 0;
       const available = Number(d.bookAvailable) || 0;
@@ -201,6 +207,8 @@ export function initCatalogEffects() {
       };
 
       if (!previewViewer && preview3dHost) {
+        const { createBook3DViewer } = await loadBook3D();
+        if (!preview3dHost.isConnected) return;
         previewViewer = createBook3DViewer(preview3dHost, {
           ...metaPayload,
           paddingFactor: 1.38,

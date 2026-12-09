@@ -35,7 +35,6 @@
     };
 }
 
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="~/css/curved-shelf.css" asp-append-version="true" />
 
 <!-- FIRST BANNER: Curved 3D Archive Shelf Hero inside "The Reading Hour" Sunlit / Midnight Study Backdrop -->
@@ -383,7 +382,7 @@
                             <span aria-hidden="true">@book.Title[..Math.Min(1, book.Title.Length)]</span>
                             @if (!string.IsNullOrWhiteSpace(book.CoverImagePath))
                             {
-                                <img src="@book.CoverImagePath" alt="Bìa @book.Title" data-image-fallback />
+                                <img src="@book.CoverImagePath" alt="Bìa @book.Title" loading="lazy" decoding="async" data-image-fallback />
                             }
                         </a>
                         <div class="book-quick-actions">
@@ -449,7 +448,7 @@
                             <span aria-hidden="true">@book.Title[..Math.Min(1, book.Title.Length)]</span>
                             @if (!string.IsNullOrWhiteSpace(book.CoverImagePath))
                             {
-                                <img src="@book.CoverImagePath" alt="Bìa @book.Title" data-image-fallback />
+                                <img src="@book.CoverImagePath" alt="Bìa @book.Title" loading="lazy" decoding="async" data-image-fallback />
                             }
                         </a>
                         <div class="book-quick-actions">
@@ -485,7 +484,7 @@
 <!-- DARK PINE COMMUNITY BANNER -->
 <section class="shell pp-community-wrap">
     <div class="pp-community-banner">
-        <div class="pp-community-bg" style="background-image:url('/uploads/editorial/community-reading.jpg')" aria-hidden="true"></div>
+        <div class="pp-community-bg" style="background-image:url('/uploads/editorial/community-reading.webp')" aria-hidden="true"></div>
         <div class="pp-community-scrim" aria-hidden="true"></div>
         <div class="pp-community-copy">
             <span class="eyebrow">CỘNG ĐỒNG ĐỌC SÁCH LIBRARYHUB</span>

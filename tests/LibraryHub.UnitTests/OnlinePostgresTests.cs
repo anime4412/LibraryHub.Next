@@ -276,6 +276,75 @@ public sealed class OnlinePostgresTests
         Assert.Contains("The Pragmatic Programmer", summary);
     }
 
+    [Fact]
+    public async Task CatalogReadCache_PopulatesBooksByIdAndRatingsByBookId()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"cache-books-ratings-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+
+        var seedPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "SeedData",
+            "catalog-seed.json"));
+        var ct = TestContext.Current.CancellationToken;
+        await InitialCatalogSeeder.SeedFromFileAsync(db, seedPath, ct);
+
+        var book = await db.Books.FirstAsync(ct);
+        db.BookRatings.AddRange(
+            new BookRating { BookId = book.Id, ReaderId = 1, Stars = 5 },
+            new BookRating { BookId = book.Id, ReaderId = 2, Stars = 4 });
+        await db.SaveChangesAsync(ct);
+
+        using var memoryCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        var catalogCache = new CatalogReadCache(memoryCache);
+
+        var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
+
+        Assert.Equal(32, snapshot.BooksById.Count);
+        Assert.True(snapshot.BooksById.TryGetValue(book.Id, out var cachedBook));
+        Assert.NotNull(cachedBook.Author);
+        Assert.NotNull(cachedBook.Category);
+        Assert.Equal(4.5m, snapshot.RatingsByBookId[book.Id]);
+    }
+
+    [Fact]
+    public async Task InitialCatalogSeeder_SyncSeededLocalMediaPaths_MigratesOpenLibraryWithoutOverwritingCustomCovers()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"media-sync-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+
+        var seedPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "SeedData",
+            "catalog-seed.json"));
+        var ct = TestContext.Current.CancellationToken;
+        await InitialCatalogSeeder.SeedFromFileAsync(db, seedPath, ct);
+
+        var firstTwo = await db.Books.OrderBy(b => b.Id).Take(2).ToListAsync(ct);
+        firstTwo[0].CoverImagePath = "https://covers.openlibrary.org/b/id/12345-L.jpg?default=false";
+        firstTwo[1].CoverImagePath = "/uploads/book-covers/custom-admin-cover.png";
+
+        var firstCat = await db.Categories.FirstAsync(c => c.ImagePath != null, ct);
+        firstCat.ImagePath = Path.ChangeExtension(firstCat.ImagePath!, ".jpg");
+        await db.SaveChangesAsync(ct);
+
+        var updated = await InitialCatalogSeeder.SyncSeededLocalMediaPathsAsync(db, seedPath, webRootPath: null, ct);
+
+        Assert.True(updated >= 2);
+        var refreshed0 = await db.Books.SingleAsync(b => b.Id == firstTwo[0].Id, ct);
+        var refreshed1 = await db.Books.SingleAsync(b => b.Id == firstTwo[1].Id, ct);
+        var refreshedCat = await db.Categories.SingleAsync(c => c.Id == firstCat.Id, ct);
+
+        Assert.StartsWith("/uploads/book-covers/seed-", refreshed0.CoverImagePath);
+        Assert.Equal("/uploads/book-covers/custom-admin-cover.png", refreshed1.CoverImagePath);
+        Assert.EndsWith(".webp", refreshedCat.ImagePath);
+    }
+
     private sealed class StubHttpClientFactory : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => new();

@@ -22,10 +22,6 @@ public sealed class HomeController(
         var ct = HttpContext.RequestAborted;
         var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
 
-        var query = db.Books.AsNoTracking().Include(x => x.Author).Include(x => x.Category)
-            .Where(x => !x.IsDeleted
-                && (x.Status == BookStatus.Available || x.Status == BookStatus.OutOfStock));
-
         List<Book> books;
         int totalMatchedBooks;
         if (!string.IsNullOrWhiteSpace(q))
@@ -41,73 +37,45 @@ public sealed class HomeController(
             totalMatchedBooks = ranked.Count;
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalMatchedBooks / (double)pageSize));
             if (page > totalPages) page = totalPages;
-            var pageSlice = ranked.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-            var topIds = pageSlice.Select(x => x.Id).ToList();
-            if (topIds.Count == 0)
-            {
-                books = [];
-            }
-            else
-            {
-                var orderMap = new Dictionary<int, int>(pageSlice.Count);
-                for (var i = 0; i < pageSlice.Count; i++) orderMap[pageSlice[i].Id] = i;
-                books = (await query.Where(x => topIds.Contains(x.Id)).ToListAsync(ct))
-                    .OrderBy(x => orderMap[x.Id])
-                    .ToList();
-            }
+            books = ranked
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Where(x => snapshot.BooksById.ContainsKey(x.Id))
+                .Select(x => snapshot.BooksById[x.Id])
+                .ToList();
         }
         else
         {
             totalMatchedBooks = snapshot.TotalActiveBooks;
             var totalPages = Math.Max(1, (int)Math.Ceiling(totalMatchedBooks / (double)pageSize));
             if (page > totalPages) page = totalPages;
-            var pageIds = snapshot.ShelfBooks
+            books = snapshot.ShelfBooks
                 .OrderByDescending(x => x.ViewCount)
                 .ThenBy(x => x.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(x => x.Id)
+                .Where(x => snapshot.BooksById.ContainsKey(x.Id))
+                .Select(x => snapshot.BooksById[x.Id])
                 .ToList();
-
-            if (pageIds.Count == 0)
-            {
-                books = [];
-            }
-            else
-            {
-                var orderMap = new Dictionary<int, int>(pageIds.Count);
-                for (var i = 0; i < pageIds.Count; i++) orderMap[pageIds[i]] = i;
-                books = (await query.Where(x => pageIds.Contains(x.Id)).ToListAsync(ct))
-                    .OrderBy(x => orderMap[x.Id])
-                    .ToList();
-            }
         }
 
-        var newBookIds = snapshot.ShelfBooks
+        var newBooks = snapshot.ShelfBooks
             .OrderByDescending(x => x.CreatedAt)
             .ThenByDescending(x => x.Id)
             .Take(4)
-            .Select(x => x.Id)
-            .ToList();
-        var loadedById = books.ToDictionary(x => x.Id);
-        var missingNewIds = newBookIds.Where(id => !loadedById.ContainsKey(id)).ToList();
-        if (missingNewIds.Count > 0)
-        {
-            var extraNewBooks = await query.Where(x => missingNewIds.Contains(x.Id)).ToListAsync(ct);
-            foreach (var b in extraNewBooks) loadedById[b.Id] = b;
-        }
-        var newBooks = newBookIds
-            .Where(loadedById.ContainsKey)
-            .Select(id => loadedById[id])
+            .Where(x => snapshot.BooksById.ContainsKey(x.Id))
+            .Select(x => snapshot.BooksById[x.Id])
             .ToList();
 
-        var ids = loadedById.Keys.ToList();
-        var ratings = ids.Count == 0
-            ? new Dictionary<int, decimal>()
-            : await db.BookRatings.AsNoTracking()
-                .Where(x => ids.Contains(x.BookId))
-                .GroupBy(x => x.BookId)
-                .ToDictionaryAsync(x => x.Key, x => x.Average(y => (decimal)y.Stars), ct);
+        var ratings = new Dictionary<int, decimal>();
+        foreach (var b in books)
+        {
+            if (snapshot.RatingsByBookId.TryGetValue(b.Id, out var r)) ratings[b.Id] = r;
+        }
+        foreach (var b in newBooks)
+        {
+            if (snapshot.RatingsByBookId.TryGetValue(b.Id, out var r)) ratings[b.Id] = r;
+        }
 
         return View(new CatalogPage(
             q,
@@ -193,30 +161,17 @@ public sealed class HomeController(
             pageIds = allIds.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         }
 
-        List<Book> books;
-        if (pageIds.Count == 0)
-        {
-            books = [];
-        }
-        else
-        {
-            var orderMap = new Dictionary<int, int>(pageIds.Count);
-            for (var i = 0; i < pageIds.Count; i++) orderMap[pageIds[i]] = i;
-            books = (await db.Books.AsNoTracking()
-                    .Include(x => x.Author)
-                    .Include(x => x.Category)
-                    .Where(x => pageIds.Contains(x.Id))
-                    .ToListAsync(ct))
-                .OrderBy(x => orderMap[x.Id])
-                .ToList();
-        }
+        var books = pageIds
+            .Where(snapshot.BooksById.ContainsKey)
+            .Select(id => snapshot.BooksById[id])
+            .ToList();
 
-        var ratings = pageIds.Count == 0
-            ? new Dictionary<int, decimal>()
-            : await db.BookRatings.AsNoTracking()
-                .Where(x => pageIds.Contains(x.BookId))
-                .GroupBy(x => x.BookId)
-                .ToDictionaryAsync(x => x.Key, x => x.Average(y => (decimal)y.Stars), ct);
+        var ratings = new Dictionary<int, decimal>();
+        foreach (var id in pageIds)
+        {
+            if (snapshot.RatingsByBookId.TryGetValue(id, out var r))
+                ratings[id] = r;
+        }
 
         return View(new DedicatedCatalogPage(
             q,

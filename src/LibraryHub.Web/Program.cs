@@ -338,6 +338,10 @@ app.UseStaticFiles(new StaticFileOptions
         {
             ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
         }
+        else if (ctx.Context.Request.Path.StartsWithSegments("/uploads", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=604800";
+        }
     }
 });
 app.UseRouting();

@@ -187,7 +187,7 @@
                             <span aria-hidden="true">@book.Title[..Math.Min(1, book.Title.Length)]</span>
                             @if (!string.IsNullOrWhiteSpace(book.CoverImagePath))
                             {
-                                <img src="@book.CoverImagePath" alt="Bìa @book.Title" data-image-fallback />
+                                <img src="@book.CoverImagePath" alt="Bìa @book.Title" loading="lazy" decoding="async" data-image-fallback />
                             }
                         </a>
                         <div class="book-quick-actions">

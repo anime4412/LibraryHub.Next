@@ -15,7 +15,9 @@ public sealed record CatalogReadSnapshot(
     int TotalActiveBooks,
     int AvailableBookTitles,
     int TotalReaders,
-    SystemSettings Settings);
+    SystemSettings Settings,
+    IReadOnlyDictionary<int, Book> BooksById,
+    IReadOnlyDictionary<int, decimal> RatingsByBookId);
 
 public sealed class CatalogReadCache(IMemoryCache cache)
 {
@@ -60,6 +62,9 @@ public sealed class CatalogReadCache(IMemoryCache cache)
                 .ToListAsync(ct);
 
             var shelfBooks = new List<IndexedBookSearchEntry>(rawBooks.Count);
+            var booksById = new Dictionary<int, Book>(rawBooks.Count);
+            var cachedAuthors = new Dictionary<string, Author>(StringComparer.Ordinal);
+            var cachedCategories = new Dictionary<int, Category>();
             var countByCategory = new Dictionary<int, int>();
             var authorSet = new SortedSet<string>(StringComparer.CurrentCultureIgnoreCase);
             var availableTitles = 0;
@@ -86,6 +91,37 @@ public sealed class CatalogReadCache(IMemoryCache cache)
                     b.CreatedAt,
                     b.CoverImagePath,
                     isNewArrival));
+
+                if (!cachedAuthors.TryGetValue(b.AuthorName, out var authorObj))
+                {
+                    authorObj = new Author { Name = b.AuthorName };
+                    cachedAuthors[b.AuthorName] = authorObj;
+                }
+                if (!cachedCategories.TryGetValue(b.CategoryId, out var catObj))
+                {
+                    catObj = new Category { Id = b.CategoryId, Name = b.CategoryName };
+                    cachedCategories[b.CategoryId] = catObj;
+                }
+
+                booksById[b.Id] = new Book
+                {
+                    Id = b.Id,
+                    Isbn = b.Isbn,
+                    Title = b.Title,
+                    Description = b.Description,
+                    Keywords = b.Keywords,
+                    PublicationYear = b.PublicationYear,
+                    PageCount = b.PageCount,
+                    AvailableQuantity = b.AvailableQuantity,
+                    Status = b.Status,
+                    ViewCount = b.ViewCount,
+                    CreatedAt = b.CreatedAt,
+                    CreatedBy = b.CreatedBy,
+                    CoverImagePath = b.CoverImagePath,
+                    CategoryId = b.CategoryId,
+                    Author = authorObj,
+                    Category = catObj
+                };
 
                 countByCategory[b.CategoryId] = countByCategory.GetValueOrDefault(b.CategoryId) + 1;
                 if (!string.IsNullOrWhiteSpace(b.AuthorName) && b.AuthorName != "Thư viện LibraryHub")
@@ -114,6 +150,12 @@ public sealed class CatalogReadCache(IMemoryCache cache)
                 .Select(c => new CatalogCategoryRow(c.Id, c.Name, c.BookCount, c.ImagePath))
                 .ToList();
 
+            var ratingRows = await db.BookRatings.AsNoTracking()
+                .GroupBy(x => x.BookId)
+                .Select(g => new { BookId = g.Key, Average = g.Average(y => (decimal)y.Stars) })
+                .ToListAsync(ct);
+            var ratingsByBookId = ratingRows.ToDictionary(x => x.BookId, x => x.Average);
+
             var totalReaders = await db.Readers.AsNoTracking().CountAsync(x => !x.IsDeleted, ct);
             var settings = await db.SystemSettings.AsNoTracking().SingleOrDefaultAsync(ct) ?? new SystemSettings();
 
@@ -126,7 +168,9 @@ public sealed class CatalogReadCache(IMemoryCache cache)
                 shelfBooks.Count,
                 availableTitles,
                 totalReaders,
-                settings);
+                settings,
+                booksById,
+                ratingsByBookId);
 
             cache.Set(SnapshotKey, snapshot, SnapshotTtl);
             return snapshot;

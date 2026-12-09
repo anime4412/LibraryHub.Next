@@ -16,12 +16,19 @@ public static class InitialCatalogSeeder
 
         var env = services.GetRequiredService<IWebHostEnvironment>();
         var seedFilePath = Path.Combine(env.ContentRootPath, "SeedData", "catalog-seed.json");
-        await SeedFromFileAsync(db, seedFilePath);
+        await SeedFromFileAsync(db, seedFilePath, env.WebRootPath);
     }
+
+    public static Task SeedFromFileAsync(
+        LibraryDbContext db,
+        string seedFilePath,
+        CancellationToken ct = default) =>
+        SeedFromFileAsync(db, seedFilePath, webRootPath: null, ct);
 
     public static async Task SeedFromFileAsync(
         LibraryDbContext db,
         string seedFilePath,
+        string? webRootPath,
         CancellationToken ct = default)
     {
         if (!await db.SystemSettings.AnyAsync(ct))
@@ -76,7 +83,10 @@ public static class InitialCatalogSeeder
         }
 
         if (await db.Books.AnyAsync(ct))
+        {
+            await SyncSeededLocalMediaPathsAsync(db, snapshot, webRootPath, ct);
             return;
+        }
 
         var categoryMap = new Dictionary<int, Category>();
         var existingCategories = await db.Categories.Where(x => !x.IsDeleted).ToListAsync(ct);
@@ -197,6 +207,96 @@ public static class InitialCatalogSeeder
         }
 
         await db.SaveChangesAsync(ct);
+    }
+
+    public static async Task<int> SyncSeededLocalMediaPathsAsync(
+        LibraryDbContext db,
+        string seedFilePath,
+        string? webRootPath,
+        CancellationToken ct = default)
+    {
+        if (!File.Exists(seedFilePath))
+            return 0;
+
+        var json = await File.ReadAllTextAsync(seedFilePath, ct);
+        var snapshot = JsonSerializer.Deserialize<CatalogSeedSnapshot>(json, JsonOptions);
+        if (snapshot is null)
+            return 0;
+
+        return await SyncSeededLocalMediaPathsAsync(db, snapshot, webRootPath, ct);
+    }
+
+    private static async Task<int> SyncSeededLocalMediaPathsAsync(
+        LibraryDbContext db,
+        CatalogSeedSnapshot snapshot,
+        string? webRootPath,
+        CancellationToken ct)
+    {
+        var updated = 0;
+
+        bool LocalAssetExists(string webPath)
+        {
+            if (string.IsNullOrWhiteSpace(webRootPath))
+                return true;
+            var rel = webPath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+            return File.Exists(Path.Combine(webRootPath, rel));
+        }
+
+        var seedCategories = (snapshot.Categories ?? [])
+            .Where(c => !string.IsNullOrWhiteSpace(c.ImagePath) && c.ImagePath.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(c => c.Name, c => c.ImagePath!, StringComparer.OrdinalIgnoreCase);
+
+        if (seedCategories.Count > 0)
+        {
+            var dbCategories = await db.Categories.Where(x => !x.IsDeleted).ToListAsync(ct);
+            foreach (var cat in dbCategories)
+            {
+                if (!seedCategories.TryGetValue(cat.Name, out var webpPath) || !LocalAssetExists(webpPath))
+                    continue;
+
+                var oldJpgPath = Path.ChangeExtension(webpPath, ".jpg");
+                if (string.IsNullOrWhiteSpace(cat.ImagePath)
+                    || string.Equals(cat.ImagePath, oldJpgPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    cat.ImagePath = webpPath;
+                    cat.UpdatedAt = DateTimeOffset.UtcNow;
+                    updated++;
+                }
+            }
+        }
+
+        var seedCovers = (snapshot.Books ?? [])
+            .Where(b => !string.IsNullOrWhiteSpace(b.Isbn)
+                && !string.IsNullOrWhiteSpace(b.CoverImagePath)
+                && b.CoverImagePath.StartsWith("/uploads/book-covers/seed-", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(b => b.Isbn, b => b.CoverImagePath!, StringComparer.OrdinalIgnoreCase);
+
+        if (seedCovers.Count > 0)
+        {
+            var isbns = seedCovers.Keys.ToList();
+            var dbBooks = await db.Books
+                .Where(x => !x.IsDeleted && isbns.Contains(x.Isbn))
+                .ToListAsync(ct);
+
+            foreach (var book in dbBooks)
+            {
+                if (!seedCovers.TryGetValue(book.Isbn, out var localWebp) || !LocalAssetExists(localWebp))
+                    continue;
+
+                if (string.IsNullOrWhiteSpace(book.CoverImagePath)
+                    || book.CoverImagePath.StartsWith("https://covers.openlibrary.org/", StringComparison.OrdinalIgnoreCase))
+                {
+                    book.CoverImagePath = localWebp;
+                    book.UpdatedAt = DateTimeOffset.UtcNow;
+                    updated++;
+                }
+            }
+        }
+
+        if (updated > 0)
+            await db.SaveChangesAsync(ct);
+
+        return updated;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
