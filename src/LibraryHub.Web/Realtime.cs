@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Claims;
 using LibraryHub.Application;
 using LibraryHub.Domain;
@@ -40,6 +41,56 @@ public sealed class SupportHub(LibraryDbContext db) : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, $"ticket:{ticketId}");
     }
     public Task LeaveTicket(int ticketId) => Groups.RemoveFromGroupAsync(Context.ConnectionId, $"ticket:{ticketId}");
+}
+
+[AllowAnonymous]
+public sealed class BlogHub : Hub
+{
+    private static readonly ConcurrentDictionary<int, ConcurrentDictionary<string, byte>> RoomConnections = new();
+    private static readonly ConcurrentDictionary<string, ConcurrentDictionary<int, byte>> ConnectionRooms = new();
+
+    public async Task JoinPost(int postId)
+    {
+        if (postId <= 0) return;
+        await Groups.AddToGroupAsync(Context.ConnectionId, $"blog:{postId}");
+        var room = RoomConnections.GetOrAdd(postId, _ => new ConcurrentDictionary<string, byte>());
+        room[Context.ConnectionId] = 0;
+        var rooms = ConnectionRooms.GetOrAdd(Context.ConnectionId, _ => new ConcurrentDictionary<int, byte>());
+        rooms[postId] = 0;
+        await Clients.Group($"blog:{postId}").SendAsync("presence", new { postId, onlineCount = Math.Max(1, room.Count) });
+    }
+
+    public async Task LeavePost(int postId)
+    {
+        if (postId <= 0) return;
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"blog:{postId}");
+        if (ConnectionRooms.TryGetValue(Context.ConnectionId, out var rooms))
+            rooms.TryRemove(postId, out _);
+        await RemoveFromRoomAndNotifyAsync(postId, Context.ConnectionId);
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        if (ConnectionRooms.TryRemove(Context.ConnectionId, out var rooms))
+        {
+            foreach (var postId in rooms.Keys)
+                await RemoveFromRoomAndNotifyAsync(postId, Context.ConnectionId);
+        }
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    private async Task RemoveFromRoomAndNotifyAsync(int postId, string connectionId)
+    {
+        if (!RoomConnections.TryGetValue(postId, out var room)) return;
+        room.TryRemove(connectionId, out _);
+        var count = room.Count;
+        if (count == 0)
+            RoomConnections.TryRemove(postId, out _);
+        await Clients.Group($"blog:{postId}").SendAsync("presence", new { postId, onlineCount = Math.Max(1, count) });
+    }
+
+    public static int GetOnlineCount(int postId) =>
+        RoomConnections.TryGetValue(postId, out var room) ? Math.Max(1, room.Count) : 1;
 }
 
 public sealed class SignalRRealtimeGateway(IHubContext<NotificationHub> hub) : IRealtimeGateway

@@ -23,7 +23,8 @@
     "/me/fines": "Khoản phạt",
     "/me/profile": "Hồ sơ cá nhân",
     "/support": "Trung tâm hỗ trợ",
-    "/help": "Hướng dẫn",
+    "/blog": "Blog & Thảo luận",
+    "/help": "Blog & Thảo luận",
     "/login": "Đăng nhập ngay"
   };
 
@@ -61,7 +62,7 @@
           role: "model",
           text: "Xin chào! Mình là **Trợ lý Thư viện AI**. Bạn có thể trò chuyện tự nhiên để tìm sách theo tâm trạng, hỏi nội dung sách, kiểm tra hạn trả/điểm uy tín của bạn, hoặc bấm **Yêu cầu hỗ trợ** để nhắn trực tiếp nhân viên.",
           books: [],
-          actions: ["/#catalog", "/help"],
+          actions: ["/#catalog", "/blog"],
           followUps: [
             "Tâm trạng hôm nay hơi mệt, gợi ý sách chữa lành",
             "Kho sách có cuốn nào về lập trình đáng đọc?",
@@ -219,8 +220,10 @@
         : "";
 
       const actionsHtml = !isUser && Array.isArray(msg.actions) && msg.actions.length > 0
-        ? `<div class="lh-chat-actions">${msg.actions.map((url) => `
-            <a class="lh-chat-action" href="${escapeHtml(url)}">${escapeHtml(actionLabel(url))}</a>`).join("")}</div>`
+        ? `<div class="lh-chat-actions">${msg.actions.map((url) => {
+            const safeUrl = url === "/help" ? "/blog" : url;
+            return `<a class="lh-chat-action" href="${escapeHtml(safeUrl)}">${escapeHtml(actionLabel(safeUrl))}</a>`;
+          }).join("")}</div>`
         : "";
 
       const followUpsHtml = !isUser && !isStreaming && !state.supportMode && idx === lastIdx && Array.isArray(msg.followUps) && msg.followUps.length > 0

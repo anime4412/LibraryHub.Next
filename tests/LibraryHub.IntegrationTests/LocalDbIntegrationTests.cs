@@ -44,7 +44,10 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await using (var migrationDb = NewDb())
+        {
             await migrationDb.Database.MigrateAsync(TestContext.Current.CancellationToken);
+            await BlogSchemaInitializer.EnsureSchemaAsync(migrationDb, TestContext.Current.CancellationToken);
+        }
 
         factory = new LocalDbWebFactory(Connection);
         _ = factory.Services;
@@ -1261,35 +1264,18 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Help_center_changes_content_and_links_by_role()
+    public async Task Help_route_redirects_to_public_blog_discussion_portal()
     {
         var ct = TestContext.Current.CancellationToken;
         using var anonymous = Client();
-        Assert.Equal(HttpStatusCode.Redirect, (await anonymous.GetAsync("/help", ct)).StatusCode);
+        var helpResponse = await anonymous.GetAsync("/help", ct);
+        Assert.Equal(HttpStatusCode.Redirect, helpResponse.StatusCode);
+        Assert.Equal("/blog", helpResponse.Headers.Location?.ToString());
 
-        using var reader = await LoginAsync(ReaderEmail, ReaderPassword);
-        var readerHtml = WebUtility.HtmlDecode(
-            await (await reader.GetAsync("/help", ct)).Content.ReadAsStringAsync(ct));
-        Assert.Contains("Trung tâm trợ giúp · Độc giả", readerHtml);
-        Assert.Contains("href=\"/me/cart\"", readerHtml);
-        Assert.DoesNotContain("href=\"/admin/audit-logs\"", readerHtml);
-        Assert.DoesNotContain("href=\"/admin/rbac\"", readerHtml);
-
-        using var staff = await LoginAsync(StaffEmail, StaffPassword);
-        var staffHtml = WebUtility.HtmlDecode(
-            await (await staff.GetAsync("/help", ct)).Content.ReadAsStringAsync(ct));
-        Assert.Contains("Trung tâm trợ giúp · Nhân viên", staffHtml);
-        Assert.Contains("Trạng thái nghiệp vụ", staffHtml);
-        Assert.DoesNotContain("href=\"/admin/audit-logs\"", staffHtml);
-        Assert.DoesNotContain("href=\"/admin/rbac\"", staffHtml);
-
-        using var admin = await LoginAsync(AdminEmail, AdminPassword);
-        var adminHtml = WebUtility.HtmlDecode(
-            await (await admin.GetAsync("/help", ct)).Content.ReadAsStringAsync(ct));
-        Assert.Contains("Trung tâm trợ giúp · Quản trị viên", adminHtml);
-        Assert.Contains("href=\"/admin/audit-logs\"", adminHtml);
-        Assert.DoesNotContain("href=\"/admin/rbac\"", adminHtml);
-        Assert.Contains("Cảnh báo an toàn", adminHtml);
+        var blogResponse = await anonymous.GetAsync("/blog", ct);
+        Assert.Equal(HttpStatusCode.OK, blogResponse.StatusCode);
+        var blogHtml = WebUtility.HtmlDecode(await blogResponse.Content.ReadAsStringAsync(ct));
+        Assert.Contains("Blog & Phòng Thảo Luận Sách", blogHtml);
     }
 
     [Fact]

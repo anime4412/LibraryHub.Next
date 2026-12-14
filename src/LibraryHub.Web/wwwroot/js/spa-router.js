@@ -36,6 +36,7 @@
   };
 
   const getCachedPage = (key) => {
+    if (String(key || "").toLowerCase().startsWith("/blog")) return null;
     const entry = prefetchCache.get(key);
     if (!entry) return null;
     if (Date.now() - entry.ts > PREFETCH_TTL_MS) {
@@ -246,6 +247,7 @@
     let url;
     try { url = new URL(href, location.origin); } catch { return; }
     if (!isEligibleUrl(url)) return;
+    if (url.pathname.toLowerCase().startsWith("/blog")) return;
     const key = normalizeKey(url);
     if (key === `${location.pathname}${location.search}` || getCachedPage(key)) return;
     fetch(url.href, {

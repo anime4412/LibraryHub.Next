@@ -48,6 +48,9 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<PaymentWebhookLog> PaymentWebhookLogs => Set<PaymentWebhookLog>();
     public DbSet<EmailDispatchLog> EmailDispatchLogs => Set<EmailDispatchLog>();
+    public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
+    public DbSet<BlogChatMessage> BlogChatMessages => Set<BlogChatMessage>();
+    public DbSet<BlogPostLike> BlogPostLikes => Set<BlogPostLike>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -276,6 +279,38 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             x.Property(y => y.Subject).HasMaxLength(250);
             x.Property(y => y.BodyPreview).HasMaxLength(2000);
             x.Property(y => y.ErrorMessage).HasMaxLength(400);
+        });
+        b.Entity<BlogPost>(x =>
+        {
+            x.HasIndex(y => new { y.IsDeleted, y.IsPinned, y.LastActivityAt });
+            x.HasIndex(y => y.Topic);
+            x.HasIndex(y => y.AuthorAccountId);
+            x.HasIndex(y => y.BookId);
+            x.Property(y => y.AuthorDisplayName).HasMaxLength(160);
+            x.Property(y => y.AuthorRoleLabel).HasMaxLength(40);
+            x.Property(y => y.Topic).HasMaxLength(60);
+            x.Property(y => y.Title).HasMaxLength(220);
+            x.Property(y => y.Content).HasMaxLength(12000);
+            x.Property(y => y.ImageUrl).HasMaxLength(2048);
+            x.HasOne(y => y.Book).WithMany().HasForeignKey(y => y.BookId).OnDelete(DeleteBehavior.SetNull);
+            x.HasOne<LibraryUser>().WithMany().HasForeignKey(y => y.AuthorAccountId).OnDelete(DeleteBehavior.NoAction);
+            x.HasMany(y => y.Messages).WithOne().HasForeignKey(y => y.BlogPostId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<BlogChatMessage>(x =>
+        {
+            x.HasIndex(y => new { y.BlogPostId, y.IsDeleted, y.CreatedAt });
+            x.Property(y => y.SenderDisplayName).HasMaxLength(160);
+            x.Property(y => y.SenderRoleLabel).HasMaxLength(40);
+            x.Property(y => y.Content).HasMaxLength(1500);
+            x.Property(y => y.ReplyToAuthorName).HasMaxLength(160);
+            x.Property(y => y.ReplyToPreview).HasMaxLength(220);
+            x.HasOne<LibraryUser>().WithMany().HasForeignKey(y => y.SenderAccountId).OnDelete(DeleteBehavior.NoAction);
+        });
+        b.Entity<BlogPostLike>(x =>
+        {
+            x.HasIndex(y => new { y.BlogPostId, y.AccountId }).IsUnique();
+            x.HasOne<BlogPost>().WithMany().HasForeignKey(y => y.BlogPostId).OnDelete(DeleteBehavior.Cascade);
+            x.HasOne<LibraryUser>().WithMany().HasForeignKey(y => y.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
         ConfigureRows(b);
     }

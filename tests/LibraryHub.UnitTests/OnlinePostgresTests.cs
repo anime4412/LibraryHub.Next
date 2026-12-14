@@ -345,6 +345,90 @@ public sealed class OnlinePostgresTests
         Assert.EndsWith(".webp", refreshedCat.ImagePath);
     }
 
+    [Fact]
+    public void HelpController_RedirectsToBlog()
+    {
+        var controller = new LibraryHub.Web.Controllers.HelpController();
+        var result = controller.Index();
+        var redirect = Assert.IsType<Microsoft.AspNetCore.Mvc.RedirectResult>(result);
+        Assert.Equal("/blog", redirect.Url);
+    }
+
+    [Fact]
+    public async Task BlogPosts_KeepChatRoomsIsolatedAndSoftDeleteMessagesCleanly()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"blog-rooms-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+        var ct = TestContext.Current.CancellationToken;
+
+        var accountA = Guid.NewGuid();
+        var accountB = Guid.NewGuid();
+        var postA = new BlogPost
+        {
+            AuthorAccountId = accountA,
+            AuthorDisplayName = "Lê Phú An",
+            AuthorRoleLabel = "Độc giả",
+            Topic = "Review sách",
+            Title = "Review Dune bản mới",
+            Content = "Một cuốn khoa học viễn tưởng rất đáng đọc tại thư viện."
+        };
+        var postB = new BlogPost
+        {
+            AuthorAccountId = accountB,
+            AuthorDisplayName = "Lê Văn Hùng",
+            AuthorRoleLabel = "Thủ thư",
+            Topic = "Thảo luận",
+            Title = "Góc đọc cuối tuần",
+            Content = "Mọi người cuối tuần này đang đọc thể loại nào cùng chia sẻ nhé."
+        };
+        db.BlogPosts.AddRange(postA, postB);
+        await db.SaveChangesAsync(ct);
+
+        var msgA1 = new BlogChatMessage
+        {
+            BlogPostId = postA.Id,
+            SenderAccountId = accountA,
+            SenderDisplayName = "Lê Phú An",
+            SenderRoleLabel = "Độc giả",
+            Content = "Ai đọc xong chương 1 chưa?"
+        };
+        var msgB1 = new BlogChatMessage
+        {
+            BlogPostId = postB.Id,
+            SenderAccountId = accountB,
+            SenderDisplayName = "Lê Văn Hùng",
+            SenderRoleLabel = "Thủ thư",
+            Content = "Phòng B đang thảo luận sách kỹ năng."
+        };
+        db.BlogChatMessages.AddRange(msgA1, msgB1);
+        postA.MessageCount = 1;
+        postB.MessageCount = 1;
+        await db.SaveChangesAsync(ct);
+
+        var postAMessages = await db.BlogChatMessages.AsNoTracking()
+            .Where(m => m.BlogPostId == postA.Id && !m.IsDeleted)
+            .ToListAsync(ct);
+        var postBMessages = await db.BlogChatMessages.AsNoTracking()
+            .Where(m => m.BlogPostId == postB.Id && !m.IsDeleted)
+            .ToListAsync(ct);
+
+        Assert.Single(postAMessages);
+        Assert.Equal("Ai đọc xong chương 1 chưa?", postAMessages[0].Content);
+        Assert.Single(postBMessages);
+        Assert.Equal("Phòng B đang thảo luận sách kỹ năng.", postBMessages[0].Content);
+
+        msgA1.IsDeleted = true;
+        msgA1.DeletedAt = DateTimeOffset.UtcNow;
+        postA.MessageCount = Math.Max(0, postA.MessageCount - 1);
+        await db.SaveChangesAsync(ct);
+
+        Assert.Empty(await db.BlogChatMessages.Where(m => m.BlogPostId == postA.Id && !m.IsDeleted).ToListAsync(ct));
+        Assert.Equal(0, postA.MessageCount);
+        Assert.Equal(1, postB.MessageCount);
+    }
+
     private sealed class StubHttpClientFactory : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => new();

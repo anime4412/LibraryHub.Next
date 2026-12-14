@@ -1,0 +1,240 @@
+@model LibraryHub.Web.Models.BlogPostDetailViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var authorInitial = string.IsNullOrWhiteSpace(Model.AuthorDisplayName) ? "L" : Model.AuthorDisplayName.Trim()[..1].ToUpperInvariant();
+    string RoleBadgeClass(string role) => role switch
+    {
+        "Quản trị viên" => "is-admin",
+        "Thủ thư" => "is-staff",
+        _ => "is-reader"
+    };
+    var paragraphs = Model.Content
+        .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+
+<section class="shell blog-detail-page"
+         data-blog-post-id="@Model.Id"
+         data-current-account-id="@(Model.CurrentAccountId?.ToString() ?? "")"
+         data-is-auth="@(Model.IsAuthenticated ? "true" : "false")"
+         data-is-moderator="@(Model.IsModerator ? "true" : "false")"
+         data-can-manage="@(Model.CanManagePost ? "true" : "false")"
+         data-is-locked="@(Model.IsChatLocked ? "true" : "false")">
+
+    <nav class="blog-breadcrumb" aria-label="Đường dẫn">
+        <a href="/blog" class="blog-back-link">← Quay lại Blog &amp; Phòng thảo luận</a>
+        <span aria-hidden="true">/</span>
+        <span>@Model.Topic</span>
+    </nav>
+
+    <div id="blog-detail-message" class="alert" hidden></div>
+
+    <div class="blog-room-shell">
+        <article class="blog-article-pane">
+            <header class="blog-article-head">
+                <div class="blog-card-badges">
+                    <span id="blog-pinned-badge" class="blog-pin-badge" hidden="@(!Model.IsPinned)">Ghim nổi bật</span>
+                    <span class="blog-topic-tag">@Model.Topic</span>
+                    <span id="blog-locked-badge" class="blog-lock-tag" hidden="@(!Model.IsChatLocked)">Phòng chat đã khóa</span>
+                </div>
+                <h1>@Model.Title</h1>
+                <div class="blog-article-meta">
+                    <div class="blog-author">
+                        <span class="blog-avatar" aria-hidden="true">@authorInitial</span>
+                        <div class="blog-author-meta">
+                            <strong>@Model.AuthorDisplayName</strong>
+                            <span class="blog-role-badge @RoleBadgeClass(Model.AuthorRoleLabel)">@Model.AuthorRoleLabel</span>
+                        </div>
+                    </div>
+                    <div class="blog-article-numbers">
+                        <span>Đăng lúc @Model.CreatedAt.ToLocalTime().ToString("HH:mm dd/MM/yyyy")</span>
+                        <span>·</span>
+                        <span>@Model.ViewCount lượt xem</span>
+                    </div>
+                </div>
+            </header>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <figure class="blog-article-cover">
+                    <img src="@Model.ImageUrl" alt="@Model.Title" />
+                </figure>
+            }
+
+            <div class="blog-article-body">
+                @foreach (var para in paragraphs)
+                {
+                    <p>@para</p>
+                }
+            </div>
+
+            @if (Model.AttachedBook is not null)
+            {
+                <aside class="blog-attached-book" aria-label="Sách đang thảo luận">
+                    <div class="blog-attached-book-media">
+                        @if (!string.IsNullOrWhiteSpace(Model.AttachedBook.CoverImagePath))
+                        {
+                            <img src="@Model.AttachedBook.CoverImagePath" alt="@Model.AttachedBook.Title" />
+                        }
+                        else
+                        {
+                            <span class="blog-book-chip-ph" aria-hidden="true">S</span>
+                        }
+                    </div>
+                    <div class="blog-attached-book-info">
+                        <span class="eyebrow">SÁCH ĐÍNH KÈM TRONG THƯ VIỆN</span>
+                        <h3><a href="/books/@Model.AttachedBook.Id">@Model.AttachedBook.Title</a></h3>
+                        <p>@Model.AttachedBook.Author · @Model.AttachedBook.Category</p>
+                        <div class="blog-attached-book-actions">
+                            <span class="blog-stock-pill @(Model.AttachedBook.AvailableQuantity > 0 ? "is-available" : "is-out")">
+                                @(Model.AttachedBook.AvailableQuantity > 0 ? $"Còn sẵn {Model.AttachedBook.AvailableQuantity} cuốn" : "Tạm hết · Nhận đặt trước")
+                            </span>
+                            <a class="button button-small button-secondary" href="/books/@Model.AttachedBook.Id">Xem chi tiết</a>
+                            @if (Model.AttachedBook.AvailableQuantity > 0 && !Model.IsModerator)
+                            {
+                                <button type="button" class="button button-small" data-add-to-cart="@Model.AttachedBook.Id">+ Giỏ mượn</button>
+                            }
+                        </div>
+                    </div>
+                </aside>
+            }
+
+            <div class="blog-article-actions">
+                <button type="button"
+                        id="blog-like-btn"
+                        class="button button-small @(Model.IsLikedByMe ? "" : "button-secondary")"
+                        data-liked="@(Model.IsLikedByMe ? "true" : "false")"
+                        @(Model.IsAuthenticated ? null : "data-require-login=\"true\"")>
+                    ♥ <span id="blog-like-count">@Model.LikeCount</span> Thích bài viết
+                </button>
+
+                @if (Model.IsModerator)
+                {
+                    <button type="button" id="blog-pin-btn" class="button button-small button-secondary" data-pinned="@(Model.IsPinned ? "true" : "false")">
+                        @(Model.IsPinned ? "Bỏ ghim" : "Ghim bài")
+                    </button>
+                }
+
+                @if (Model.CanManagePost)
+                {
+                    <button type="button" id="blog-lock-btn" class="button button-small button-secondary" data-locked="@(Model.IsChatLocked ? "true" : "false")">
+                        @(Model.IsChatLocked ? "Mở lại chat" : "Khóa chat")
+                    </button>
+                    <button type="button" id="blog-delete-post-btn" class="button button-small danger-button">
+                        Xóa bài
+                    </button>
+                }
+            </div>
+
+            @if (Model.RelatedPosts.Count > 0)
+            {
+                <section class="blog-related">
+                    <h3>Các phòng thảo luận khác</h3>
+                    <div class="blog-related-list">
+                        @foreach (var item in Model.RelatedPosts)
+                        {
+                            <a class="blog-related-item" href="/blog/@item.Id">
+                                <div>
+                                    <span class="blog-topic-tag">@item.Topic</span>
+                                    <strong>@item.Title</strong>
+                                </div>
+                                <small>💬 @item.MessageCount</small>
+                            </a>
+                        }
+                    </div>
+                </section>
+            }
+        </article>
+
+        <aside class="blog-chat-pane" aria-label="Phòng thảo luận trực tuyến riêng của bài viết">
+            <header class="blog-chat-head">
+                <div>
+                    <span class="blog-chat-kicker">
+                        <span class="blog-live-pulse" aria-hidden="true"></span>
+                        PHÒNG THẢO LUẬN RIÊNG · TRỰC TUYẾN
+                    </span>
+                    <h2>Đoạn chat của chủ đề này</h2>
+                </div>
+                <div class="blog-chat-head-stats">
+                    <span id="blog-online-count" class="blog-online-pill">@Model.OnlineCount đang xem</span>
+                    <span class="blog-count-pill"><span id="blog-message-count">@Model.MessageCount</span> tin nhắn</span>
+                </div>
+            </header>
+
+            <div id="blog-chat-list" class="blog-chat-list" aria-live="polite">
+                @if (Model.Messages.Count == 0)
+                {
+                    <div id="blog-chat-empty" class="blog-chat-empty">
+                        <p>Chưa có tin nhắn nào trong phòng này. Hãy mở lời đầu tiên để khởi động cuộc thảo luận!</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var msg in Model.Messages)
+                    {
+                        var isMine = Model.CurrentAccountId.HasValue && msg.SenderAccountId == Model.CurrentAccountId.Value;
+                        <div class="blog-msg @(isMine ? "is-mine" : null)" data-msg-id="@msg.Id" data-author="@msg.SenderDisplayName">
+                            <div class="blog-msg-head">
+                                <strong>@msg.SenderDisplayName</strong>
+                                <span class="blog-role-badge @RoleBadgeClass(msg.SenderRoleLabel)">@msg.SenderRoleLabel</span>
+                                <time datetime="@msg.CreatedAt.ToString("O")">@msg.CreatedAt.ToLocalTime().ToString("HH:mm dd/MM")</time>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(msg.ReplyToPreview))
+                            {
+                                <div class="blog-msg-quote">
+                                    <strong>Trả lời @msg.ReplyToAuthorName</strong>
+                                    <span>@msg.ReplyToPreview</span>
+                                </div>
+                            }
+                            <p class="blog-msg-text">@msg.Content</p>
+                            <div class="blog-msg-actions">
+                                @if (Model.IsAuthenticated)
+                                {
+                                    <button type="button" class="blog-msg-action-btn js-blog-reply" data-reply-id="@msg.Id" data-reply-author="@msg.SenderDisplayName" data-reply-preview="@msg.Content">Trả lời</button>
+                                }
+                                @if (msg.CanDelete)
+                                {
+                                    <button type="button" class="blog-msg-action-btn is-danger js-blog-delete-msg" data-msg-id="@msg.Id">Xóa</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+
+            <div id="blog-reply-bar" class="blog-reply-bar" hidden>
+                <div>
+                    <small>Đang trả lời <strong id="blog-reply-author"></strong></small>
+                    <span id="blog-reply-preview"></span>
+                </div>
+                <button type="button" id="blog-reply-cancel" class="icon-button" aria-label="Hủy trả lời">×</button>
+            </div>
+
+            <footer class="blog-chat-foot">
+                <div id="blog-chat-locked-notice" class="blog-chat-notice" hidden="@(!Model.IsChatLocked || Model.CanManagePost)">
+                    Phòng thảo luận này đã được chủ bài viết hoặc thủ thư khóa tin nhắn mới.
+                </div>
+
+                @if (Model.IsAuthenticated)
+                {
+                    <form id="blog-chat-form" class="blog-chat-form" hidden="@(Model.IsChatLocked && !Model.CanManagePost)">
+                        <input type="hidden" id="blog-reply-to-id" name="replyToMessageId" value="" />
+                        <textarea id="blog-chat-input" name="content" rows="2" maxlength="1500" placeholder="Nhắn tin thảo luận vào phòng này… (Enter để gửi, Shift+Enter xuống dòng)" required></textarea>
+                        <button type="submit" id="blog-chat-send" class="button button-small">Gửi</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="blog-guest-cta">
+                        <p>Đăng nhập để tham gia nhắn tin trực tuyến trong phòng thảo luận này.</p>
+                        <a class="button button-small" href="/login?returnUrl=/blog/@Model.Id">Đăng nhập ngay</a>
+                    </div>
+                }
+            </footer>
+        </aside>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/signalr-lite.js" asp-append-version="true"></script>
+    <script src="~/js/blog.js" asp-append-version="true"></script>
+}

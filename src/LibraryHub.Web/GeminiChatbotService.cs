@@ -749,6 +749,7 @@ public sealed partial class GeminiChatbotService(
         if (q.Contains("dat truoc") || q.Contains("cho")) list.Add("/me/reservations");
         if (q.Contains("phat") || q.Contains("tien")) list.Add("/me/fines");
         if (q.Contains("ho tro") || q.Contains("nhan vien")) list.Add("/support");
+        if (q.Contains("blog") || q.Contains("thao luan") || q.Contains("dien dan") || q.Contains("review")) list.Add("/blog");
         if (books.Count == 0 && !list.Contains("/#catalog", StringComparer.OrdinalIgnoreCase))
             list.Add("/#catalog");
         return list.Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();

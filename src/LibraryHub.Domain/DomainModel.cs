@@ -644,3 +644,42 @@ public sealed class EmailDispatchLog : Entity
     public string? ErrorMessage { get; set; }
     public DateTimeOffset SentAt { get; set; } = DateTimeOffset.UtcNow;
 }
+
+public sealed class BlogPost : SoftDeletableEntity
+{
+    public Guid AuthorAccountId { get; set; }
+    public required string AuthorDisplayName { get; set; }
+    public required string AuthorRoleLabel { get; set; }
+    public required string Topic { get; set; }
+    public required string Title { get; set; }
+    public required string Content { get; set; }
+    public int? BookId { get; set; }
+    public Book? Book { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? ImageDataUri { get; set; }
+    public bool IsPinned { get; set; }
+    public bool IsChatLocked { get; set; }
+    public int ViewCount { get; set; }
+    public int LikeCount { get; set; }
+    public int MessageCount { get; set; }
+    public DateTimeOffset LastActivityAt { get; set; } = DateTimeOffset.UtcNow;
+    public List<BlogChatMessage> Messages { get; set; } = [];
+}
+
+public sealed class BlogChatMessage : SoftDeletableEntity
+{
+    public int BlogPostId { get; set; }
+    public Guid SenderAccountId { get; set; }
+    public required string SenderDisplayName { get; set; }
+    public required string SenderRoleLabel { get; set; }
+    public required string Content { get; set; }
+    public int? ReplyToMessageId { get; set; }
+    public string? ReplyToAuthorName { get; set; }
+    public string? ReplyToPreview { get; set; }
+}
+
+public sealed class BlogPostLike : Entity
+{
+    public int BlogPostId { get; set; }
+    public Guid AccountId { get; set; }
+}

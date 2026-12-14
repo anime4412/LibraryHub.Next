@@ -2,6 +2,7 @@ using System.Security.Claims;
 using LibraryHub.Application;
 using LibraryHub.Domain;
 using LibraryHub.Infrastructure;
+using LibraryHub.Web.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -2003,6 +2004,390 @@ public static class Api
                 .ToListAsync(ct);
             return Results.Ok(rows);
         }).RequireAuthorization("AdministratorOnly");
+
+        MapBlogEndpoints(api);
+    }
+
+    private static void MapBlogEndpoints(RouteGroupBuilder api)
+    {
+        var blog = api.MapGroup("/blog");
+
+        blog.MapGet("/posts/{id:int}/image", async (int id, HttpContext http, LibraryDbContext db, CancellationToken ct) =>
+        {
+            var dataUri = await db.BlogPosts.AsNoTracking()
+                .Where(x => x.Id == id && !x.IsDeleted)
+                .Select(x => x.ImageDataUri)
+                .SingleOrDefaultAsync(ct);
+
+            if (string.IsNullOrWhiteSpace(dataUri) || !TryParseImageDataUri(dataUri, out var mimeType, out var bytes))
+                return Results.NotFound();
+
+            http.Response.Headers.CacheControl = "public, max-age=604800";
+            return Results.Bytes(bytes, mimeType);
+        }).AllowAnonymous();
+
+        blog.MapPost("/posts", async (
+            CreateBlogPostRequest request,
+            HttpContext http,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var actor = await ResolveBlogActorAsync(http.User, db, ct);
+            if (actor.MuteError is not null)
+                return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Tạm khóa thảo luận", detail: actor.MuteError);
+
+            var title = (request.Title ?? string.Empty).Trim();
+            var content = (request.Content ?? string.Empty).Trim();
+            var errors = new Dictionary<string, string[]>();
+            if (title.Length is < 4 or > 220)
+                errors["title"] = ["Tiêu đề bài viết cần từ 4 đến 220 ký tự."];
+            if (content.Length is < 10 or > 12000)
+                errors["content"] = ["Nội dung bài viết cần từ 10 đến 12.000 ký tự."];
+
+            int? bookId = request.BookId is > 0 ? request.BookId.Value : null;
+            if (bookId.HasValue && !await db.Books.AsNoTracking().AnyAsync(b => b.Id == bookId.Value && !b.IsDeleted, ct))
+                errors["bookId"] = ["Cuốn sách đính kèm không tồn tại hoặc đã bị xóa."];
+
+            string? safeImageUrl = null;
+            string? safeImageDataUri = null;
+            if (!string.IsNullOrWhiteSpace(request.ImageDataUri))
+            {
+                var trimmedUri = request.ImageDataUri.Trim();
+                if (trimmedUri.Length > 520_000 || !TryParseImageDataUri(trimmedUri, out _, out var imgBytes) || imgBytes.Length > 380_000)
+                    errors["image"] = ["Ảnh tải lên quá lớn hoặc không đúng định dạng (hỗ trợ JPG, PNG, WebP)."];
+                else
+                    safeImageDataUri = trimmedUri;
+            }
+            else if (!string.IsNullOrWhiteSpace(request.ImageUrl))
+            {
+                var trimmedUrl = request.ImageUrl.Trim();
+                if (!IsSafeUrl(trimmedUrl) || trimmedUrl.Length > 2048)
+                    errors["imageUrl"] = ["Đường dẫn ảnh minh họa không hợp lệ."];
+                else
+                    safeImageUrl = trimmedUrl;
+            }
+
+            if (errors.Count > 0) return ValidationProblem(errors);
+
+            var now = DateTimeOffset.UtcNow;
+            var post = new BlogPost
+            {
+                AuthorAccountId = actor.AccountId,
+                AuthorDisplayName = actor.DisplayName,
+                AuthorRoleLabel = actor.RoleLabel,
+                Topic = BlogTopics.Normalize(request.Topic),
+                Title = title,
+                Content = content,
+                BookId = bookId,
+                ImageUrl = safeImageUrl,
+                ImageDataUri = safeImageDataUri,
+                LastActivityAt = now
+            };
+            db.BlogPosts.Add(post);
+            await db.SaveChangesAsync(ct);
+
+            if (safeImageDataUri is not null)
+            {
+                post.ImageUrl = $"/api/v1/blog/posts/{post.Id}/image";
+                await db.SaveChangesAsync(ct);
+            }
+
+            await blogHub.Clients.All.SendAsync("newPost", new
+            {
+                id = post.Id,
+                title = post.Title,
+                topic = post.Topic,
+                authorDisplayName = post.AuthorDisplayName,
+                authorRoleLabel = post.AuthorRoleLabel
+            }, ct);
+
+            return Results.Ok(new { id = post.Id, url = $"/blog/{post.Id}" });
+        }).RequireAuthorization();
+
+        blog.MapPost("/posts/{id:int}/like", async (
+            int id,
+            HttpContext http,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var accountId = AccountId(http.User);
+            var post = await db.BlogPosts.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (post is null) return Results.NotFound();
+
+            var existing = await db.BlogPostLikes.SingleOrDefaultAsync(x => x.BlogPostId == id && x.AccountId == accountId, ct);
+            bool liked;
+            if (existing is null)
+            {
+                db.BlogPostLikes.Add(new BlogPostLike { BlogPostId = id, AccountId = accountId });
+                post.LikeCount += 1;
+                liked = true;
+            }
+            else
+            {
+                db.BlogPostLikes.Remove(existing);
+                post.LikeCount = Math.Max(0, post.LikeCount - 1);
+                liked = false;
+            }
+            await db.SaveChangesAsync(ct);
+            await blogHub.Clients.Group($"blog:{id}").SendAsync("postUpdated", new
+            {
+                postId = id,
+                likeCount = post.LikeCount,
+                isPinned = post.IsPinned,
+                isChatLocked = post.IsChatLocked
+            }, ct);
+            return Results.Ok(new { liked, likeCount = post.LikeCount });
+        }).RequireAuthorization();
+
+        blog.MapPost("/posts/{id:int}/pin", async (
+            int id,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var post = await db.BlogPosts.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (post is null) return Results.NotFound();
+            post.IsPinned = !post.IsPinned;
+            await db.SaveChangesAsync(ct);
+            await blogHub.Clients.Group($"blog:{id}").SendAsync("postUpdated", new
+            {
+                postId = id,
+                likeCount = post.LikeCount,
+                isPinned = post.IsPinned,
+                isChatLocked = post.IsChatLocked
+            }, ct);
+            return Results.Ok(new { isPinned = post.IsPinned });
+        }).RequireAuthorization("InternalOnly");
+
+        blog.MapPost("/posts/{id:int}/lock-chat", async (
+            int id,
+            HttpContext http,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var accountId = AccountId(http.User);
+            var post = await db.BlogPosts.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (post is null) return Results.NotFound();
+            if (!IsInternal(http.User) && post.AuthorAccountId != accountId)
+                return Results.Forbid();
+
+            post.IsChatLocked = !post.IsChatLocked;
+            await db.SaveChangesAsync(ct);
+            await blogHub.Clients.Group($"blog:{id}").SendAsync("postUpdated", new
+            {
+                postId = id,
+                likeCount = post.LikeCount,
+                isPinned = post.IsPinned,
+                isChatLocked = post.IsChatLocked
+            }, ct);
+            return Results.Ok(new { isChatLocked = post.IsChatLocked });
+        }).RequireAuthorization();
+
+        blog.MapDelete("/posts/{id:int}", async (
+            int id,
+            HttpContext http,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var accountId = AccountId(http.User);
+            var post = await db.BlogPosts.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (post is null) return Results.NotFound();
+            if (!IsInternal(http.User) && post.AuthorAccountId != accountId)
+                return Results.Forbid();
+
+            post.IsDeleted = true;
+            post.DeletedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+            await blogHub.Clients.Group($"blog:{id}").SendAsync("postDeleted", new { postId = id }, ct);
+            return Results.Ok(new { deleted = true });
+        }).RequireAuthorization();
+
+        blog.MapPost("/posts/{id:int}/messages", async (
+            int id,
+            CreateBlogMessageRequest request,
+            HttpContext http,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var actor = await ResolveBlogActorAsync(http.User, db, ct);
+            if (actor.MuteError is not null)
+                return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Tạm khóa thảo luận", detail: actor.MuteError);
+
+            var post = await db.BlogPosts.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (post is null) return Results.NotFound();
+            if (post.IsChatLocked && !actor.IsModerator && post.AuthorAccountId != actor.AccountId)
+                return Results.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Phòng chat đã khóa",
+                    detail: "Phòng thảo luận này đã được đóng tin nhắn mới.");
+
+            var content = (request.Content ?? string.Empty).Trim();
+            if (content.Length is < 1 or > 1500)
+                return ValidationProblem(new Dictionary<string, string[]> { ["content"] = ["Tin nhắn cần từ 1 đến 1.500 ký tự."] });
+
+            int? replyId = null;
+            string? replyAuthor = null;
+            string? replyPreview = null;
+            if (request.ReplyToMessageId is > 0)
+            {
+                var target = await db.BlogChatMessages.AsNoTracking()
+                    .SingleOrDefaultAsync(m => m.Id == request.ReplyToMessageId.Value && m.BlogPostId == id && !m.IsDeleted, ct);
+                if (target is not null)
+                {
+                    replyId = target.Id;
+                    replyAuthor = target.SenderDisplayName;
+                    var flat = target.Content.Replace("\r", " ").Replace("\n", " ").Trim();
+                    replyPreview = flat.Length <= 140 ? flat : flat[..139].TrimEnd() + "…";
+                }
+            }
+
+            var message = new BlogChatMessage
+            {
+                BlogPostId = id,
+                SenderAccountId = actor.AccountId,
+                SenderDisplayName = actor.DisplayName,
+                SenderRoleLabel = actor.RoleLabel,
+                Content = content,
+                ReplyToMessageId = replyId,
+                ReplyToAuthorName = replyAuthor,
+                ReplyToPreview = replyPreview
+            };
+            db.BlogChatMessages.Add(message);
+            post.MessageCount += 1;
+            post.LastActivityAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(ct);
+
+            var dto = new
+            {
+                id = message.Id,
+                blogPostId = id,
+                senderAccountId = message.SenderAccountId,
+                senderDisplayName = message.SenderDisplayName,
+                senderRoleLabel = message.SenderRoleLabel,
+                content = message.Content,
+                replyToMessageId = message.ReplyToMessageId,
+                replyToAuthorName = message.ReplyToAuthorName,
+                replyToPreview = message.ReplyToPreview,
+                createdAt = message.CreatedAt,
+                messageCount = post.MessageCount
+            };
+            await blogHub.Clients.Group($"blog:{id}").SendAsync("message", dto, ct);
+            return Results.Ok(dto);
+        }).RequireAuthorization();
+
+        blog.MapDelete("/posts/{postId:int}/messages/{messageId:int}", async (
+            int postId,
+            int messageId,
+            HttpContext http,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var accountId = AccountId(http.User);
+            var post = await db.BlogPosts.SingleOrDefaultAsync(x => x.Id == postId && !x.IsDeleted, ct);
+            if (post is null) return Results.NotFound();
+            var message = await db.BlogChatMessages.SingleOrDefaultAsync(
+                x => x.Id == messageId && x.BlogPostId == postId && !x.IsDeleted, ct);
+            if (message is null) return Results.NotFound();
+
+            var canDelete = IsInternal(http.User)
+                || post.AuthorAccountId == accountId
+                || message.SenderAccountId == accountId;
+            if (!canDelete) return Results.Forbid();
+
+            message.IsDeleted = true;
+            message.DeletedAt = DateTimeOffset.UtcNow;
+            post.MessageCount = Math.Max(0, post.MessageCount - 1);
+            await db.SaveChangesAsync(ct);
+
+            await blogHub.Clients.Group($"blog:{postId}").SendAsync("messageDeleted", new
+            {
+                id = messageId,
+                messageCount = post.MessageCount
+            }, ct);
+            return Results.Ok(new { deleted = true, messageCount = post.MessageCount });
+        }).RequireAuthorization();
+    }
+
+    private sealed record BlogActor(Guid AccountId, string DisplayName, string RoleLabel, bool IsModerator, string? MuteError);
+
+    private static async Task<BlogActor> ResolveBlogActorAsync(ClaimsPrincipal user, LibraryDbContext db, CancellationToken ct)
+    {
+        var accountId = AccountId(user);
+        var isAdmin = user.IsInRole("Administrator");
+        var isStaff = user.IsInRole("Staff");
+        var isModerator = isAdmin || isStaff;
+        var roleLabel = isAdmin ? "Quản trị viên" : isStaff ? "Thủ thư" : "Độc giả";
+
+        string? displayName = null;
+        string? muteError = null;
+
+        if (isModerator)
+        {
+            displayName = await (from sa in db.StaffAccounts.AsNoTracking()
+                                 join e in db.Employees.AsNoTracking() on sa.EmployeeId equals e.Id
+                                 where sa.UserAccountId == accountId && !e.IsDeleted
+                                 select e.FullName).FirstOrDefaultAsync(ct);
+        }
+        else
+        {
+            var reader = await db.Readers.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.UserAccountId == accountId && !x.IsDeleted, ct);
+            if (reader is not null)
+            {
+                displayName = reader.FullName;
+                if (reader.CommentLockMode == CommentLockMode.Permanent)
+                    muteError = "Tài khoản của bạn đang bị khóa quyền bình luận và thảo luận vĩnh viễn.";
+                else if (reader.CommentLockMode == CommentLockMode.Temporary
+                    && reader.CommentBlockedUntil.HasValue
+                    && reader.CommentBlockedUntil.Value > DateTimeOffset.UtcNow)
+                    muteError = $"Tài khoản của bạn đang tạm khóa thảo luận đến {reader.CommentBlockedUntil.Value.ToLocalTime():dd/MM/yyyy HH:mm}.";
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            displayName = await db.Users.AsNoTracking()
+                .Where(x => x.Id == accountId)
+                .Select(x => x.DisplayName)
+                .SingleOrDefaultAsync(ct);
+        }
+
+        if (string.IsNullOrWhiteSpace(displayName))
+            displayName = user.Identity?.Name ?? "Thành viên LibraryHub";
+
+        return new BlogActor(accountId, displayName.Trim(), roleLabel, isModerator, muteError);
+    }
+
+    private static bool TryParseImageDataUri(string dataUri, out string mimeType, out byte[] bytes)
+    {
+        mimeType = string.Empty;
+        bytes = [];
+        if (!dataUri.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var commaIndex = dataUri.IndexOf(',');
+        if (commaIndex <= 0) return false;
+        var header = dataUri[5..commaIndex];
+        if (!header.EndsWith(";base64", StringComparison.OrdinalIgnoreCase))
+            return false;
+        mimeType = header[..^7].ToLowerInvariant();
+        if (mimeType is not ("image/webp" or "image/jpeg" or "image/jpg" or "image/png"))
+            return false;
+        if (mimeType == "image/jpg") mimeType = "image/jpeg";
+        try
+        {
+            bytes = Convert.FromBase64String(dataUri[(commaIndex + 1)..]);
+            return bytes.Length > 0;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     private static Guid AccountId(ClaimsPrincipal user) =>
@@ -2286,3 +2671,5 @@ public sealed record PermissionOverride(PermissionEffect Effect);
 public sealed record BroadcastRequest(string Title, string Message, string? Link);
 public sealed record SimulateWebhookRequest(string Provider, decimal Amount, string Content, string? ReferenceCode);
 public sealed record TestEmailRequest(string RecipientEmail);
+public sealed record CreateBlogPostRequest(string Title, string? Topic, string Content, int? BookId, string? ImageUrl, string? ImageDataUri);
+public sealed record CreateBlogMessageRequest(string Content, int? ReplyToMessageId = null);

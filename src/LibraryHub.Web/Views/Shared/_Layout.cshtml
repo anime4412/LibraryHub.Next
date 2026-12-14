@@ -28,6 +28,7 @@
     <style>@@import url('@Url.Content("~/lib/bootstrap/dist/css/bootstrap.min.css")') layer(bootstrap);</style>
     <link rel="stylesheet" href="~/css/design-system.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/atelier-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/blog.css" asp-append-version="true" />
 </head>
 <body>
     <div id="nav-progress-bar" class="nav-progress-bar" aria-hidden="true"></div>
@@ -47,7 +48,7 @@
                     Hỗ trợ độc giả
                 </a>
                 <span class="pp-sep" aria-hidden="true">|</span>
-                <a href="/help">Hướng dẫn</a>
+                <a href="/blog">Blog &amp; Thảo luận</a>
             </span>
         </div>
     </div>
@@ -83,7 +84,7 @@
                 {
                     <a class="@(path.StartsWith("/notifications") ? "active" : null)" href="/notifications">THÔNG BÁO</a>
                 }
-                <a class="@(path.StartsWith("/help") ? "active" : null)" href="/help">HƯỚNG DẪN</a>
+                <a class="@(path.StartsWith("/blog", StringComparison.OrdinalIgnoreCase) ? "active" : null)" href="/blog">BLOG</a>
             </nav>
 
             <div class="header-actions">
@@ -203,9 +204,9 @@
             </div>
 
             <div>
-                <h3>HỖ TRỢ</h3>
+                <h3>HỖ TRỢ &amp; CỘNG ĐỒNG</h3>
                 <ul>
-                    <li><a href="/help">Hướng dẫn mượn trả</a></li>
+                    <li><a href="/blog">Blog &amp; Thảo luận</a></li>
                     <li><a href="/me/cart">Giỏ mượn sách</a></li>
                     <li><a href="/me">Không gian độc giả</a></li>
                     <li><a href="/support">Trung tâm hỗ trợ</a></li>
@@ -223,7 +224,7 @@
         </div>
         <div class="shell pp-footer-bottom">
             <span>© @DateTime.UtcNow.Year LibraryHub Archive. Phát triển trên ASP.NET Core .NET 10.</span>
-            <span><a href="/#catalog">Kho sách</a> · <a href="/help">Quy định thư viện</a> · <a href="/support">Liên hệ</a></span>
+            <span><a href="/#catalog">Kho sách</a> · <a href="/blog">Blog độc giả</a> · <a href="/support">Liên hệ</a></span>
         </div>
     </footer>
 

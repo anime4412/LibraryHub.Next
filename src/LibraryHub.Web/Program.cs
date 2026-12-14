@@ -296,7 +296,10 @@ try
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<LibraryDbContext>();
     if (db.Database.IsRelational())
+    {
         await db.Database.MigrateAsync();
+        await BlogSchemaInitializer.EnsureSchemaAsync(db);
+    }
     await scope.ServiceProvider.GetRequiredService<IPermissionSeeder>().SeedAsync();
     app.Logger.LogInformation("Đã đồng bộ quyền hệ thống.");
 
@@ -315,6 +318,10 @@ try
     app.Logger.LogInformation("Bắt đầu đồng bộ danh mục & đầu sách mẫu cho LibraryHub Online.");
     await InitialCatalogSeeder.SeedAsync(app.Services);
     app.Logger.LogInformation("Đã đồng bộ dữ liệu danh mục LibraryHub Online.");
+
+    app.Logger.LogInformation("Bắt đầu đồng bộ bài viết Blog & phòng thảo luận mẫu.");
+    await InitialBlogSeeder.SeedAsync(app.Services);
+    app.Logger.LogInformation("Đã đồng bộ dữ liệu Blog & thảo luận mẫu.");
 }
 catch (Exception ex)
 {
@@ -352,6 +359,7 @@ app.MapLibraryQrEndpoints();
 app.MapPaymentWebhooks();
 app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapHub<SupportHub>("/hubs/support");
+app.MapHub<BlogHub>("/hubs/blog");
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 app.MapGet("/health", () => Results.Ok(new
 {

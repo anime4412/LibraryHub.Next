@@ -1,0 +1,262 @@
+@model LibraryHub.Web.Models.BlogIndexViewModel
+@{
+    ViewData["Title"] = "Blog & Phòng thảo luận";
+    string RoleBadgeClass(string role) => role switch
+    {
+        "Quản trị viên" => "is-admin",
+        "Thủ thư" => "is-staff",
+        _ => "is-reader"
+    };
+    string FormatRelative(DateTimeOffset time)
+    {
+        var diff = DateTimeOffset.UtcNow - time;
+        if (diff.TotalMinutes < 1) return "Vừa xong";
+        if (diff.TotalMinutes < 60) return $"{(int)diff.TotalMinutes} phút trước";
+        if (diff.TotalHours < 24) return $"{(int)diff.TotalHours} giờ trước";
+        if (diff.TotalDays < 7) return $"{(int)diff.TotalDays} ngày trước";
+        return time.ToLocalTime().ToString("dd/MM/yyyy");
+    }
+}
+
+<section class="blog-hero">
+    <div class="shell blog-hero-inner">
+        <div class="blog-hero-copy">
+            <span class="eyebrow">CỘNG ĐỒNG ĐỘC GIẢ · PHÒNG CHAT TRỰC TUYẾN</span>
+            <h1>Blog &amp; Phòng Thảo Luận Sách</h1>
+            <p>Mỗi bài viết đều mở sẵn một <strong>đoạn chat riêng biệt theo thời gian thực</strong>. Hãy đăng review, gợi ý đầu sách hoặc đặt câu hỏi để mọi người cùng vào trao đổi ngay.</p>
+            <div class="blog-hero-stats">
+                <span><strong>@Model.TotalPosts</strong> chủ đề đang mở</span>
+                <span class="blog-dot" aria-hidden="true">·</span>
+                <span><strong>@Model.TotalMessages</strong> tin nhắn thảo luận</span>
+                <span class="blog-dot" aria-hidden="true">·</span>
+                <span>Cập nhật trực tiếp qua SignalR</span>
+            </div>
+        </div>
+        <div class="blog-hero-cta">
+            @if (Model.IsAuthenticated)
+            {
+                <button type="button" id="open-blog-compose" class="button blog-compose-trigger">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Đăng bài &amp; Mở phòng chat
+                </button>
+            }
+            else
+            {
+                <a class="button blog-compose-trigger" href="/login?returnUrl=/blog">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Đăng nhập để tạo bài &amp; chat
+                </a>
+                <small class="blog-hero-hint">Khách có thể đọc bài &amp; xem toàn bộ cuộc thảo luận miễn phí</small>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="shell blog-workspace">
+    <div id="blog-page-message" class="alert" hidden></div>
+
+    <div class="blog-toolbar">
+        <div class="blog-topic-pills" role="tablist" aria-label="Lọc theo chủ đề Blog">
+            <a class="blog-topic-pill @(string.IsNullOrEmpty(Model.SelectedTopic) ? "active" : null)"
+               href="/blog@(string.IsNullOrEmpty(Model.SearchQuery) ? "" : $"?q={Uri.EscapeDataString(Model.SearchQuery)}&sort={Model.Sort}")">
+                Tất cả
+            </a>
+            @foreach (var topic in LibraryHub.Web.Models.BlogTopics.All)
+            {
+                var isActive = string.Equals(Model.SelectedTopic, topic, StringComparison.OrdinalIgnoreCase);
+                var href = $"/blog?topic={Uri.EscapeDataString(topic)}&sort={Model.Sort}"
+                    + (string.IsNullOrEmpty(Model.SearchQuery) ? "" : $"&q={Uri.EscapeDataString(Model.SearchQuery)}");
+                <a class="blog-topic-pill @(isActive ? "active" : null)" href="@href">@topic</a>
+            }
+        </div>
+
+        <form class="blog-search-form" method="get" action="/blog">
+            @if (!string.IsNullOrEmpty(Model.SelectedTopic))
+            {
+                <input type="hidden" name="topic" value="@Model.SelectedTopic" />
+            }
+            <input type="search" name="q" value="@Model.SearchQuery" placeholder="Tìm chủ đề, sách hoặc tác giả bài viết…" aria-label="Tìm kiếm bài Blog" />
+            <select name="sort" aria-label="Sắp xếp bài viết" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                <option value="latest" selected="@(Model.Sort == "latest")">Hoạt động mới nhất</option>
+                <option value="popular" selected="@(Model.Sort == "popular")">Nổi bật nhất</option>
+            </select>
+            <button type="submit" class="button button-small button-secondary">Lọc</button>
+        </form>
+    </div>
+
+    @if (Model.Posts.Count == 0)
+    {
+        <div class="blog-empty-state">
+            <div class="blog-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h2>Chưa có bài thảo luận nào khớp bộ lọc</h2>
+            <p>Hãy là người đầu tiên mở một chủ đề mới và tạo phòng chat trực tuyến cho cộng đồng LibraryHub.</p>
+            <div class="blog-empty-actions">
+                @if (!string.IsNullOrEmpty(Model.SelectedTopic) || !string.IsNullOrEmpty(Model.SearchQuery))
+                {
+                    <a class="button button-small button-secondary" href="/blog">Xem tất cả bài viết</a>
+                }
+                @if (Model.IsAuthenticated)
+                {
+                    <button type="button" class="button button-small js-open-blog-compose">Đăng bài đầu tiên</button>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="blog-grid">
+            @foreach (var post in Model.Posts)
+            {
+                var initial = string.IsNullOrWhiteSpace(post.AuthorDisplayName) ? "L" : post.AuthorDisplayName.Trim()[..1].ToUpperInvariant();
+                <article class="blog-card @(post.IsPinned ? "is-pinned" : null)">
+                    <div class="blog-card-top">
+                        <div class="blog-card-badges">
+                            @if (post.IsPinned)
+                            {
+                                <span class="blog-pin-badge">Ghim nổi bật</span>
+                            }
+                            <span class="blog-topic-tag">@post.Topic</span>
+                            @if (post.IsChatLocked)
+                            {
+                                <span class="blog-lock-tag">Đã đóng chat</span>
+                            }
+                        </div>
+                        <time class="blog-time" datetime="@post.LastActivityAt.ToString("O")">@FormatRelative(post.LastActivityAt)</time>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(post.ImageUrl))
+                    {
+                        <a class="blog-card-thumb" href="/blog/@post.Id">
+                            <img src="@post.ImageUrl" alt="@post.Title" loading="lazy" />
+                        </a>
+                    }
+
+                    <h2 class="blog-card-title">
+                        <a href="/blog/@post.Id">@post.Title</a>
+                    </h2>
+                    <p class="blog-card-excerpt">@post.Excerpt</p>
+
+                    @if (post.AttachedBook is not null)
+                    {
+                        <a class="blog-book-chip" href="/books/@post.AttachedBook.Id">
+                            @if (!string.IsNullOrWhiteSpace(post.AttachedBook.CoverImagePath))
+                            {
+                                <img src="@post.AttachedBook.CoverImagePath" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="blog-book-chip-ph" aria-hidden="true">S</span>
+                            }
+                            <span class="blog-book-chip-meta">
+                                <strong>@post.AttachedBook.Title</strong>
+                                <small>@post.AttachedBook.Author · @(post.AttachedBook.AvailableQuantity > 0 ? $"Còn {post.AttachedBook.AvailableQuantity} cuốn" : "Đặt trước")</small>
+                            </span>
+                        </a>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(post.LatestMessagePreview))
+                    {
+                        <div class="blog-latest-chat">
+                            <span class="blog-live-pulse" aria-hidden="true"></span>
+                            <div>
+                                <strong>@post.LatestMessageAuthor:</strong>
+                                <span>@post.LatestMessagePreview</span>
+                            </div>
+                        </div>
+                    }
+
+                    <footer class="blog-card-foot">
+                        <div class="blog-author">
+                            <span class="blog-avatar" aria-hidden="true">@initial</span>
+                            <div class="blog-author-meta">
+                                <strong>@post.AuthorDisplayName</strong>
+                                <span class="blog-role-badge @RoleBadgeClass(post.AuthorRoleLabel)">@post.AuthorRoleLabel</span>
+                            </div>
+                        </div>
+                        <div class="blog-card-stats">
+                            <span title="Lượt thích">♥ @post.LikeCount</span>
+                            <span title="Tin nhắn trong phòng chat">💬 @post.MessageCount</span>
+                            <a class="blog-enter-link" href="/blog/@post.Id">Vào thảo luận →</a>
+                        </div>
+                    </footer>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@if (Model.IsAuthenticated)
+{
+    <dialog id="blog-create-dialog" class="library-dialog blog-dialog" aria-labelledby="blog-create-title">
+        <form id="blog-create-form" class="blog-dialog-card">
+            <header class="blog-dialog-head">
+                <div>
+                    <span class="eyebrow">TẠO CHỦ ĐỀ MỚI</span>
+                    <h2 id="blog-create-title">Đăng bài Blog &amp; Mở phòng chat riêng</h2>
+                </div>
+                <button type="button" class="icon-button" data-close-blog-dialog aria-label="Đóng">×</button>
+            </header>
+
+            <div id="blog-compose-error" class="alert alert-error" hidden></div>
+
+            <div class="blog-form-grid">
+                <label class="blog-field span-2">
+                    <span>Tiêu đề bài viết <em>*</em></span>
+                    <input type="text" name="title" required minlength="4" maxlength="220" placeholder="VD: Review cuốn Dune hoặc Mở nhóm đọc sách cuối tuần…" />
+                </label>
+
+                <label class="blog-field">
+                    <span>Chủ đề</span>
+                    <select name="topic">
+                        @foreach (var topic in LibraryHub.Web.Models.BlogTopics.All)
+                        {
+                            <option value="@topic">@topic</option>
+                        }
+                    </select>
+                </label>
+
+                <label class="blog-field">
+                    <span>Đính kèm sách trong kho (tùy chọn)</span>
+                    <select name="bookId">
+                        <option value="">— Không đính kèm sách —</option>
+                        @foreach (var book in Model.CatalogBooks)
+                        {
+                            <option value="@book.Id">@book.Title — @book.Author</option>
+                        }
+                    </select>
+                </label>
+
+                <label class="blog-field span-2">
+                    <span>Nội dung bài viết &amp; lời mở đầu cuộc thảo luận <em>*</em></span>
+                    <textarea name="content" rows="5" required minlength="10" maxlength="12000" placeholder="Chia sẻ cảm nhận, trích dẫn hay câu hỏi gợi mở để mọi người vào đoạn chat bên trong thảo luận cùng bạn…"></textarea>
+                </label>
+
+                <div class="blog-field span-2">
+                    <span>Ảnh minh họa (tùy chọn — tự nén WebP siêu nhẹ hoặc dán đường dẫn ảnh)</span>
+                    <div class="blog-image-inputs">
+                        <label class="button button-small button-secondary blog-upload-btn">
+                            Chọn ảnh từ máy
+                            <input type="file" id="blog-image-file" accept="image/png,image/jpeg,image/webp" hidden />
+                        </label>
+                        <input type="url" name="imageUrl" id="blog-image-url" maxlength="2048" placeholder="Hoặc dán link ảnh https://…" />
+                    </div>
+                    <div id="blog-image-preview-wrap" class="blog-image-preview" hidden>
+                        <img id="blog-image-preview" alt="Xem trước ảnh minh họa" />
+                        <button type="button" id="blog-image-clear" class="button button-small button-secondary">Gỡ ảnh</button>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="blog-dialog-foot">
+                <button type="button" class="button button-small button-secondary" data-close-blog-dialog>Hủy</button>
+                <button type="submit" class="button button-small">Đăng bài &amp; Vào phòng chat</button>
+            </footer>
+        </form>
+    </dialog>
+}
+
+@section Scripts {
+    <script src="~/js/blog.js" asp-append-version="true"></script>
+}

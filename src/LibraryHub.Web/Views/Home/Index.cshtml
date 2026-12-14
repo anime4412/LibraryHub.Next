@@ -65,7 +65,7 @@
             <a class="rh-pill-brand" href="/" data-magnetic>LibraryHub</a>
             <a class="rh-pill-link" href="#catalog" data-magnetic>Kho sách</a>
             <a class="rh-pill-link" href="#categories" data-magnetic>Danh mục</a>
-            <a class="rh-pill-link" href="/help" data-magnetic>Trợ giúp</a>
+            <a class="rh-pill-link" href="/blog" data-magnetic>Blog</a>
             @if (User.Identity?.IsAuthenticated == true)
             {
                 <a class="rh-pill-avatar" href="@(isInternalUser ? "/admin" : "/me")" data-magnetic aria-label="@(isInternalUser ? "Trang quản trị" : "Tài khoản của tôi")" title="@(User.Identity?.Name ?? "Tài khoản")">

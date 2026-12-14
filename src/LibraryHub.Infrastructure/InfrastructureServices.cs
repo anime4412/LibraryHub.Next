@@ -231,6 +231,8 @@ public static class InfrastructureRegistration
                     maxRetryCount: 5,
                     maxRetryDelay: TimeSpan.FromSeconds(10),
                     errorCodesToAdd: null));
+            options.ConfigureWarnings(w =>
+                w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
         });
         services.AddScoped<ILibraryStore>(x => x.GetRequiredService<LibraryDbContext>());
         services.AddScoped<IPermissionSeeder, PermissionSeeder>();
