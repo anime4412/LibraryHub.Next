@@ -27,6 +27,13 @@ public sealed record BlogBookRef(
     string? CoverImagePath,
     int AvailableQuantity);
 
+public sealed record BlogLikerView(
+    Guid AccountId,
+    string DisplayName,
+    string RoleLabel,
+    DateTimeOffset LikedAt,
+    bool IsMe);
+
 public sealed record BlogPostSummaryView(
     int Id,
     string Title,
@@ -49,10 +56,12 @@ public sealed record BlogPostSummaryView(
 
 public sealed record BlogIndexViewModel(
     IReadOnlyList<BlogPostSummaryView> Posts,
+    IReadOnlyList<BlogPostSummaryView> LikedPosts,
     IReadOnlyList<BlogBookRef> CatalogBooks,
     string? SelectedTopic,
     string? SearchQuery,
     string Sort,
+    bool OnlyLiked,
     int TotalPosts,
     int TotalMessages,
     bool IsAuthenticated);
@@ -87,6 +96,9 @@ public sealed record BlogPostDetailViewModel(
     DateTimeOffset CreatedAt,
     DateTimeOffset LastActivityAt,
     BlogBookRef? AttachedBook,
+    IReadOnlyList<BlogLikerView> RecentLikers,
+    IReadOnlyList<BlogPostSummaryView> MyLikedPosts,
+    IReadOnlyList<BlogBookRef> CatalogBooks,
     IReadOnlyList<BlogChatMessageView> Messages,
     IReadOnlyList<BlogPostSummaryView> RelatedPosts,
     bool IsAuthenticated,

@@ -13,7 +13,6 @@ public static class InitialBlogSeeder
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<LibraryDbContext>();
         if (!db.Database.IsRelational()) return;
-        if (await db.BlogPosts.AnyAsync()) return;
 
         var userManager = services.GetRequiredService<UserManager<LibraryUser>>();
         var admin = await userManager.FindByEmailAsync("admin@library.com");
@@ -26,6 +25,12 @@ public static class InitialBlogSeeder
         var adminAccount = admin ?? fallbackUser;
         var librarianAccount = librarian ?? fallbackUser;
         var readerAccount = reader ?? fallbackUser;
+
+        if (await db.BlogPosts.AnyAsync())
+        {
+            await SeedInitialLikesIfEmptyAsync(db, adminAccount, librarianAccount, readerAccount);
+            return;
+        }
 
         var books = await db.Books.AsNoTracking()
             .Where(b => !b.IsDeleted)
@@ -240,5 +245,53 @@ public static class InitialBlogSeeder
 
         db.BlogChatMessages.AddRange(messages);
         await db.SaveChangesAsync();
+
+        await SeedInitialLikesIfEmptyAsync(db, adminAccount, librarianAccount, readerAccount);
+    }
+
+    private static async Task SeedInitialLikesIfEmptyAsync(
+        LibraryDbContext db,
+        LibraryUser adminAccount,
+        LibraryUser librarianAccount,
+        LibraryUser readerAccount)
+    {
+        if (await db.BlogPostLikes.AnyAsync()) return;
+        var posts = await db.BlogPosts.AsNoTracking()
+            .Where(p => !p.IsDeleted)
+            .OrderBy(p => p.Id)
+            .Take(4)
+            .ToListAsync();
+        if (posts.Count == 0) return;
+
+        var likes = new List<BlogPostLike>();
+        void TryAddLike(int postId, Guid accountId)
+        {
+            if (likes.Any(x => x.BlogPostId == postId && x.AccountId == accountId)) return;
+            likes.Add(new BlogPostLike { BlogPostId = postId, AccountId = accountId });
+        }
+
+        // Seed real liker records; leave Post 1 unliked by reader@library.com so 1-click demo increments it cleanly
+        TryAddLike(posts[0].Id, adminAccount.Id);
+        TryAddLike(posts[0].Id, librarianAccount.Id);
+        if (posts.Count > 1)
+        {
+            TryAddLike(posts[1].Id, librarianAccount.Id);
+            TryAddLike(posts[1].Id, readerAccount.Id);
+        }
+        if (posts.Count > 2)
+        {
+            TryAddLike(posts[2].Id, adminAccount.Id);
+            TryAddLike(posts[2].Id, librarianAccount.Id);
+        }
+        if (posts.Count > 3)
+        {
+            TryAddLike(posts[3].Id, librarianAccount.Id);
+        }
+
+        if (likes.Count > 0)
+        {
+            db.BlogPostLikes.AddRange(likes);
+            await db.SaveChangesAsync();
+        }
     }
 }

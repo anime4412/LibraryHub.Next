@@ -1,6 +1,6 @@
 @model LibraryHub.Web.Models.BlogIndexViewModel
 @{
-    ViewData["Title"] = "Blog & Phòng thảo luận";
+    ViewData["Title"] = Model.OnlyLiked ? "Tim bạn thích · Blog" : "Blog & Phòng thảo luận";
     string RoleBadgeClass(string role) => role switch
     {
         "Quản trị viên" => "is-admin",
@@ -23,7 +23,7 @@
         <div class="blog-hero-copy">
             <span class="eyebrow">CỘNG ĐỒNG ĐỘC GIẢ · PHÒNG CHAT TRỰC TUYẾN</span>
             <h1>Blog &amp; Phòng Thảo Luận Sách</h1>
-            <p>Mỗi bài viết đều mở sẵn một <strong>đoạn chat riêng biệt theo thời gian thực</strong>. Hãy đăng review, gợi ý đầu sách hoặc đặt câu hỏi để mọi người cùng vào trao đổi ngay.</p>
+            <p>Mỗi bài viết đều mở sẵn một <strong>đoạn chat riêng biệt theo thời gian thực</strong>. Hãy đăng review, thả tim lưu vào mục <strong>Tim bạn thích</strong> hoặc đặt câu hỏi để mọi người cùng vào trao đổi ngay.</p>
             <div class="blog-hero-stats">
                 <span><strong>@Model.TotalPosts</strong> chủ đề đang mở</span>
                 <span class="blog-dot" aria-hidden="true">·</span>
@@ -52,18 +52,95 @@
     </div>
 </section>
 
-<section class="shell blog-workspace">
+<section class="shell blog-workspace" data-blog-index="true" data-only-liked="@(Model.OnlyLiked ? "true" : "false")" data-is-auth="@(Model.IsAuthenticated ? "true" : "false")">
     <div id="blog-page-message" class="alert" hidden></div>
+
+    <section id="blog-liked-shelf" class="blog-liked-shelf" aria-labelledby="blog-liked-shelf-title">
+        <header class="blog-liked-shelf-head">
+            <div class="blog-liked-shelf-title-wrap">
+                <span class="blog-liked-shelf-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </span>
+                <div>
+                    <h2 id="blog-liked-shelf-title">Tim bạn thích</h2>
+                    <p>Danh sách riêng các bài viết bạn đã thả tim để quay lại thảo luận nhanh bất cứ lúc nào.</p>
+                </div>
+            </div>
+            <div class="blog-liked-shelf-meta">
+                <span class="blog-liked-count-pill"><span id="blog-liked-total">@Model.LikedPosts.Count</span> bài đã thích</span>
+                @if (Model.IsAuthenticated)
+                {
+                    if (Model.OnlyLiked)
+                    {
+                        <a class="button button-small button-secondary" href="/blog">Xem tất cả bài</a>
+                    }
+                    else
+                    {
+                        <a class="button button-small button-secondary" href="/blog?liked=true&sort=@Model.Sort">Mở riêng mục Tim bạn thích</a>
+                    }
+                }
+                else
+                {
+                    <a class="button button-small button-secondary" href="/login?returnUrl=/blog">Đăng nhập để lưu tim</a>
+                }
+            </div>
+        </header>
+
+        <div id="blog-liked-list" class="blog-liked-grid" hidden="@(Model.LikedPosts.Count == 0)">
+            @foreach (var likedPost in Model.LikedPosts)
+            {
+                <div class="blog-liked-mini-card" data-liked-card-id="@likedPost.Id">
+                    <div class="blog-liked-mini-top">
+                        <span class="blog-topic-tag">@likedPost.Topic</span>
+                        <button type="button"
+                                class="blog-card-like-btn js-blog-toggle-like is-liked"
+                                data-post-id="@likedPost.Id"
+                                data-liked="true"
+                                aria-pressed="true"
+                                title="Bỏ thả tim">
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                            <span class="js-like-count">@likedPost.LikeCount</span>
+                        </button>
+                    </div>
+                    <a class="blog-liked-mini-title" href="/blog/@likedPost.Id">@likedPost.Title</a>
+                    <div class="blog-liked-mini-foot">
+                        <span>@likedPost.AuthorDisplayName</span>
+                        <span class="blog-stat-item">
+                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            @likedPost.MessageCount
+                        </span>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div id="blog-liked-empty" class="blog-liked-empty" hidden="@(Model.LikedPosts.Count > 0)">
+            @if (Model.IsAuthenticated)
+            {
+                <span>Bạn chưa thả tim bài viết nào. Bấm biểu tượng tim trên bất kỳ bài viết nào bên dưới để tăng lượt tim và lưu ngay vào đây.</span>
+            }
+            else
+            {
+                <span>Đăng nhập để thả tim bài viết và lưu danh sách riêng các phòng thảo luận bạn yêu thích.</span>
+            }
+        </div>
+    </section>
 
     <div class="blog-toolbar">
         <div class="blog-topic-pills" role="tablist" aria-label="Lọc theo chủ đề Blog">
-            <a class="blog-topic-pill @(string.IsNullOrEmpty(Model.SelectedTopic) ? "active" : null)"
+            <a class="blog-topic-pill @(!Model.OnlyLiked && string.IsNullOrEmpty(Model.SelectedTopic) ? "active" : null)"
                href="/blog@(string.IsNullOrEmpty(Model.SearchQuery) ? "" : $"?q={Uri.EscapeDataString(Model.SearchQuery)}&sort={Model.Sort}")">
                 Tất cả
             </a>
+            <a class="blog-topic-pill blog-liked-filter-pill @(Model.OnlyLiked ? "active" : null)"
+               href="/blog?liked=true&sort=@Model.Sort@(string.IsNullOrEmpty(Model.SearchQuery) ? "" : $"&q={Uri.EscapeDataString(Model.SearchQuery)}")">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                <span>Tim bạn thích</span>
+                <span class="blog-pill-count" id="blog-pill-liked-count">@Model.LikedPosts.Count</span>
+            </a>
             @foreach (var topic in LibraryHub.Web.Models.BlogTopics.All)
             {
-                var isActive = string.Equals(Model.SelectedTopic, topic, StringComparison.OrdinalIgnoreCase);
+                var isActive = !Model.OnlyLiked && string.Equals(Model.SelectedTopic, topic, StringComparison.OrdinalIgnoreCase);
                 var href = $"/blog?topic={Uri.EscapeDataString(topic)}&sort={Model.Sort}"
                     + (string.IsNullOrEmpty(Model.SearchQuery) ? "" : $"&q={Uri.EscapeDataString(Model.SearchQuery)}");
                 <a class="blog-topic-pill @(isActive ? "active" : null)" href="@href">@topic</a>
@@ -71,6 +148,10 @@
         </div>
 
         <form class="blog-search-form" method="get" action="/blog">
+            @if (Model.OnlyLiked)
+            {
+                <input type="hidden" name="liked" value="true" />
+            }
             @if (!string.IsNullOrEmpty(Model.SelectedTopic))
             {
                 <input type="hidden" name="topic" value="@Model.SelectedTopic" />
@@ -90,14 +171,14 @@
             <div class="blog-empty-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </div>
-            <h2>Chưa có bài thảo luận nào khớp bộ lọc</h2>
-            <p>Hãy là người đầu tiên mở một chủ đề mới và tạo phòng chat trực tuyến cho cộng đồng LibraryHub.</p>
+            <h2>@(Model.OnlyLiked ? "Chưa có bài nào trong mục Tim bạn thích" : "Chưa có bài thảo luận nào khớp bộ lọc")</h2>
+            <p>@(Model.OnlyLiked ? "Hãy quay lại danh sách tất cả bài viết và bấm biểu tượng tim để lưu những chủ đề bạn quan tâm." : "Hãy là người đầu tiên mở một chủ đề mới và tạo phòng chat trực tuyến cho cộng đồng LibraryHub.")</p>
             <div class="blog-empty-actions">
-                @if (!string.IsNullOrEmpty(Model.SelectedTopic) || !string.IsNullOrEmpty(Model.SearchQuery))
+                @if (Model.OnlyLiked || !string.IsNullOrEmpty(Model.SelectedTopic) || !string.IsNullOrEmpty(Model.SearchQuery))
                 {
                     <a class="button button-small button-secondary" href="/blog">Xem tất cả bài viết</a>
                 }
-                @if (Model.IsAuthenticated)
+                @if (Model.IsAuthenticated && !Model.OnlyLiked)
                 {
                     <button type="button" class="button button-small js-open-blog-compose">Đăng bài đầu tiên</button>
                 }
@@ -110,7 +191,7 @@
             @foreach (var post in Model.Posts)
             {
                 var initial = string.IsNullOrWhiteSpace(post.AuthorDisplayName) ? "L" : post.AuthorDisplayName.Trim()[..1].ToUpperInvariant();
-                <article class="blog-card @(post.IsPinned ? "is-pinned" : null)">
+                <article class="blog-card @(post.IsPinned ? "is-pinned" : null)" data-blog-card-id="@post.Id">
                     <div class="blog-card-top">
                         <div class="blog-card-badges">
                             @if (post.IsPinned)
@@ -176,10 +257,16 @@
                             </div>
                         </div>
                         <div class="blog-card-stats">
-                            <span class="blog-stat-item" title="Lượt thích">
+                            <button type="button"
+                                    class="blog-card-like-btn js-blog-toggle-like @(post.IsLikedByMe ? "is-liked" : null)"
+                                    data-post-id="@post.Id"
+                                    data-liked="@(post.IsLikedByMe ? "true" : "false")"
+                                    data-require-login="@(!Model.IsAuthenticated ? "true" : "false")"
+                                    aria-pressed="@(post.IsLikedByMe ? "true" : "false")"
+                                    title="@(post.IsLikedByMe ? "Bỏ thả tim" : "Thả tim bài viết")">
                                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-                                @post.LikeCount
-                            </span>
+                                <span class="js-like-count">@post.LikeCount</span>
+                            </button>
                             <span class="blog-stat-item" title="Tin nhắn trong phòng chat">
                                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                                 @post.MessageCount

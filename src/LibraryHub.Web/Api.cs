@@ -2105,6 +2105,75 @@ public static class Api
             return Results.Ok(new { id = post.Id, url = $"/blog/{post.Id}" });
         }).RequireAuthorization();
 
+        blog.MapPut("/posts/{id:int}", async (
+            int id,
+            UpdateBlogPostRequest request,
+            HttpContext http,
+            LibraryDbContext db,
+            IHubContext<BlogHub> blogHub,
+            CancellationToken ct) =>
+        {
+            var accountId = AccountId(http.User);
+            var post = await db.BlogPosts.SingleOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+            if (post is null) return Results.NotFound();
+            if (!IsInternal(http.User) && post.AuthorAccountId != accountId)
+                return Results.Forbid();
+
+            var title = (request.Title ?? string.Empty).Trim();
+            var content = (request.Content ?? string.Empty).Trim();
+            var errors = new Dictionary<string, string[]>();
+            if (title.Length is < 4 or > 220)
+                errors["title"] = ["Tiêu đề bài viết cần từ 4 đến 220 ký tự."];
+            if (content.Length is < 10 or > 12000)
+                errors["content"] = ["Nội dung bài viết cần từ 10 đến 12.000 ký tự."];
+
+            int? bookId = request.BookId is > 0 ? request.BookId.Value : null;
+            if (bookId.HasValue && !await db.Books.AsNoTracking().AnyAsync(b => b.Id == bookId.Value && !b.IsDeleted, ct))
+                errors["bookId"] = ["Cuốn sách đính kèm không tồn tại hoặc đã bị xóa."];
+
+            if (!string.IsNullOrWhiteSpace(request.ImageDataUri))
+            {
+                var trimmedUri = request.ImageDataUri.Trim();
+                if (trimmedUri.Length > 520_000 || !TryParseImageDataUri(trimmedUri, out _, out var imgBytes) || imgBytes.Length > 380_000)
+                    errors["image"] = ["Ảnh tải lên quá lớn hoặc không đúng định dạng (hỗ trợ JPG, PNG, WebP)."];
+            }
+            else if (!request.ClearImage && !string.IsNullOrWhiteSpace(request.ImageUrl))
+            {
+                var trimmedUrl = request.ImageUrl.Trim();
+                if (!IsSafeUrl(trimmedUrl) || trimmedUrl.Length > 2048)
+                    errors["imageUrl"] = ["Đường dẫn ảnh minh họa không hợp lệ."];
+            }
+
+            if (errors.Count > 0) return ValidationProblem(errors);
+
+            post.Title = title;
+            post.Topic = BlogTopics.Normalize(request.Topic);
+            post.Content = content;
+            post.BookId = bookId;
+
+            if (request.ClearImage)
+            {
+                post.ImageUrl = null;
+                post.ImageDataUri = null;
+            }
+            else if (!string.IsNullOrWhiteSpace(request.ImageDataUri))
+            {
+                post.ImageDataUri = request.ImageDataUri.Trim();
+                post.ImageUrl = $"/api/v1/blog/posts/{post.Id}/image?v={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+            }
+            else if (!string.IsNullOrWhiteSpace(request.ImageUrl))
+            {
+                var nextUrl = request.ImageUrl.Trim();
+                if (!nextUrl.StartsWith($"/api/v1/blog/posts/{post.Id}/image", StringComparison.OrdinalIgnoreCase))
+                    post.ImageDataUri = null;
+                post.ImageUrl = nextUrl;
+            }
+
+            await db.SaveChangesAsync(ct);
+            await blogHub.Clients.Group($"blog:{id}").SendAsync("postEdited", new { postId = id, title = post.Title }, ct);
+            return Results.Ok(new { id = post.Id, url = $"/blog/{post.Id}" });
+        }).RequireAuthorization();
+
         blog.MapPost("/posts/{id:int}/like", async (
             int id,
             HttpContext http,
@@ -2131,14 +2200,58 @@ public static class Api
                 liked = false;
             }
             await db.SaveChangesAsync(ct);
+
+            var recentLikers = await (from l in db.BlogPostLikes.AsNoTracking()
+                                      join u in db.Users.AsNoTracking() on l.AccountId equals u.Id
+                                      where l.BlogPostId == id
+                                      orderby l.Id descending
+                                      select new
+                                      {
+                                          accountId = l.AccountId,
+                                          displayName = string.IsNullOrWhiteSpace(u.DisplayName) ? "Thành viên LibraryHub" : u.DisplayName,
+                                          roleLabel = u.AccountKind == AccountKind.Administrator
+                                              ? "Quản trị viên"
+                                              : u.AccountKind == AccountKind.Internal
+                                                  ? "Thủ thư"
+                                                  : "Độc giả",
+                                          likedAt = l.CreatedAt
+                                      })
+                                      .Take(15)
+                                      .ToListAsync(ct);
+
+            var myLikedPosts = await (from l in db.BlogPostLikes.AsNoTracking()
+                                      join p in db.BlogPosts.AsNoTracking() on l.BlogPostId equals p.Id
+                                      where l.AccountId == accountId && !p.IsDeleted
+                                      orderby l.Id descending
+                                      select new
+                                      {
+                                          id = p.Id,
+                                          title = p.Title,
+                                          topic = p.Topic,
+                                          authorDisplayName = p.AuthorDisplayName,
+                                          authorRoleLabel = p.AuthorRoleLabel,
+                                          likeCount = p.LikeCount,
+                                          messageCount = p.MessageCount
+                                      })
+                                      .Take(12)
+                                      .ToListAsync(ct);
+
             await blogHub.Clients.Group($"blog:{id}").SendAsync("postUpdated", new
             {
                 postId = id,
                 likeCount = post.LikeCount,
                 isPinned = post.IsPinned,
-                isChatLocked = post.IsChatLocked
+                isChatLocked = post.IsChatLocked,
+                recentLikers
             }, ct);
-            return Results.Ok(new { liked, likeCount = post.LikeCount });
+            return Results.Ok(new
+            {
+                liked,
+                likeCount = post.LikeCount,
+                recentLikers,
+                myLikedCount = myLikedPosts.Count,
+                myLikedPosts
+            });
         }).RequireAuthorization();
 
         blog.MapPost("/posts/{id:int}/pin", async (
@@ -2672,4 +2785,5 @@ public sealed record BroadcastRequest(string Title, string Message, string? Link
 public sealed record SimulateWebhookRequest(string Provider, decimal Amount, string Content, string? ReferenceCode);
 public sealed record TestEmailRequest(string RecipientEmail);
 public sealed record CreateBlogPostRequest(string Title, string? Topic, string Content, int? BookId, string? ImageUrl, string? ImageDataUri);
+public sealed record UpdateBlogPostRequest(string Title, string? Topic, string Content, int? BookId, string? ImageUrl, string? ImageDataUri, bool ClearImage = false);
 public sealed record CreateBlogMessageRequest(string Content, int? ReplyToMessageId = null);

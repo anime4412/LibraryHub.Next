@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using LibraryHub.Domain;
 using LibraryHub.Infrastructure;
 using LibraryHub.Web.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +16,7 @@ public sealed class BlogController(LibraryDbContext db) : Controller
         string? topic = null,
         string? q = null,
         string? sort = "latest",
+        bool liked = false,
         CancellationToken ct = default)
     {
         var currentAccountId = TryCurrentAccountId();
@@ -22,25 +24,43 @@ public sealed class BlogController(LibraryDbContext db) : Controller
         var cleanQuery = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
         var cleanSort = string.Equals(sort, "popular", StringComparison.OrdinalIgnoreCase) ? "popular" : "latest";
 
-        var baseQuery = db.BlogPosts
+        var allActivePosts = await db.BlogPosts
             .AsNoTracking()
             .Include(x => x.Book!)
                 .ThenInclude(b => b.Author)
             .Include(x => x.Book!)
                 .ThenInclude(b => b.Category)
-            .Where(x => !x.IsDeleted);
+            .Where(x => !x.IsDeleted)
+            .ToListAsync(ct);
 
-        var totalPosts = await baseQuery.CountAsync(ct);
+        var totalPosts = allActivePosts.Count;
         var totalMessages = await db.BlogChatMessages.AsNoTracking().CountAsync(x => !x.IsDeleted, ct);
 
-        if (cleanTopic is not null)
-            baseQuery = baseQuery.Where(x => x.Topic == cleanTopic);
+        var likedOrderMap = currentAccountId.HasValue
+            ? (await db.BlogPostLikes.AsNoTracking()
+                .Where(l => l.AccountId == currentAccountId.Value)
+                .OrderByDescending(l => l.Id)
+                .Select(l => new { l.BlogPostId, l.Id, l.CreatedAt })
+                .ToListAsync(ct))
+                .GroupBy(x => x.BlogPostId)
+                .ToDictionary(g => g.Key, g => g.First().Id)
+            : new Dictionary<int, int>();
 
-        var rawPosts = await baseQuery.ToListAsync(ct);
+        var rawPosts = allActivePosts.AsEnumerable();
+        if (liked)
+        {
+            rawPosts = currentAccountId.HasValue
+                ? rawPosts.Where(p => likedOrderMap.ContainsKey(p.Id))
+                : [];
+        }
+        if (cleanTopic is not null)
+            rawPosts = rawPosts.Where(x => string.Equals(x.Topic, cleanTopic, StringComparison.OrdinalIgnoreCase));
+
+        var filteredList = rawPosts.ToList();
         if (cleanQuery is not null)
         {
             var norm = SmartSearchHelper.Normalize(cleanQuery);
-            rawPosts = rawPosts.Where(p =>
+            filteredList = filteredList.Where(p =>
                 SmartSearchHelper.Normalize(p.Title).Contains(norm, StringComparison.Ordinal)
                 || SmartSearchHelper.Normalize(p.Content).Contains(norm, StringComparison.Ordinal)
                 || SmartSearchHelper.Normalize(p.AuthorDisplayName).Contains(norm, StringComparison.Ordinal)
@@ -49,16 +69,28 @@ public sealed class BlogController(LibraryDbContext db) : Controller
                 .ToList();
         }
 
-        var orderedPosts = cleanSort == "popular"
-            ? rawPosts.OrderByDescending(x => x.IsPinned).ThenByDescending(x => x.LikeCount).ThenByDescending(x => x.MessageCount).ThenByDescending(x => x.LastActivityAt).ToList()
-            : rawPosts.OrderByDescending(x => x.IsPinned).ThenByDescending(x => x.LastActivityAt).ThenByDescending(x => x.Id).ToList();
+        var orderedPosts = liked
+            ? filteredList.OrderByDescending(x => likedOrderMap.GetValueOrDefault(x.Id)).ThenByDescending(x => x.LastActivityAt).ToList()
+            : cleanSort == "popular"
+                ? filteredList.OrderByDescending(x => x.IsPinned).ThenByDescending(x => x.LikeCount).ThenByDescending(x => x.MessageCount).ThenByDescending(x => x.LastActivityAt).ToList()
+                : filteredList.OrderByDescending(x => x.IsPinned).ThenByDescending(x => x.LastActivityAt).ThenByDescending(x => x.Id).ToList();
 
-        var postIds = orderedPosts.Select(x => x.Id).ToList();
+        var likedPostsEntities = currentAccountId.HasValue
+            ? allActivePosts
+                .Where(p => likedOrderMap.ContainsKey(p.Id))
+                .OrderByDescending(p => likedOrderMap[p.Id])
+                .ToList()
+            : new List<BlogPost>();
 
-        Dictionary<int, (string Author, string Preview)> latestMessages = postIds.Count == 0
+        var neededPostIds = orderedPosts.Select(x => x.Id)
+            .Concat(likedPostsEntities.Select(x => x.Id))
+            .Distinct()
+            .ToList();
+
+        Dictionary<int, (string Author, string Preview)> latestMessages = neededPostIds.Count == 0
             ? new Dictionary<int, (string Author, string Preview)>()
             : (await db.BlogChatMessages.AsNoTracking()
-                .Where(m => !m.IsDeleted && postIds.Contains(m.BlogPostId))
+                .Where(m => !m.IsDeleted && neededPostIds.Contains(m.BlogPostId))
                 .OrderByDescending(m => m.Id)
                 .Select(m => new { m.BlogPostId, m.SenderDisplayName, m.Content })
                 .ToListAsync(ct))
@@ -71,15 +103,7 @@ public sealed class BlogController(LibraryDbContext db) : Controller
                         return (Author: first.SenderDisplayName, Preview: TrimPreview(first.Content, 96));
                     });
 
-        var likedSet = currentAccountId.HasValue && postIds.Count > 0
-            ? (await db.BlogPostLikes.AsNoTracking()
-                .Where(l => l.AccountId == currentAccountId.Value && postIds.Contains(l.BlogPostId))
-                .Select(l => l.BlogPostId)
-                .ToListAsync(ct))
-                .ToHashSet()
-            : new HashSet<int>();
-
-        var summaries = orderedPosts.Select(p =>
+        BlogPostSummaryView ToSummary(BlogPost p)
         {
             latestMessages.TryGetValue(p.Id, out var latest);
             return new BlogPostSummaryView(
@@ -95,7 +119,7 @@ public sealed class BlogController(LibraryDbContext db) : Controller
                 p.ViewCount,
                 p.LikeCount,
                 p.MessageCount,
-                likedSet.Contains(p.Id),
+                likedOrderMap.ContainsKey(p.Id),
                 p.CreatedAt,
                 p.LastActivityAt,
                 p.Book is null || p.Book.IsDeleted
@@ -109,28 +133,21 @@ public sealed class BlogController(LibraryDbContext db) : Controller
                         p.Book.AvailableQuantity),
                 latest.Author,
                 latest.Preview);
-        }).ToList();
+        }
 
-        var catalogBooks = await db.Books.AsNoTracking()
-            .Include(b => b.Author)
-            .Include(b => b.Category)
-            .Where(b => !b.IsDeleted)
-            .OrderBy(b => b.Title)
-            .Select(b => new BlogBookRef(
-                b.Id,
-                b.Title,
-                b.Author != null ? b.Author.Name : "LibraryHub",
-                b.Category != null ? b.Category.Name : "Tổng hợp",
-                b.CoverImagePath,
-                b.AvailableQuantity))
-            .ToListAsync(ct);
+        var summaries = orderedPosts.Select(ToSummary).ToList();
+        var likedSummaries = likedPostsEntities.Select(ToSummary).ToList();
+
+        var catalogBooks = await LoadCatalogBooksAsync(ct);
 
         return View(new BlogIndexViewModel(
             summaries,
+            likedSummaries,
             catalogBooks,
             cleanTopic,
             cleanQuery,
             cleanSort,
+            liked,
             totalPosts,
             totalMessages,
             currentAccountId.HasValue));
@@ -155,8 +172,62 @@ public sealed class BlogController(LibraryDbContext db) : Controller
         var isModerator = User.IsInRole("Staff") || User.IsInRole("Administrator");
         var canManagePost = isModerator || (currentAccountId.HasValue && post.AuthorAccountId == currentAccountId.Value);
 
-        var isLikedByMe = currentAccountId.HasValue && await db.BlogPostLikes.AsNoTracking()
-            .AnyAsync(l => l.BlogPostId == id && l.AccountId == currentAccountId.Value, ct);
+        var recentLikersRaw = await (from l in db.BlogPostLikes.AsNoTracking()
+                                     join u in db.Users.AsNoTracking() on l.AccountId equals u.Id
+                                     where l.BlogPostId == id
+                                     orderby l.Id descending
+                                     select new
+                                     {
+                                         l.AccountId,
+                                         u.DisplayName,
+                                         u.AccountKind,
+                                         l.CreatedAt
+                                     })
+                                     .Take(15)
+                                     .ToListAsync(ct);
+
+        var recentLikers = recentLikersRaw
+            .Select(x => new BlogLikerView(
+                x.AccountId,
+                string.IsNullOrWhiteSpace(x.DisplayName) ? "Thành viên LibraryHub" : x.DisplayName.Trim(),
+                RoleLabelFor(x.AccountKind),
+                x.CreatedAt,
+                currentAccountId.HasValue && x.AccountId == currentAccountId.Value))
+            .OrderByDescending(x => x.IsMe)
+            .ThenByDescending(x => x.LikedAt)
+            .ToList();
+
+        var isLikedByMe = recentLikers.Any(x => x.IsMe)
+            || (currentAccountId.HasValue && await db.BlogPostLikes.AsNoTracking()
+                .AnyAsync(l => l.BlogPostId == id && l.AccountId == currentAccountId.Value, ct));
+
+        var myLikedPosts = currentAccountId.HasValue
+            ? await (from l in db.BlogPostLikes.AsNoTracking()
+                     join p in db.BlogPosts.AsNoTracking() on l.BlogPostId equals p.Id
+                     where l.AccountId == currentAccountId.Value && !p.IsDeleted
+                     orderby l.Id descending
+                     select new BlogPostSummaryView(
+                         p.Id,
+                         p.Title,
+                         p.Topic,
+                         "",
+                         p.AuthorDisplayName,
+                         p.AuthorRoleLabel,
+                         p.ImageUrl,
+                         p.IsPinned,
+                         p.IsChatLocked,
+                         p.ViewCount,
+                         p.LikeCount,
+                         p.MessageCount,
+                         true,
+                         p.CreatedAt,
+                         p.LastActivityAt,
+                         null,
+                         null,
+                         null))
+                     .Take(12)
+                     .ToListAsync(ct)
+            : new List<BlogPostSummaryView>();
 
         var rawMessages = await db.BlogChatMessages.AsNoTracking()
             .Where(m => m.BlogPostId == id && !m.IsDeleted)
@@ -215,6 +286,8 @@ public sealed class BlogController(LibraryDbContext db) : Controller
                 post.Book.CoverImagePath,
                 post.Book.AvailableQuantity);
 
+        var catalogBooks = canManagePost ? await LoadCatalogBooksAsync(ct) : [];
+
         return View(new BlogPostDetailViewModel(
             post.Id,
             post.AuthorAccountId,
@@ -233,6 +306,9 @@ public sealed class BlogController(LibraryDbContext db) : Controller
             post.CreatedAt,
             post.LastActivityAt,
             attachedBook,
+            recentLikers,
+            myLikedPosts,
+            catalogBooks,
             messages,
             related,
             currentAccountId.HasValue,
@@ -242,8 +318,30 @@ public sealed class BlogController(LibraryDbContext db) : Controller
             BlogHub.GetOnlineCount(post.Id)));
     }
 
+    private Task<List<BlogBookRef>> LoadCatalogBooksAsync(CancellationToken ct) =>
+        db.Books.AsNoTracking()
+            .Include(b => b.Author)
+            .Include(b => b.Category)
+            .Where(b => !b.IsDeleted)
+            .OrderBy(b => b.Title)
+            .Select(b => new BlogBookRef(
+                b.Id,
+                b.Title,
+                b.Author != null ? b.Author.Name : "LibraryHub",
+                b.Category != null ? b.Category.Name : "Tổng hợp",
+                b.CoverImagePath,
+                b.AvailableQuantity))
+            .ToListAsync(ct);
+
     private Guid? TryCurrentAccountId() =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+
+    private static string RoleLabelFor(AccountKind kind) => kind switch
+    {
+        AccountKind.Administrator => "Quản trị viên",
+        AccountKind.Internal => "Thủ thư",
+        _ => "Độc giả"
+    };
 
     private static string TrimPreview(string value, int maxLen)
     {

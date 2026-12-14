@@ -1,35 +1,19 @@
 (() => {
-  // ===== 1. Blog Index: Create Post Modal & WebP Image Compression =====
-  const composeDialog = document.querySelector("#blog-create-dialog");
-  const composeForm = document.querySelector("#blog-create-form");
-  const composeError = document.querySelector("#blog-compose-error");
-  const imageFileInput = document.querySelector("#blog-image-file");
-  const imageUrlInput = document.querySelector("#blog-image-url");
-  const imagePreviewWrap = document.querySelector("#blog-image-preview-wrap");
-  const imagePreview = document.querySelector("#blog-image-preview");
-  const imageClearBtn = document.querySelector("#blog-image-clear");
-  let compressedDataUri = "";
+  const HEART_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+  const HEART_FILLED_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+  const CHAT_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
-  const openCompose = () => {
-    if (!composeDialog) return;
-    if (composeError) composeError.hidden = true;
-    if (!composeDialog.open) composeDialog.showModal();
-    composeForm?.querySelector('input[name="title"]')?.focus();
+  const escapeHtml = (str) => String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+  const roleBadgeClass = (role) => {
+    if (role === "Quản trị viên") return "is-admin";
+    if (role === "Thủ thư") return "is-staff";
+    return "is-reader";
   };
-
-  const closeCompose = () => {
-    if (composeDialog?.open) composeDialog.close();
-  };
-
-  document.querySelectorAll("#open-blog-compose, .js-open-blog-compose").forEach((btn) => {
-    btn.addEventListener("click", openCompose);
-  });
-  composeDialog?.querySelectorAll("[data-close-blog-dialog]").forEach((btn) => {
-    btn.addEventListener("click", closeCompose);
-  });
-  composeDialog?.addEventListener("click", (e) => {
-    if (e.target === composeDialog) closeCompose();
-  });
 
   const compressImageToWebp = (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -62,6 +46,39 @@
     reader.readAsDataURL(file);
   });
 
+  // ===== 1. Blog Index: Create Post Modal & Live "Tim bạn thích" Shelf =====
+  const indexWorkspace = document.querySelector(".blog-workspace[data-blog-index='true']");
+  const composeDialog = document.querySelector("#blog-create-dialog");
+  const composeForm = document.querySelector("#blog-create-form");
+  const composeError = document.querySelector("#blog-compose-error");
+  const imageFileInput = document.querySelector("#blog-image-file");
+  const imageUrlInput = document.querySelector("#blog-image-url");
+  const imagePreviewWrap = document.querySelector("#blog-image-preview-wrap");
+  const imagePreview = document.querySelector("#blog-image-preview");
+  const imageClearBtn = document.querySelector("#blog-image-clear");
+  let compressedDataUri = "";
+
+  const openCompose = () => {
+    if (!composeDialog) return;
+    if (composeError) composeError.hidden = true;
+    if (!composeDialog.open) composeDialog.showModal();
+    composeForm?.querySelector('input[name="title"]')?.focus();
+  };
+
+  const closeCompose = () => {
+    if (composeDialog?.open) composeDialog.close();
+  };
+
+  document.querySelectorAll("#open-blog-compose, .js-open-blog-compose").forEach((btn) => {
+    btn.addEventListener("click", openCompose);
+  });
+  composeDialog?.querySelectorAll("[data-close-blog-dialog]").forEach((btn) => {
+    btn.addEventListener("click", closeCompose);
+  });
+  composeDialog?.addEventListener("click", (e) => {
+    if (e.target === composeDialog) closeCompose();
+  });
+
   imageFileInput?.addEventListener("change", async () => {
     const file = imageFileInput.files?.[0];
     if (!file) return;
@@ -91,7 +108,10 @@
     e.preventDefault();
     if (composeError) composeError.hidden = true;
     const submitBtn = composeForm.querySelector('[type="submit"]');
-    if (!LibraryHub.setBusy(submitBtn, true, "Đang tạo phòng…")) return;
+    if (!submitBtn || submitBtn.disabled) return;
+    const originalText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Đang tạo phòng…";
 
     const fd = new FormData(composeForm);
     const rawBookId = String(fd.get("bookId") || "").trim();
@@ -113,11 +133,100 @@
       window.__LH_SPA_CLEAR_CACHE__?.();
       LibraryHub.navigate(res.url || `/blog/${res.id}`, { bypassCache: true });
     } catch (err) {
-      LibraryHub.setBusy(submitBtn, false);
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText;
       if (composeError) {
         composeError.textContent = err.message || "Không thể đăng bài lúc này.";
         composeError.hidden = false;
       }
+    }
+  });
+
+  const renderIndexLikedShelf = (myLikedPosts) => {
+    const listEl = document.querySelector("#blog-liked-list");
+    const emptyEl = document.querySelector("#blog-liked-empty");
+    const totalEl = document.querySelector("#blog-liked-total");
+    const pillCountEl = document.querySelector("#blog-pill-liked-count");
+    const items = Array.isArray(myLikedPosts) ? myLikedPosts : [];
+
+    if (totalEl) totalEl.textContent = String(items.length);
+    if (pillCountEl) pillCountEl.textContent = String(items.length);
+    if (!listEl || !emptyEl) return;
+
+    if (items.length === 0) {
+      listEl.innerHTML = "";
+      listEl.hidden = true;
+      emptyEl.hidden = false;
+      return;
+    }
+
+    listEl.innerHTML = items.map((p) => `
+      <div class="blog-liked-mini-card" data-liked-card-id="${Number(p.id)}">
+        <div class="blog-liked-mini-top">
+          <span class="blog-topic-tag">${escapeHtml(p.topic)}</span>
+          <button type="button"
+                  class="blog-card-like-btn js-blog-toggle-like is-liked"
+                  data-post-id="${Number(p.id)}"
+                  data-liked="true"
+                  aria-pressed="true"
+                  title="Bỏ thả tim">
+            ${HEART_SVG}
+            <span class="js-like-count">${Number(p.likeCount)}</span>
+          </button>
+        </div>
+        <a class="blog-liked-mini-title" href="/blog/${Number(p.id)}">${escapeHtml(p.title)}</a>
+        <div class="blog-liked-mini-foot">
+          <span>${escapeHtml(p.authorDisplayName)}</span>
+          <span class="blog-stat-item">${CHAT_SVG} ${Number(p.messageCount)}</span>
+        </div>
+      </div>`).join("");
+    listEl.hidden = false;
+    emptyEl.hidden = true;
+  };
+
+  indexWorkspace?.addEventListener("click", async (e) => {
+    const btn = e.target.closest?.(".js-blog-toggle-like");
+    if (!btn) return;
+    if (btn.dataset.requireLogin === "true") {
+      LibraryHub.navigate("/login?returnUrl=/blog");
+      return;
+    }
+    const targetPostId = Number(btn.dataset.postId || 0);
+    if (!targetPostId || btn.disabled) return;
+
+    const matchingButtons = [...indexWorkspace.querySelectorAll(`.js-blog-toggle-like[data-post-id="${targetPostId}"]`)];
+    matchingButtons.forEach((b) => { b.disabled = true; });
+    try {
+      const res = await LibraryHub.request(`/api/v1/blog/posts/${targetPostId}/like`, { method: "POST" });
+      const liked = Boolean(res.liked);
+      const count = Number(res.likeCount ?? 0);
+
+      matchingButtons.forEach((b) => {
+        b.dataset.liked = String(liked);
+        b.setAttribute("aria-pressed", String(liked));
+        b.classList.toggle("is-liked", liked);
+        b.title = liked ? "Bỏ thả tim" : "Thả tim bài viết";
+        const cEl = b.querySelector(".js-like-count");
+        if (cEl) cEl.textContent = String(count);
+        b.classList.remove("is-popping");
+        void b.offsetWidth;
+        b.classList.add("is-popping");
+      });
+
+      renderIndexLikedShelf(res.myLikedPosts);
+      if (indexWorkspace.dataset.onlyLiked === "true" && !liked) {
+        indexWorkspace.querySelector(`.blog-card[data-blog-card-id="${targetPostId}"]`)?.remove();
+        if (!indexWorkspace.querySelector(".blog-card")) {
+          LibraryHub.reload({ preserveScroll: false });
+        }
+      }
+      LibraryHub.notify(liked ? "Đã thả tim và lưu vào mục Tim bạn thích." : "Đã bỏ thả tim bài viết.");
+    } catch (err) {
+      LibraryHub.notify(err.message || "Không thể cập nhật lượt thả tim.", true);
+    } finally {
+      indexWorkspace.querySelectorAll(`.js-blog-toggle-like[data-post-id="${targetPostId}"]`).forEach((b) => {
+        b.disabled = false;
+      });
     }
   });
 
@@ -144,9 +253,10 @@
   const onlineCountEl = document.querySelector("#blog-online-count");
   const messageCountEl = document.querySelector("#blog-message-count");
   const likeBtn = document.querySelector("#blog-like-btn");
-  const likeCountEl = document.querySelector("#blog-like-count");
+  const shareBtn = document.querySelector("#blog-share-btn");
   const pinBtn = document.querySelector("#blog-pin-btn");
   const lockBtn = document.querySelector("#blog-lock-btn");
+  const editPostBtn = document.querySelector("#blog-edit-post-btn");
   const deletePostBtn = document.querySelector("#blog-delete-post-btn");
   const pinnedBadge = document.querySelector("#blog-pinned-badge");
   const lockedBadge = document.querySelector("#blog-locked-badge");
@@ -155,15 +265,306 @@
   const showNotice = (text, isError = false) => {
     if (window.LibraryHub?.message && detailMessageEl) {
       LibraryHub.message(detailMessageEl, text, isError);
+    } else if (window.LibraryHub?.notify) {
+      LibraryHub.notify(text, isError);
     }
   };
 
-  const roleBadgeClass = (role) => {
-    if (role === "Quản trị viên") return "is-admin";
-    if (role === "Thủ thư") return "is-staff";
-    return "is-reader";
+  // Wire "+ Giỏ mượn" button on attached book card
+  const cartBtn = detailRoot.querySelector("[data-blog-add-cart]");
+  if (cartBtn) {
+    const bookId = Number(cartBtn.dataset.blogAddCart || 0);
+    const title = cartBtn.dataset.bookTitle || "Sách";
+    const availableQuantity = Number(cartBtn.dataset.bookAvailable || 0);
+
+    const syncCartButtonState = () => {
+      if (!window.LibraryHubBorrowCart || !bookId) return;
+      const inCart = window.LibraryHubBorrowCart.read().some((x) => x.bookId === bookId);
+      if (inCart) {
+        cartBtn.textContent = "Đã trong giỏ mượn";
+        cartBtn.dataset.inCart = "true";
+      }
+    };
+    syncCartButtonState();
+
+    cartBtn.addEventListener("click", () => {
+      if (cartBtn.dataset.inCart === "true") {
+        LibraryHub.navigate("/me/cart");
+        return;
+      }
+      if (!window.LibraryHubBorrowCart) {
+        LibraryHub.navigate(`/books/${bookId}`);
+        return;
+      }
+      const res = window.LibraryHubBorrowCart.add({ bookId, title, availableQuantity });
+      LibraryHub.notify(res.message, res.error);
+      if (!res.error) {
+        cartBtn.textContent = "Đã trong giỏ mượn";
+        cartBtn.dataset.inCart = "true";
+      }
+    });
+  }
+
+  // Share room link button
+  shareBtn?.addEventListener("click", async () => {
+    const url = location.href;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      }
+      LibraryHub.notify("Đã sao chép liên kết phòng thảo luận.");
+    } catch {
+      LibraryHub.notify(`Liên kết phòng: ${url}`);
+    }
+  });
+
+  // Render Live Like Breakdown & "Tim bạn thích" on Detail page
+  const renderDetailLikeBreakdown = (likeCount, isLikedByMe, recentLikers) => {
+    const summaryEl = document.querySelector("#blog-like-summary");
+    const chipsEl = document.querySelector("#blog-likers-chips");
+    const count = Math.max(0, Number(likeCount || 0));
+    const list = Array.isArray(recentLikers) ? recentLikers : [];
+
+    if (summaryEl) {
+      if (count <= 0) {
+        summaryEl.textContent = "Chưa có lượt thả tim nào — hãy là người đầu tiên thả tim bài viết này.";
+      } else if (isLikedByMe) {
+        summaryEl.textContent = count === 1
+          ? "Bạn đã thả tim bài viết này."
+          : `Bạn và ${count - 1} độc giả khác đã thả tim bài viết này.`;
+      } else {
+        summaryEl.textContent = `${count} lượt thả tim từ cộng đồng độc giả.`;
+      }
+    }
+
+    if (chipsEl) {
+      const sorted = [...list].sort((a, b) => {
+        const aMe = currentAccountId && String(a.accountId || "").toLowerCase() === currentAccountId ? 1 : 0;
+        const bMe = currentAccountId && String(b.accountId || "").toLowerCase() === currentAccountId ? 1 : 0;
+        return bMe - aMe;
+      });
+      const extra = Math.max(0, count - sorted.length);
+      let html = sorted.map((l) => {
+        const isMe = Boolean(currentAccountId && String(l.accountId || "").toLowerCase() === currentAccountId);
+        const label = isMe ? `${l.displayName} (Bạn)` : l.displayName;
+        return `<span class="blog-liker-chip${isMe ? " is-me" : ""}">
+          <strong>${escapeHtml(label)}</strong>
+          <small class="blog-role-badge ${roleBadgeClass(l.roleLabel)}">${escapeHtml(l.roleLabel || "Độc giả")}</small>
+        </span>`;
+      }).join("");
+      if (extra > 0) {
+        html += `<span class="blog-liker-chip is-more">+${extra} độc giả khác</span>`;
+      }
+      chipsEl.innerHTML = html;
+    }
   };
 
+  const renderDetailMyLikes = (myLikedPosts) => {
+    const listEl = document.querySelector("#blog-detail-liked-list");
+    const emptyEl = document.querySelector("#blog-detail-liked-empty");
+    const countEl = document.querySelector("#blog-detail-liked-count");
+    const items = Array.isArray(myLikedPosts) ? myLikedPosts : [];
+
+    if (countEl) countEl.textContent = String(items.length);
+    if (!listEl || !emptyEl) return;
+
+    if (items.length === 0) {
+      listEl.innerHTML = "";
+      listEl.hidden = true;
+      emptyEl.hidden = false;
+      return;
+    }
+
+    listEl.innerHTML = items.map((item) => `
+      <a class="blog-related-item${Number(item.id) === postId ? " is-current" : ""}" href="/blog/${Number(item.id)}">
+        <div>
+          <span class="blog-topic-tag">${escapeHtml(item.topic)}</span>
+          <strong>${escapeHtml(item.title)}</strong>
+        </div>
+        <small class="blog-stat-item">${HEART_FILLED_SVG} ${Number(item.likeCount)}</small>
+      </a>`).join("");
+    listEl.hidden = false;
+    emptyEl.hidden = true;
+  };
+
+  // Real Like button (no LibraryHub.setBusy innerHTML wipe!)
+  likeBtn?.addEventListener("click", async () => {
+    if (likeBtn.dataset.requireLogin === "true") {
+      LibraryHub.navigate(`/login?returnUrl=/blog/${postId}`);
+      return;
+    }
+    if (likeBtn.disabled) return;
+    likeBtn.disabled = true;
+    try {
+      const res = await LibraryHub.request(`/api/v1/blog/posts/${postId}/like`, { method: "POST" });
+      const liked = Boolean(res.liked);
+      const count = Number(res.likeCount ?? 0);
+      const likeCountEl = document.querySelector("#blog-like-count");
+      const likeLabelEl = document.querySelector("#blog-like-label");
+
+      if (likeCountEl) likeCountEl.textContent = String(count);
+      if (likeLabelEl) likeLabelEl.textContent = liked ? "Đã thả tim" : "Thích bài viết";
+      likeBtn.dataset.liked = String(liked);
+      likeBtn.setAttribute("aria-pressed", String(liked));
+      likeBtn.classList.toggle("button-secondary", !liked);
+      likeBtn.classList.remove("is-popping");
+      void likeBtn.offsetWidth;
+      likeBtn.classList.add("is-popping");
+
+      renderDetailLikeBreakdown(count, liked, res.recentLikers);
+      renderDetailMyLikes(res.myLikedPosts);
+      LibraryHub.notify(liked ? "Đã thả tim và lưu vào mục Tim bạn thích." : "Đã bỏ thả tim bài viết.");
+    } catch (err) {
+      showNotice(err.message || "Không thể cập nhật lượt thích.", true);
+    } finally {
+      likeBtn.disabled = false;
+    }
+  });
+
+  // Real Pin button (no setBusy wipe!)
+  pinBtn?.addEventListener("click", async () => {
+    if (pinBtn.disabled) return;
+    pinBtn.disabled = true;
+    try {
+      const res = await LibraryHub.request(`/api/v1/blog/posts/${postId}/pin`, { method: "POST" });
+      const pinned = Boolean(res.isPinned);
+      pinBtn.dataset.pinned = String(pinned);
+      pinBtn.textContent = pinned ? "Bỏ ghim" : "Ghim bài";
+      if (pinnedBadge) pinnedBadge.hidden = !pinned;
+      showNotice(pinned ? "Đã ghim bài viết lên đầu trang Blog." : "Đã bỏ ghim bài viết.");
+    } catch (err) {
+      showNotice(err.message || "Không thể thay đổi trạng thái ghim.", true);
+    } finally {
+      pinBtn.disabled = false;
+    }
+  });
+
+  const applyLockState = (locked) => {
+    detailRoot.dataset.isLocked = String(locked);
+    if (lockedBadge) lockedBadge.hidden = !locked;
+    if (lockBtn) {
+      lockBtn.dataset.locked = String(locked);
+      lockBtn.textContent = locked ? "Mở lại chat" : "Khóa chat";
+    }
+    if (lockedNotice) lockedNotice.hidden = !locked || canManage;
+    if (chatForm) chatForm.hidden = locked && !canManage;
+  };
+
+  // Real Lock Chat button (no setBusy wipe!)
+  lockBtn?.addEventListener("click", async () => {
+    if (lockBtn.disabled) return;
+    lockBtn.disabled = true;
+    try {
+      const res = await LibraryHub.request(`/api/v1/blog/posts/${postId}/lock-chat`, { method: "POST" });
+      applyLockState(Boolean(res.isChatLocked));
+      showNotice(res.isChatLocked ? "Đã khóa tin nhắn mới trong phòng thảo luận." : "Đã mở lại phòng thảo luận.");
+    } catch (err) {
+      showNotice(err.message || "Không thể thay đổi trạng thái phòng chat.", true);
+    } finally {
+      lockBtn.disabled = false;
+    }
+  });
+
+  // Real Edit Post modal
+  const editDialog = document.querySelector("#blog-edit-dialog");
+  const editForm = document.querySelector("#blog-edit-form");
+  const editError = document.querySelector("#blog-edit-error");
+  const editImageFile = document.querySelector("#blog-edit-image-file");
+  let editCompressedDataUri = "";
+
+  editPostBtn?.addEventListener("click", () => {
+    if (!editDialog) return;
+    if (editError) editError.hidden = true;
+    if (!editDialog.open) editDialog.showModal();
+  });
+  editDialog?.querySelectorAll("[data-close-edit-dialog]").forEach((btn) => {
+    btn.addEventListener("click", () => editDialog.close());
+  });
+  editDialog?.addEventListener("click", (e) => {
+    if (e.target === editDialog) editDialog.close();
+  });
+
+  editImageFile?.addEventListener("change", async () => {
+    const file = editImageFile.files?.[0];
+    if (!file) return;
+    try {
+      editCompressedDataUri = await compressImageToWebp(file);
+      LibraryHub.notify("Đã chọn và nén ảnh minh họa mới.");
+    } catch (err) {
+      editCompressedDataUri = "";
+      if (editError) {
+        editError.textContent = err.message || "Không thể xử lý ảnh.";
+        editError.hidden = false;
+      }
+    }
+  });
+
+  editForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (editError) editError.hidden = true;
+    const saveBtn = document.querySelector("#blog-edit-save-btn");
+    if (!saveBtn || saveBtn.disabled) return;
+    const origLabel = saveBtn.textContent;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Đang lưu…";
+
+    const fd = new FormData(editForm);
+    const rawBookId = String(fd.get("bookId") || "").trim();
+    const payload = {
+      title: String(fd.get("title") || "").trim(),
+      topic: String(fd.get("topic") || "Thảo luận").trim(),
+      content: String(fd.get("content") || "").trim(),
+      bookId: rawBookId ? Number(rawBookId) : null,
+      imageUrl: editCompressedDataUri ? null : (String(fd.get("imageUrl") || "").trim() || null),
+      imageDataUri: editCompressedDataUri || null,
+      clearImage: fd.get("clearImage") === "true"
+    };
+
+    try {
+      await LibraryHub.request(`/api/v1/blog/posts/${postId}`, {
+        method: "PUT",
+        body: JSON.stringify(payload)
+      });
+      editDialog?.close();
+      LibraryHub.notify("Đã cập nhật bài viết Blog.");
+      LibraryHub.reload({ preserveScroll: true });
+    } catch (err) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = origLabel;
+      if (editError) {
+        editError.textContent = err.message || "Không thể cập nhật bài viết.";
+        editError.hidden = false;
+      }
+    }
+  });
+
+  // Real Delete Post with LibraryHub.askConfirmation modal
+  deletePostBtn?.addEventListener("click", async () => {
+    const confirmed = window.LibraryHub?.askConfirmation
+      ? await LibraryHub.askConfirmation({
+          title: "Xóa bài viết & phòng thảo luận",
+          message: "Bài viết cùng toàn bộ đoạn chat trong phòng này sẽ bị ẩn khỏi trang Blog. Bạn có chắc muốn xóa?",
+          confirmText: "Xóa bài viết",
+          danger: true
+        })
+      : window.confirm("Bạn có chắc muốn xóa bài viết và phòng thảo luận này không?");
+    if (!confirmed || deletePostBtn.disabled) return;
+
+    deletePostBtn.disabled = true;
+    deletePostBtn.textContent = "Đang xóa…";
+    try {
+      await LibraryHub.request(`/api/v1/blog/posts/${postId}`, { method: "DELETE" });
+      window.__LH_SPA_CLEAR_CACHE__?.();
+      LibraryHub.notify("Đã xóa bài viết Blog.");
+      LibraryHub.navigate("/blog", { bypassCache: true });
+    } catch (err) {
+      deletePostBtn.disabled = false;
+      deletePostBtn.textContent = "Xóa bài";
+      showNotice(err.message || "Không thể xóa bài viết.", true);
+    }
+  });
+
+  // ===== 3. Chat Room Interactions & SignalR =====
   const formatTime = (iso) => {
     try {
       const d = new Date(iso);
@@ -273,7 +674,6 @@
     scrollChatToBottom(isMine);
   };
 
-  // Delegate reply & delete message actions
   chatList?.addEventListener("click", async (e) => {
     const replyBtn = e.target.closest?.(".js-blog-reply");
     if (replyBtn) {
@@ -284,7 +684,7 @@
     const delBtn = e.target.closest?.(".js-blog-delete-msg");
     if (delBtn) {
       const msgId = Number(delBtn.dataset.msgId || 0);
-      if (!msgId) return;
+      if (!msgId || delBtn.disabled) return;
       delBtn.disabled = true;
       try {
         const res = await LibraryHub.request(`/api/v1/blog/posts/${postId}/messages/${msgId}`, {
@@ -294,6 +694,7 @@
         if (typeof res?.messageCount === "number" && messageCountEl) {
           messageCountEl.textContent = String(res.messageCount);
         }
+        LibraryHub.notify("Đã xóa tin nhắn.");
       } catch (err) {
         delBtn.disabled = false;
         showNotice(err.message || "Không thể xóa tin nhắn.", true);
@@ -301,7 +702,6 @@
     }
   });
 
-  // Send message (Enter to send, Shift+Enter for newline)
   chatInput?.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -314,7 +714,9 @@
     const content = (chatInput?.value || "").trim();
     if (!content) return;
     const sendBtn = document.querySelector("#blog-chat-send");
-    if (!LibraryHub.setBusy(sendBtn, true, "Đang gửi…")) return;
+    if (!sendBtn || sendBtn.disabled) return;
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Đang gửi…";
 
     const replyIdVal = Number(replyToIdInput?.value || 0);
     try {
@@ -331,84 +733,12 @@
     } catch (err) {
       showNotice(err.message || "Không thể gửi tin nhắn lúc này.", true);
     } finally {
-      LibraryHub.setBusy(sendBtn, false);
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Gửi";
       chatInput?.focus();
     }
   });
 
-  // Post actions: Like, Pin, Lock Chat, Delete
-  likeBtn?.addEventListener("click", async () => {
-    if (likeBtn.dataset.requireLogin === "true") {
-      LibraryHub.navigate(`/login?returnUrl=/blog/${postId}`);
-      return;
-    }
-    if (!LibraryHub.setBusy(likeBtn, true)) return;
-    try {
-      const res = await LibraryHub.request(`/api/v1/blog/posts/${postId}/like`, { method: "POST" });
-      if (likeCountEl) likeCountEl.textContent = String(res.likeCount);
-      likeBtn.dataset.liked = String(Boolean(res.liked));
-      likeBtn.classList.toggle("button-secondary", !res.liked);
-    } catch (err) {
-      showNotice(err.message || "Không thể cập nhật lượt thích.", true);
-    } finally {
-      LibraryHub.setBusy(likeBtn, false);
-    }
-  });
-
-  pinBtn?.addEventListener("click", async () => {
-    if (!LibraryHub.setBusy(pinBtn, true)) return;
-    try {
-      const res = await LibraryHub.request(`/api/v1/blog/posts/${postId}/pin`, { method: "POST" });
-      const pinned = Boolean(res.isPinned);
-      pinBtn.dataset.pinned = String(pinned);
-      pinBtn.textContent = pinned ? "Bỏ ghim" : "Ghim bài";
-      if (pinnedBadge) pinnedBadge.hidden = !pinned;
-      showNotice(pinned ? "Đã ghim bài viết lên đầu trang Blog." : "Đã bỏ ghim bài viết.");
-    } catch (err) {
-      showNotice(err.message || "Không thể thay đổi trạng thái ghim.", true);
-    } finally {
-      LibraryHub.setBusy(pinBtn, false);
-    }
-  });
-
-  const applyLockState = (locked) => {
-    detailRoot.dataset.isLocked = String(locked);
-    if (lockedBadge) lockedBadge.hidden = !locked;
-    if (lockBtn) {
-      lockBtn.dataset.locked = String(locked);
-      lockBtn.textContent = locked ? "Mở lại chat" : "Khóa chat";
-    }
-    if (lockedNotice) lockedNotice.hidden = !locked || canManage;
-    if (chatForm) chatForm.hidden = locked && !canManage;
-  };
-
-  lockBtn?.addEventListener("click", async () => {
-    if (!LibraryHub.setBusy(lockBtn, true)) return;
-    try {
-      const res = await LibraryHub.request(`/api/v1/blog/posts/${postId}/lock-chat`, { method: "POST" });
-      applyLockState(Boolean(res.isChatLocked));
-      showNotice(res.isChatLocked ? "Đã khóa tin nhắn mới trong phòng thảo luận." : "Đã mở lại phòng thảo luận.");
-    } catch (err) {
-      showNotice(err.message || "Không thể thay đổi trạng thái phòng chat.", true);
-    } finally {
-      LibraryHub.setBusy(lockBtn, false);
-    }
-  });
-
-  deletePostBtn?.addEventListener("click", async () => {
-    if (!window.confirm("Bạn có chắc muốn xóa bài viết và phòng thảo luận này không?")) return;
-    if (!LibraryHub.setBusy(deletePostBtn, true, "Đang xóa…")) return;
-    try {
-      await LibraryHub.request(`/api/v1/blog/posts/${postId}`, { method: "DELETE" });
-      window.__LH_SPA_CLEAR_CACHE__?.();
-      LibraryHub.navigate("/blog", { bypassCache: true });
-    } catch (err) {
-      LibraryHub.setBusy(deletePostBtn, false);
-      showNotice(err.message || "Không thể xóa bài viết.", true);
-    }
-  });
-
-  // Realtime SignalR connection for isolated post room
   scrollChatToBottom(true);
   if (typeof window.SignalRLite === "function") {
     let waitForOpen = null;
@@ -428,11 +758,20 @@
           onlineCountEl.textContent = `${data.onlineCount} đang xem`;
         }
       } else if (evt === "postupdated") {
+        const likeCountEl = document.querySelector("#blog-like-count");
         if (typeof data.likeCount === "number" && likeCountEl) {
           likeCountEl.textContent = String(data.likeCount);
         }
-        if (typeof data.isPinned === "boolean" && pinnedBadge) {
-          pinnedBadge.hidden = !data.isPinned;
+        if (Array.isArray(data.recentLikers)) {
+          const isLikedNow = likeBtn?.dataset.liked === "true";
+          renderDetailLikeBreakdown(data.likeCount ?? 0, isLikedNow, data.recentLikers);
+        }
+        if (typeof data.isPinned === "boolean") {
+          if (pinnedBadge) pinnedBadge.hidden = !data.isPinned;
+          if (pinBtn) {
+            pinBtn.dataset.pinned = String(data.isPinned);
+            pinBtn.textContent = data.isPinned ? "Bỏ ghim" : "Ghim bài";
+          }
         }
         if (typeof data.isChatLocked === "boolean") {
           applyLockState(data.isChatLocked);

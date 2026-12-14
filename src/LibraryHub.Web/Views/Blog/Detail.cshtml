@@ -10,6 +10,17 @@
     };
     var paragraphs = Model.Content
         .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var extraLikeCount = Math.Max(0, Model.LikeCount - Model.RecentLikers.Count);
+    string BuildLikeSummary()
+    {
+        if (Model.LikeCount <= 0)
+            return "Chưa có lượt thả tim nào — hãy là người đầu tiên thả tim bài viết này.";
+        if (Model.IsLikedByMe)
+            return Model.LikeCount == 1
+                ? "Bạn đã thả tim bài viết này."
+                : $"Bạn và {Model.LikeCount - 1} độc giả khác đã thả tim bài viết này.";
+        return $"{Model.LikeCount} lượt thả tim từ cộng đồng độc giả.";
+    }
 }
 
 <section class="shell blog-detail-page"
@@ -21,7 +32,10 @@
          data-is-locked="@(Model.IsChatLocked ? "true" : "false")">
 
     <nav class="blog-breadcrumb" aria-label="Đường dẫn">
-        <a href="/blog" class="blog-back-link">← Quay lại Blog &amp; Phòng thảo luận</a>
+        <a href="/blog" class="blog-back-link">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+            <span>Quay lại Blog &amp; Phòng thảo luận</span>
+        </a>
         <span aria-hidden="true">/</span>
         <span>@Model.Topic</span>
     </nav>
@@ -91,7 +105,11 @@
                             <a class="button button-small button-secondary" href="/books/@Model.AttachedBook.Id">Xem chi tiết</a>
                             @if (Model.AttachedBook.AvailableQuantity > 0 && !Model.IsModerator)
                             {
-                                <button type="button" class="button button-small" data-add-to-cart="@Model.AttachedBook.Id">+ Giỏ mượn</button>
+                                <button type="button"
+                                        class="button button-small"
+                                        data-blog-add-cart="@Model.AttachedBook.Id"
+                                        data-book-title="@Model.AttachedBook.Title"
+                                        data-book-available="@Model.AttachedBook.AvailableQuantity">+ Giỏ mượn</button>
                             }
                         </div>
                     </div>
@@ -103,10 +121,16 @@
                         id="blog-like-btn"
                         class="button button-small blog-like-btn @(Model.IsLikedByMe ? "" : "button-secondary")"
                         data-liked="@(Model.IsLikedByMe ? "true" : "false")"
-                        @(Model.IsAuthenticated ? null : "data-require-login=\"true\"")>
+                        aria-pressed="@(Model.IsLikedByMe ? "true" : "false")"
+                        data-require-login="@(!Model.IsAuthenticated ? "true" : "false")">
                     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                     <span id="blog-like-count">@Model.LikeCount</span>
-                    <span>Thích bài viết</span>
+                    <span id="blog-like-label">@(Model.IsLikedByMe ? "Đã thả tim" : "Thích bài viết")</span>
+                </button>
+
+                <button type="button" id="blog-share-btn" class="button button-small button-secondary blog-icon-btn">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span>Sao chép link phòng</span>
                 </button>
 
                 @if (Model.IsModerator)
@@ -118,6 +142,7 @@
 
                 @if (Model.CanManagePost)
                 {
+                    <button type="button" id="blog-edit-post-btn" class="button button-small button-secondary">Sửa bài</button>
                     <button type="button" id="blog-lock-btn" class="button button-small button-secondary" data-locked="@(Model.IsChatLocked ? "true" : "false")">
                         @(Model.IsChatLocked ? "Mở lại chat" : "Khóa chat")
                     </button>
@@ -126,6 +151,58 @@
                     </button>
                 }
             </div>
+
+            <section id="blog-like-breakdown" class="blog-like-breakdown" aria-label="Chi tiết lượt thả tim">
+                <div class="blog-like-breakdown-head">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    <span id="blog-like-summary">@BuildLikeSummary()</span>
+                </div>
+                <div id="blog-likers-chips" class="blog-likers-chips">
+                    @foreach (var liker in Model.RecentLikers)
+                    {
+                        <span class="blog-liker-chip @(liker.IsMe ? "is-me" : null)">
+                            <strong>@(liker.IsMe ? $"{liker.DisplayName} (Bạn)" : liker.DisplayName)</strong>
+                            <small class="blog-role-badge @RoleBadgeClass(liker.RoleLabel)">@liker.RoleLabel</small>
+                        </span>
+                    }
+                    @if (extraLikeCount > 0)
+                    {
+                        <span class="blog-liker-chip is-more">+@extraLikeCount độc giả khác</span>
+                    }
+                </div>
+            </section>
+
+            @if (Model.IsAuthenticated)
+            {
+                <section id="blog-detail-my-likes" class="blog-detail-my-likes" aria-label="Tim bạn thích">
+                    <div class="blog-detail-my-likes-head">
+                        <h3>
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                            <span>Tim bạn thích</span>
+                            <span class="blog-pill-count" id="blog-detail-liked-count">@Model.MyLikedPosts.Count</span>
+                        </h3>
+                        <a href="/blog?liked=true" class="blog-enter-link">Xem tất cả</a>
+                    </div>
+                    <div id="blog-detail-liked-list" class="blog-related-list" hidden="@(Model.MyLikedPosts.Count == 0)">
+                        @foreach (var item in Model.MyLikedPosts)
+                        {
+                            <a class="blog-related-item @(item.Id == Model.Id ? "is-current" : null)" href="/blog/@item.Id">
+                                <div>
+                                    <span class="blog-topic-tag">@item.Topic</span>
+                                    <strong>@item.Title</strong>
+                                </div>
+                                <small class="blog-stat-item">
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                                    @item.LikeCount
+                                </small>
+                            </a>
+                        }
+                    </div>
+                    <p id="blog-detail-liked-empty" class="blog-liked-empty" hidden="@(Model.MyLikedPosts.Count > 0)">
+                        Bấm <strong>Thích bài viết</strong> ở trên để lưu bài này vào mục Tim bạn thích.
+                    </p>
+                </section>
+            }
 
             @if (Model.RelatedPosts.Count > 0)
             {
@@ -238,6 +315,76 @@
         </aside>
     </div>
 </section>
+
+@if (Model.CanManagePost)
+{
+    <dialog id="blog-edit-dialog" class="library-dialog blog-dialog" aria-labelledby="blog-edit-title">
+        <form id="blog-edit-form" class="blog-dialog-card">
+            <header class="blog-dialog-head">
+                <div>
+                    <span class="eyebrow">CHỈNH SỬA CHỦ ĐỀ</span>
+                    <h2 id="blog-edit-title">Cập nhật bài viết Blog</h2>
+                </div>
+                <button type="button" class="icon-button" data-close-edit-dialog aria-label="Đóng">×</button>
+            </header>
+
+            <div id="blog-edit-error" class="alert alert-error" hidden></div>
+
+            <div class="blog-form-grid">
+                <label class="blog-field span-2">
+                    <span>Tiêu đề bài viết <em>*</em></span>
+                    <input type="text" name="title" value="@Model.Title" required minlength="4" maxlength="220" />
+                </label>
+
+                <label class="blog-field">
+                    <span>Chủ đề</span>
+                    <select name="topic">
+                        @foreach (var topic in LibraryHub.Web.Models.BlogTopics.All)
+                        {
+                            <option value="@topic" selected="@(string.Equals(Model.Topic, topic, StringComparison.OrdinalIgnoreCase))">@topic</option>
+                        }
+                    </select>
+                </label>
+
+                <label class="blog-field">
+                    <span>Sách đính kèm</span>
+                    <select name="bookId">
+                        <option value="">— Không đính kèm sách —</option>
+                        @foreach (var book in Model.CatalogBooks)
+                        {
+                            <option value="@book.Id" selected="@(Model.AttachedBook?.Id == book.Id)">@book.Title — @book.Author</option>
+                        }
+                    </select>
+                </label>
+
+                <label class="blog-field span-2">
+                    <span>Nội dung bài viết <em>*</em></span>
+                    <textarea name="content" rows="6" required minlength="10" maxlength="12000">@Model.Content</textarea>
+                </label>
+
+                <div class="blog-field span-2">
+                    <span>Ảnh minh họa</span>
+                    <div class="blog-image-inputs">
+                        <label class="button button-small button-secondary blog-upload-btn">
+                            Đổi ảnh từ máy
+                            <input type="file" id="blog-edit-image-file" accept="image/png,image/jpeg,image/webp" hidden />
+                        </label>
+                        <input type="url" name="imageUrl" id="blog-edit-image-url" value="@(Model.ImageUrl?.StartsWith("http", StringComparison.OrdinalIgnoreCase) == true ? Model.ImageUrl : "")" maxlength="2048" placeholder="Hoặc dán link ảnh https://…" />
+                        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                        {
+                            <label class="blog-clear-check"><input type="checkbox" name="clearImage" value="true" /> Gỡ ảnh hiện tại</label>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <footer class="blog-dialog-foot">
+                <button type="button" class="button button-small button-secondary" data-close-edit-dialog>Hủy</button>
+                <button type="submit" id="blog-edit-save-btn" class="button button-small">Lưu thay đổi</button>
+            </footer>
+        </form>
+    </dialog>
+}
 
 @section Scripts {
     <script src="~/js/signalr-lite.js" asp-append-version="true"></script>

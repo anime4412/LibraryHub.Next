@@ -429,6 +429,56 @@ public sealed class OnlinePostgresTests
         Assert.Equal(1, postB.MessageCount);
     }
 
+    [Fact]
+    public async Task BlogPostLikes_TrackUserLikedCollectionAndIncrementLikeCount()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"blog-likes-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+        var ct = TestContext.Current.CancellationToken;
+
+        var readerId = Guid.NewGuid();
+        db.Users.Add(new LibraryUser
+        {
+            Id = readerId,
+            UserName = "reader@library.com",
+            Email = "reader@library.com",
+            DisplayName = "Lê Phú An",
+            AccountKind = AccountKind.Reader
+        });
+        var post = new BlogPost
+        {
+            AuthorAccountId = readerId,
+            AuthorDisplayName = "Lê Phú An",
+            AuthorRoleLabel = "Độc giả",
+            Topic = "Review sách",
+            Title = "Review cuốn sách yêu thích",
+            Content = "Nội dung review chi tiết cho cộng đồng đọc sách.",
+            LikeCount = 12
+        };
+        db.BlogPosts.Add(post);
+        await db.SaveChangesAsync(ct);
+
+        db.BlogPostLikes.Add(new BlogPostLike { BlogPostId = post.Id, AccountId = readerId });
+        post.LikeCount += 1;
+        await db.SaveChangesAsync(ct);
+
+        var likedPostIds = await db.BlogPostLikes.AsNoTracking()
+            .Where(l => l.AccountId == readerId)
+            .Select(l => l.BlogPostId)
+            .ToListAsync(ct);
+        var likerNames = await (from l in db.BlogPostLikes.AsNoTracking()
+                                join u in db.Users.AsNoTracking() on l.AccountId equals u.Id
+                                where l.BlogPostId == post.Id
+                                select u.DisplayName).ToListAsync(ct);
+
+        Assert.Equal(13, post.LikeCount);
+        Assert.Single(likedPostIds);
+        Assert.Equal(post.Id, likedPostIds[0]);
+        Assert.Equal(["Lê Phú An"], likerNames);
+    }
+
     private sealed class StubHttpClientFactory : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => new();
