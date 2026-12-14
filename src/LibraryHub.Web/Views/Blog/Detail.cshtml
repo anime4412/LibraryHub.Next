@@ -101,10 +101,12 @@
             <div class="blog-article-actions">
                 <button type="button"
                         id="blog-like-btn"
-                        class="button button-small @(Model.IsLikedByMe ? "" : "button-secondary")"
+                        class="button button-small blog-like-btn @(Model.IsLikedByMe ? "" : "button-secondary")"
                         data-liked="@(Model.IsLikedByMe ? "true" : "false")"
                         @(Model.IsAuthenticated ? null : "data-require-login=\"true\"")>
-                    ♥ <span id="blog-like-count">@Model.LikeCount</span> Thích bài viết
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    <span id="blog-like-count">@Model.LikeCount</span>
+                    <span>Thích bài viết</span>
                 </button>
 
                 @if (Model.IsModerator)
@@ -137,7 +139,10 @@
                                     <span class="blog-topic-tag">@item.Topic</span>
                                     <strong>@item.Title</strong>
                                 </div>
-                                <small>💬 @item.MessageCount</small>
+                                <small class="blog-stat-item">
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    @item.MessageCount
+                                </small>
                             </a>
                         }
                     </div>

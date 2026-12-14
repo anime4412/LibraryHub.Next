@@ -429,7 +429,34 @@
   color: var(--ink-soft);
 }
 
+.blog-stat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  color: var(--ink-soft);
+}
+
+.blog-stat-item svg,
+.blog-enter-link svg,
+.blog-like-btn svg {
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+.blog-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.blog-like-btn[data-liked="true"] svg {
+  fill: currentColor;
+}
+
 .blog-enter-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   color: var(--brand);
   font-weight: 700;
   text-decoration: none;
