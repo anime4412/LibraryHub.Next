@@ -1,6 +1,6 @@
 # Hướng dẫn đưa **LibraryHub Online** lên **Render (Docker) + Neon (PostgreSQL)**
 
-Bản sao `LibraryHub.Online` đã được chuyển đổi hoàn toàn sang **PostgreSQL (Npgsql)**, tích hợp sẵn bộ dữ liệu sách + hình bìa + mã VietQR BIDV trong [SeedData/catalog-seed.json](src/LibraryHub.Web/SeedData/catalog-seed.json), lưu DataProtection keys vào database và có sẵn `Dockerfile` + `render.yaml`.
+Bản sao `LibraryHub.Online` đã được chuyển đổi hoàn toàn sang **PostgreSQL (Npgsql)** với **41 bảng dữ liệu** (`AspNetUsers` + 40 bảng nghiệp vụ, bao gồm `BlogPosts`, `BlogChatMessages`, `BlogPostLikes` và `Books.IsNewArrival`), tích hợp sẵn bộ dữ liệu sách + **32 ảnh bìa WebP + 8 ảnh danh mục WebP cục bộ** trong [SeedData/catalog-seed.json](src/LibraryHub.Web/SeedData/catalog-seed.json), mã VietQR BIDV, Trợ lý AI Gemini Streaming SSE (`/api/v1/help/chat/stream`), Blog phòng thảo luận SignalR (`/hubs/blog`), lưu DataProtection keys vào database và có sẵn `Dockerfile` + `render.yaml`.
 
 ---
 
@@ -15,7 +15,7 @@ Bản sao `LibraryHub.Online` đã được chuyển đổi hoàn toàn sang **P
 ---
 
 ## Bước 2: Đã đẩy sẵn code lên nhánh `online` trên GitHub
-- Code của bản `LibraryHub Online` (đã bỏ nút/thẻ **Đăng nhập nhanh**) được đẩy sẵn lên nhánh `online` của repository:
+- Code của bản `LibraryHub Online` (hỗ trợ đăng ký kích hoạt tức thì `RequireConfirmedEmail = false`, nút **Đăng nhập nhanh 1-click** cho 3 vai trò demo trên Header popover & `/login`, Blog thảo luận SignalR `/blog` thay thế `/help`, mục riêng **Tim bạn thích**, kệ 3D CSS + Lazy Three.js + WebP và Trợ lý AI Gemini Streaming SSE) được đẩy sẵn lên nhánh `online` của repository:
   `https://github.com/anime4412/LibraryHub.Next/tree/online`
 
 ---
@@ -43,12 +43,12 @@ Bản sao `LibraryHub.Online` đã được chuyển đổi hoàn toàn sang **P
 | `Email__Smtp__Password` | App Password 16 ký tự của Gmail |
 | `Email__Smtp__FromAddress` | Gmail của bạn |
 | `Payments__VietQr__WebhookApiKey` | Chuỗi bí mật bất kỳ để nối SePay / Casso |
-| `Gemini__ApiKey` | *(Tùy chọn)* API Key Gemini cho chatbot AI |
+| `Gemini__ApiKey` | API Key Google Gemini cho Trợ lý AI Streaming SSE (`/api/v1/help/chat/stream`) cá nhân hóa theo Điểm uy tín độc giả |
 
 4. Bấm **Deploy**. Khi container khởi động lần đầu, app sẽ tự:
-   - Chạy EF Core Migration (`InitialPostgres`) tạo toàn bộ bảng trên Neon.
-   - Khởi tạo tài khoản mẫu (`admin@library.com` / `Admin@123`, `librarian@library.com` / `Librarian@123`, `reader@library.com` / `Reader@123`).
-   - Nạp toàn bộ **8 danh mục + 32 đầu sách** từ `SeedData/catalog-seed.json`.
+   - Chạy EF Core Migration (`InitialPostgres`) và `BlogSchemaInitializer` tạo đủ **41 bảng** trên Neon PostgreSQL.
+   - Khởi tạo tài khoản mẫu (`admin@library.com` / `Admin@123`, `librarian@library.com` / `Librarian@123`, `reader@library.com` / `Reader@123`) qua `InitialAccountSeeder` (dùng được ngay với nút **Đăng nhập nhanh 1-click**).
+   - Nạp toàn bộ **8 danh mục + 32 đầu sách** từ `SeedData/catalog-seed.json`, đồng bộ đường dẫn ảnh WebP cục bộ (`SyncSeededLocalMediaPathsAsync`) và khởi tạo **4 bài Blog mẫu** kèm phòng thảo luận & lượt thả tim (`InitialBlogSeeder`).
 
 ---
 

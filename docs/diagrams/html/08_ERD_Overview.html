@@ -78,9 +78,9 @@
   <article class="diagram-sheet" id="diagram-sheet">
     <header class="sheet-header">
       <div>
-        <div class="eyebrow">ERD OVERVIEW (38 TABLES) · HÌNH 08</div>
+        <div class="eyebrow">ERD OVERVIEW (41 TABLES) · HÌNH 08</div>
         <h1>Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain)</h1>
-        <p class="subtitle">Bản đồ liên kết 37 bảng nghiệp vụ + AspNetUsers theo đúng LibraryDbContext.cs</p>
+        <p class="subtitle">Bản đồ liên kết 40 bảng nghiệp vụ + AspNetUsers theo đúng LibraryDbContext.cs</p>
       </div>
       <div class="meta-badge">LibraryHub.Online · StarUML</div>
     </header>
@@ -148,14 +148,14 @@
 <rect x="42" y="21" width="253.6" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="49" y="33" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 1: KHO SÁCH &amp; DANH MỤC (5 BẢNG)</text>
 <rect x="462" y="21" width="262.3" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="469" y="33" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 2: TÀI KHOẢN, NHÂN SỰ &amp; RBAC (11)</text>
 <rect x="882" y="21" width="233.6" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="889" y="33" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 3: LƯU THÔNG &amp; PHẠT (7 BẢNG)</text>
-<rect x="42" y="356" width="273.5" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="49" y="368" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 4A: CỘNG ĐỒNG &amp; TƯƠNG TÁC (9 BẢNG)</text>
+<rect x="42" y="356" width="287.4" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="49" y="368" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 4A: CỘNG ĐỒNG, BLOG &amp; TƯƠNG TÁC (12)</text>
 <rect x="667" y="356" width="297.9" height="18" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><text x="674" y="368" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" font-weight="700" fill="#1d3e8a">MODULE 4B: HỖ TRỢ, AUDIT, WEBHOOK &amp; EMAIL (6)</text>
 <rect x="50" y="65" width="150" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="58" y="72" width="53.5" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="63" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">4 TABLES</text><text x="60" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Danh mục nền</text>
 <text x="60" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Categories, Authors</text>
 <text x="60" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Publishers, Shelves</text>
 <rect x="220" y="65" width="150" height="90" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.35"/><rect x="228" y="72" width="33.3" height="15" rx="2" fill="#ffffff" stroke="#b45309" stroke-width="0.8"/><text x="233" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#b45309">CORE</text><text x="230" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Books</text>
 <text x="230" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ISBN, Total/AvailQty</text>
-<text x="230" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BookStatus, Lifecycle</text>
+<text x="230" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">IsNewArrival, Lifecycle</text>
 <rect x="50" y="178" width="320" height="90" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="58" y="185" width="71.4" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="63" y="195.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">CONSTRAINTS</text><text x="60" y="215" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Ràng buộc Kho sách</text>
 <text x="60" y="231" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Unique ISBN, Check Available &lt;= Total</text>
 <text x="60" y="245" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">FK Restrict sang 4 bảng danh mục</text>
@@ -183,8 +183,8 @@
 <rect x="325" y="400" width="260" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="333" y="407" width="58.1" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="338" y="417.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">COMMENTS</text><text x="335" y="437" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Bình luận &amp; Kiểm duyệt</text>
 <text x="335" y="453" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BookComments, BookCommentLikes</text>
 <text x="335" y="467" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ProfileComments, CommentReports</text>
-<rect x="50" y="508" width="535" height="85" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="58" y="515" width="49.6" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="63" y="525.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">PROFILE</text><text x="60" y="545" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Hồ sơ cá nhân mở rộng</text>
-<text x="60" y="561" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ReaderFeaturedBooks (Max 4, Check 1..4) | ProfileTagPins (JSON Tags)</text>
+<rect x="50" y="508" width="535" height="85" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="58" y="515" width="90.7" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="63" y="525.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">BLOG &amp; PROFILE</text><text x="60" y="545" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Blog Thảo luận Realtime &amp; Hồ sơ Độc giả</text>
+<text x="60" y="561" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">BlogPosts, BlogChatMessages, BlogPostLikes | ReaderFeaturedBooks, ProfileTagPins</text>
 <rect x="675" y="400" width="255" height="90" rx="5" fill="#ffffff" stroke="#0f172a" stroke-width="1.35"/><rect x="683" y="407" width="49.6" height="15" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.8"/><text x="688" y="417.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#0f172a">SUPPORT</text><text x="685" y="437" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">SupportTickets &amp; Messages</text>
 <text x="685" y="453" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Open/InProgress/Closed</text>
 <text x="685" y="467" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">SignalR Realtime Chat</text>

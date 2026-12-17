@@ -80,16 +80,23 @@ erDiagram
     LibraryUser ||--o{ SupportTicket : handles
     SupportTicket ||--o{ SupportMessage : contains
     LibraryUser ||--o{ Notification : receives
+
+    LibraryUser ||--o{ BlogPost : authors
+    Book ||--o{ BlogPost : attached_to
+    BlogPost ||--o{ BlogChatMessage : hosts_room
+    LibraryUser ||--o{ BlogChatMessage : sends
+    BlogPost ||--o{ BlogPostLike : liked_by
+    LibraryUser ||--o{ BlogPostLike : likes
+    Fine ||--o{ PaymentWebhookLog : reconciled_by
+    BorrowSlip ||--o{ EmailDispatchLog : reminds
 ```
 
 ## Module Web
 
-- Public/reader: catalog, book detail, favorite, comment, rating, reading progress,
-  profile, borrowing, reservations, fines, notifications and support.
-- Internal: dashboard, catalog CRUD, circulation, batch return, fines, reader/HR,
-  roles/permissions, settings and reports.
-- SignalR: `/hubs/notifications`, `/hubs/support`.
-- API: `/api/v1`; write endpoint authenticated, staff/admin endpoint has policy.
+- Public/reader: catalog, 3D shelf (`IsNewArrival`), book detail, Blog & isolated SignalR rooms (`/blog`, `/blog/{id}`, `/blog?liked=true`, `/help` redirects to `/blog`), favorite, comment, rating, reading progress, public profile (`/readers/{id}`), reputation score (`/me`), borrowing, reservations, VietQR fines, notifications, streaming Gemini AI (`/api/v1/help/chat/stream`), and support.
+- Internal: dashboard (SVG analytics), catalog CRUD, circulation + QR scanner (`jsQR`) + printable slip (`/admin/circulation/print/{id}`), batch return, fines, reader/HR, RBAC roles/permissions, settings, webhook simulation, and Vietnamese audit logs.
+- SignalR (3 Hubs): `/hubs/notifications`, `/hubs/support`, `/hubs/blog`.
+- API: `95+` routes under `/api/v1` (including `/api/v1/blog/*` and `/api/v1/help/chat/stream`); write endpoints authenticated with CSRF header, staff/admin endpoints policy-gated.
 
 ## Các bước còn cần trước production
 
