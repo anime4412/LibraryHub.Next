@@ -479,6 +479,84 @@ public sealed class OnlinePostgresTests
         Assert.Equal(["Lê Phú An"], likerNames);
     }
 
+    [Fact]
+    public async Task GeminiChatbotService_AnalyzeCatalogQuery_StrictlyMatchesInitialLetterAndAvoidsPolicyBookSpam()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"chatbot-query-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+
+        var seedPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "SeedData", "catalog-seed.json"));
+        var ct = TestContext.Current.CancellationToken;
+        await InitialCatalogSeeder.SeedFromFileAsync(db, seedPath, ct);
+
+        using var memoryCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        var catalogCache = new CatalogReadCache(memoryCache);
+        var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
+
+        var dResult = GeminiChatbotService.AnalyzeCatalogQuery(
+            snapshot.ShelfBooks,
+            snapshot.Categories,
+            "tìm tôi 4 cuốn sách chữ cái đầu là chữ D");
+
+        Assert.True(dResult.IsStrictConstraint);
+        Assert.Equal(4, dResult.RequestedLimit);
+        Assert.Equal(4, dResult.MatchedBooks.Count);
+        Assert.All(dResult.MatchedBooks, b => Assert.StartsWith("D", b.Title, StringComparison.OrdinalIgnoreCase));
+
+        var zResult = GeminiChatbotService.AnalyzeCatalogQuery(
+            snapshot.ShelfBooks,
+            snapshot.Categories,
+            "tìm sách bắt đầu bằng chữ Z");
+
+        Assert.True(zResult.IsStrictConstraint);
+        Assert.Empty(zResult.MatchedBooks);
+
+        var policyResult = GeminiChatbotService.AnalyzeCatalogQuery(
+            snapshot.ShelfBooks,
+            snapshot.Categories,
+            "tôi bị mất sách thì đền bù sao?");
+
+        Assert.False(policyResult.IsBookDiscoveryQuery);
+        Assert.Empty(policyResult.MatchedBooks);
+    }
+
+    [Fact]
+    public async Task GeminiChatbotService_ResolveReplyCards_UsesOnlyMentionedBooksAndDoesNotSpamRandomBooks()
+    {
+        var options = new DbContextOptionsBuilder<LibraryDbContext>()
+            .UseInMemoryDatabase($"chatbot-cards-{Guid.NewGuid():N}")
+            .Options;
+        await using var db = new LibraryDbContext(options);
+
+        var seedPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "SeedData", "catalog-seed.json"));
+        var ct = TestContext.Current.CancellationToken;
+        await InitialCatalogSeeder.SeedFromFileAsync(db, seedPath, ct);
+
+        using var memoryCache = new Microsoft.Extensions.Caching.Memory.MemoryCache(
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        var catalogCache = new CatalogReadCache(memoryCache);
+        var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
+
+        var policyCards = GeminiChatbotService.ResolveReplyCards(
+            "Theo quy định, nếu bạn làm mất sách thì sẽ đền bù 100% giá bìa niêm yết của cuốn sách đó.",
+            snapshot.ShelfBooks,
+            currentBook: null,
+            question: "tôi bị mất sách thì đền bù sao?");
+        Assert.Empty(policyCards);
+
+        var titleMentionCards = GeminiChatbotService.ResolveReplyCards(
+            "Bạn có thể tham khảo **Diary of a Wimpy Kid** và **Death's End** đang có sẵn trong kho.",
+            snapshot.ShelfBooks,
+            currentBook: null,
+            question: "tìm sách chữ D");
+        Assert.Equal(2, titleMentionCards.Count);
+        Assert.Equal("Diary of a Wimpy Kid", titleMentionCards[0].Title);
+        Assert.Equal("Death's End", titleMentionCards[1].Title);
+    }
+
     private sealed class StubHttpClientFactory : IHttpClientFactory
     {
         public HttpClient CreateClient(string name) => new();

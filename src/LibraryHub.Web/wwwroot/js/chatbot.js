@@ -12,7 +12,7 @@
   const sendBtn = root.querySelector("#lh-chat-send");
   const startersEl = root.querySelector("#lh-chat-starters");
 
-  const STORAGE_KEY = "lh_chatbot_history_v3";
+  const STORAGE_KEY = "lh_chatbot_history_v4";
   const ACTION_LABELS = {
     "/": "Trang chủ",
     "/#catalog": "Kho sách",
@@ -130,6 +130,14 @@
       if (!trimmed) {
         flushParagraph();
         closeList();
+        continue;
+      }
+
+      const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+      if (headingMatch) {
+        flushParagraph();
+        closeList();
+        html.push(`<p><strong>${formatInlineMarkdown(escapeHtml(headingMatch[1]))}</strong></p>`);
         continue;
       }
 
@@ -526,7 +534,7 @@
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+        buffer = `${buffer}${decoder.decode(value, { stream: true })}`.replaceAll("\r\n", "\n");
 
         let boundary;
         while ((boundary = buffer.indexOf("\n\n")) !== -1) {
@@ -538,7 +546,7 @@
         }
       }
 
-      buffer += decoder.decode();
+      buffer = `${buffer}${decoder.decode()}`.replaceAll("\r\n", "\n");
       if (buffer.trim()) {
         if (applySseBlock(buffer, botIndex, botMsg, clean)) {
           finished = true;
