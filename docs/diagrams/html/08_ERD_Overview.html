@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>HÌNH 08 — Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain) | LibraryHub.Online StarUML</title>
+<title>HÌNH 08 — Sơ đồ ERD Tổng quan Toàn hệ thống (5 Phân vùng Module) | LibraryHub.Online StarUML</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -79,15 +79,15 @@
     <header class="sheet-header">
       <div>
         <div class="eyebrow">ERD OVERVIEW (41 TABLES) · HÌNH 08</div>
-        <h1>Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain)</h1>
-        <p class="subtitle">Bản đồ liên kết 40 bảng nghiệp vụ + AspNetUsers theo đúng LibraryDbContext.cs</p>
+        <h1>Sơ đồ ERD Tổng quan Toàn hệ thống (5 Phân vùng Module)</h1>
+        <p class="subtitle">Bản đồ liên kết 41 bảng trọng tâm (AspNetUsers + 40 bảng nghiệp vụ) trong 48 bảng PostgreSQL</p>
       </div>
       <div class="meta-badge">LibraryHub.Online · StarUML</div>
     </header>
     <div class="svg-wrap">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 700" width="1260" height="700" role="img" aria-labelledby="erd_overview-title erd_overview-desc">
-        <title id="erd_overview-title">Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain)</title>
-        <desc id="erd_overview-desc">Sơ đồ Sơ đồ ERD Tổng quan Toàn hệ thống (6 Phân vùng Domain) của hệ thống LibraryHub.Online</desc>
+        <title id="erd_overview-title">Sơ đồ ERD Tổng quan Toàn hệ thống (5 Phân vùng Module)</title>
+        <desc id="erd_overview-desc">Sơ đồ Sơ đồ ERD Tổng quan Toàn hệ thống (5 Phân vùng Module) của hệ thống LibraryHub.Online</desc>
         <defs>
   <marker id="erd_overview-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
     <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
@@ -155,7 +155,7 @@
 <text x="60" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Publishers, Shelves</text>
 <rect x="220" y="65" width="150" height="90" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.35"/><rect x="228" y="72" width="33.3" height="15" rx="2" fill="#ffffff" stroke="#b45309" stroke-width="0.8"/><text x="233" y="82.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#b45309">CORE</text><text x="230" y="102" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Books</text>
 <text x="230" y="118" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">ISBN, Total/AvailQty</text>
-<text x="230" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">IsNewArrival, Lifecycle</text>
+<text x="230" y="132" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">CreatedBy, Lifecycle</text>
 <rect x="50" y="178" width="320" height="90" rx="5" fill="#e8eef7" stroke="#1d3e8a" stroke-width="1.35"/><rect x="58" y="185" width="71.4" height="15" rx="2" fill="#ffffff" stroke="#1d3e8a" stroke-width="0.8"/><text x="63" y="195.5" font-family="'Consolas', 'Courier New', monospace" font-size="8.5" font-weight="700" fill="#1d3e8a">CONSTRAINTS</text><text x="60" y="215" font-family="'Segoe UI', 'Be Vietnam Pro', Arial, sans-serif" font-size="12" font-weight="700" fill="#0f172a">Ràng buộc Kho sách</text>
 <text x="60" y="231" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">Unique ISBN, Check Available &lt;= Total</text>
 <text x="60" y="245" font-family="'Consolas', 'Courier New', monospace" font-size="9.5" fill="#475569">FK Restrict sang 4 bảng danh mục</text>
