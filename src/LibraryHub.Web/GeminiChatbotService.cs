@@ -90,8 +90,17 @@ public sealed partial class GeminiChatbotService(
     [GeneratedRegex(@"\[ID\s*:\s*(\d+)\]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BracketIdPattern();
 
-    [GeneratedRegex(@"\s*\[FOLLOWUPS\s*:\s*([^\r\n\]]*)\]?\s*$", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\[FOLLOWU?P?S?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FollowUpPrefixPattern();
+
+    [GeneratedRegex(@"\s*\[FOLLOWU?P?S?\s*:\s*([^\r\n\]]*)\]?\s*$", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex FollowUpBlockPattern();
+
+    [GeneratedRegex(@"`(\[[^\]`\r\n]+\]\(/[^)`\r\n]+\))`", RegexOptions.CultureInvariant)]
+    private static partial Regex BacktickedMarkdownLinkPattern();
+
+    [GeneratedRegex(@"`(/[a-zA-Z0-9\-_/#?=&.%]+)`", RegexOptions.CultureInvariant)]
+    private static partial Regex BacktickedRoutePattern();
 
     [GeneratedRegex(@"(?:chu(?:\s+cai)?\s+dau(?:\s+tien)?(?:\s+la)?(?:\s+chu)?|bat\s+dau(?:\s+(?:bang|voi))?(?:\s+chu(?:\s+cai)?)?|ky\s+tu\s+dau(?:\s+tien)?(?:\s+la)?(?:\s+chu)?|(?:ten|tua)(?:\s+sach)?\s+(?:bat\s+dau(?:\s+bang)?|co\s+chu\s+dau(?:\s+la)?)|mo\s+dau\s+(?:bang|voi)(?:\s+chu)?|van)\s+([a-z0-9])\b", RegexOptions.CultureInvariant)]
     private static partial Regex StartsWithLetterPattern();
@@ -223,9 +232,10 @@ public sealed partial class GeminiChatbotService(
                             continue;
 
                         var currentFull = attemptBuilder.ToString();
-                        var markerIdx = currentFull.IndexOf(FollowUpMarkerPrefix, emittedLength, StringComparison.OrdinalIgnoreCase);
-                        if (markerIdx >= 0)
+                        var markerMatch = FollowUpPrefixPattern().Match(currentFull, emittedLength);
+                        if (markerMatch.Success && markerMatch.Value.Length >= 8)
                         {
+                            var markerIdx = markerMatch.Index;
                             if (markerIdx > emittedLength && emittedLength > 0)
                             {
                                 var tailBeforeMarker = currentFull[emittedLength..markerIdx].TrimEnd();
@@ -331,7 +341,7 @@ public sealed partial class GeminiChatbotService(
         if (trimmed.Length == 0)
             return true;
 
-        if (string.Equals(finishReason, "MAX_TOKENS", StringComparison.OrdinalIgnoreCase) && trimmed.Length < 45)
+        if (string.Equals(finishReason, "MAX_TOKENS", StringComparison.OrdinalIgnoreCase))
             return true;
 
         if (trimmed.Length < 18 && !string.Equals(finishReason, "STOP", StringComparison.OrdinalIgnoreCase))
@@ -352,11 +362,11 @@ public sealed partial class GeminiChatbotService(
         var match = FollowUpBlockPattern().Match(text);
         if (!match.Success)
         {
-            var fallbackIdx = text.LastIndexOf(FollowUpMarkerPrefix, StringComparison.OrdinalIgnoreCase);
-            if (fallbackIdx >= 0)
+            var prefixIdx = text.LastIndexOf("[FOLLOW", StringComparison.OrdinalIgnoreCase);
+            if (prefixIdx >= 0)
             {
-                var before = text[..fallbackIdx].TrimEnd();
-                var rawList = text[fallbackIdx..];
+                var before = text[..prefixIdx].TrimEnd();
+                var rawList = text[prefixIdx..];
                 var colonIdx = rawList.IndexOf(':');
                 var items = colonIdx >= 0
                     ? ParseFollowUpItems(rawList[(colonIdx + 1)..].TrimEnd(']', ' ', '\r', '\n'))
@@ -553,11 +563,14 @@ public sealed partial class GeminiChatbotService(
         if (string.IsNullOrWhiteSpace(answer))
             return string.Empty;
 
-        return BracketIdPattern().Replace(answer, match =>
+        var cleaned = BacktickedMarkdownLinkPattern().Replace(answer, "$1");
+        cleaned = BacktickedRoutePattern().Replace(cleaned, "$1");
+
+        return BracketIdPattern().Replace(cleaned, match =>
         {
             if (int.TryParse(match.Groups[1].Value, out var id) && byId.TryGetValue(id, out var book))
             {
-                var after = answer[Math.Min(answer.Length, match.Index + match.Length)..];
+                var after = cleaned[Math.Min(cleaned.Length, match.Index + match.Length)..];
                 if (after.Contains($"/books/{id}", StringComparison.Ordinal))
                     return string.Empty;
                 if (after.TrimStart().StartsWith($"\"{book.Title}\"", StringComparison.OrdinalIgnoreCase)
@@ -856,10 +869,10 @@ public sealed partial class GeminiChatbotService(
         sb.AppendLine("- Trả lời đúng trọng tâm câu hỏi của người dùng bằng tiếng Việt tự nhiên, hoàn chỉnh và lịch sự (không trả lời cụt lủn 1-2 từ).");
         sb.AppendLine("- Nếu người dùng hỏi quy định thư viện, cách dùng website, chào hỏi, điểm uy tín hay tài khoản cá nhân (không hỏi tìm/gợi ý sách): chỉ trả lời chính xác vấn đề họ hỏi, KHÔNG tự ý liệt kê 4 cuốn sách không liên quan.");
         sb.AppendLine("- Nếu người dùng đặt điều kiện lọc cụ thể (chữ cái đầu, tác giả, thể loại, tình trạng còn/hết, số lượng N cuốn): PHẢI kiểm tra chính xác từng ký tự/thuộc tính theo kho sách bên dưới. Ví dụ: 'The Dark Forest' bắt đầu bằng chữ 'T', KHÔNG phải chữ 'D'. Nếu trong kho chỉ có X cuốn hoặc 0 cuốn thỏa điều kiện, hãy nói rõ sự thật và KHÔNG điền thêm sách không khớp điều kiện.");
-        sb.AppendLine("- Chỉ khẳng định sách 'có trong kho LibraryHub' nếu sách nằm trong danh mục kho bên dưới. Mỗi lần nhắc tên một cuốn sách trong kho, LUÔN dùng định dạng Markdown `[Tên sách](/books/ID)` (tuyệt đối KHÔNG ghi `[ID:...]` trong câu trả lời) kèm tác giả và số bản còn lại.");
+        sb.AppendLine("- Chỉ khẳng định sách 'có trong kho LibraryHub' nếu sách nằm trong danh mục kho bên dưới. Mỗi lần nhắc tên một cuốn sách trong kho, LUÔN dùng định dạng Markdown `[Tên sách](/books/ID)` trực tiếp (KHÔNG bọc dấu `` ` `` quanh link và KHÔNG ghi `[ID:...]`) kèm tác giả và số bản còn lại.");
         sb.AppendLine("- Không tiết lộ cái kết (spoiler). Định dạng gọn gàng với gạch đầu dòng và in đậm từ khóa quan trọng.");
         sb.AppendLine("- Đường dẫn chuẩn trong hệ thống: / (Trang chủ & Kệ 3D), /catalog (Kho sách), /blog (Blog & Phòng thảo luận), /me (Tổng quan & Điểm uy tín), /me/cart (Giỏ mượn), /me/borrows (Phiếu mượn), /me/reservations (Đặt trước), /me/fines (Khoản phạt), /support (Hỗ trợ nhân viên).");
-        sb.AppendLine("- BẮT BUỘC dòng cuối cùng của mỗi câu trả lời luôn là:");
+        sb.AppendLine("- BẮT BUỘC dòng cuối cùng của mỗi câu trả lời luôn viết đúng chính tả:");
         sb.AppendLine("  [FOLLOWUPS: Câu hỏi gợi ý 1 | Câu hỏi gợi ý 2 | Câu hỏi gợi ý 3]");
         sb.AppendLine();
         sb.AppendLine("Quy định thư viện hiện hành (chính xác theo hệ thống):");
@@ -967,7 +980,7 @@ public sealed partial class GeminiChatbotService(
             generationConfig = new
             {
                 temperature = 0.65,
-                maxOutputTokens = 2560
+                maxOutputTokens = 4096
             }
         };
         return JsonSerializer.Serialize(body);

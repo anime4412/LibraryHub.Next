@@ -98,6 +98,7 @@
 
   function formatInlineMarkdown(escapedLine) {
     return escapedLine
+      .replace(/`(\[[^\]`\n]+\]\(\/[a-zA-Z0-9\-_/#?=&.%]*\))`/g, "$1")
       .replace(/\[([^\]]+)\]\((\/[a-zA-Z0-9\-_/#?=&.%]*)\)/g, '<a href="$2" class="lh-chat-inline-link">$1</a>')
       .replace(/`([^`\n]+)`/g, "<code>$1</code>")
       .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")

@@ -555,6 +555,11 @@ public sealed class OnlinePostgresTests
         Assert.Equal(2, titleMentionCards.Count);
         Assert.Equal("Diary of a Wimpy Kid", titleMentionCards[0].Title);
         Assert.Equal("Death's End", titleMentionCards[1].Title);
+
+        var (typoClean, typoFollowUps) = GeminiChatbotService.ExtractAnswerAndFollowUps(
+            "Đây là 4 cuốn sách bắt đầu bằng chữ D.\n\n[FOLLOWPS: Câu 1 | Câu 2]");
+        Assert.Equal("Đây là 4 cuốn sách bắt đầu bằng chữ D.", typoClean);
+        Assert.Equal(["Câu 1", "Câu 2"], typoFollowUps);
     }
 
     private sealed class StubHttpClientFactory : IHttpClientFactory
