@@ -25,27 +25,26 @@ docs/                         Kiến trúc, ERD, thay đổi và migration
 migration/                    SQL ETL + copy upload
 ```
 
-## Chạy local
+## Chạy local (nhánh `main` — SQL Server)
 
-Yêu cầu: .NET 10 SDK và một SQL Server local có database phát triển.
+Yêu cầu: .NET 10 SDK (Visual Studio 2026 hoặc VS Code) và SQL Server / LocalDB cục bộ.
 
-Đặt connection string local trong .NET User Secrets; không ghi nó vào
-`appsettings*.json`, `.env.example` hoặc README:
+> **Lưu ý nhánh:** Nhánh `main` sử dụng **SQL Server** (`Microsoft.EntityFrameworkCore.SqlServer`). Nhánh `online` là bản triển khai cloud trên **PostgreSQL (Neon) + Render Docker**.
+
+Đặt connection string local trong .NET User Secrets; không ghi secret vào `appsettings*.json`:
 
 ```powershell
-cd LibraryHub.Next
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "[CHUOI_KET_NOI_LOCAL]" --project src/LibraryHub.Web
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=LibraryHubNext;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;" --project src/LibraryHub.Web
 dotnet restore
 dotnet ef database update --project src/LibraryHub.Infrastructure --startup-project src/LibraryHub.Web
 dotnet run --project src/LibraryHub.Web
 ```
 
-ASP.NET Core ánh xạ biến môi trường `ConnectionStrings__DefaultConnection` thành
-khóa cấu hình `ConnectionStrings:DefaultConnection`. Production phải cấp biến này;
-ứng dụng sẽ dừng với lỗi cấu hình an toàn nếu giá trị bị thiếu hoặc rỗng.
+Hoặc tạo nhanh toàn bộ **45 bảng** (gồm `__EFMigrationsHistory` + 44 bảng ứng dụng) và dữ liệu mẫu **8 danh mục, 32 đầu sách (ảnh WebP cục bộ)** bằng cách chạy trực tiếp script idempotent [database/LibraryHubNext_Full_Schema_And_Data.sql](database/LibraryHubNext_Full_Schema_And_Data.sql) trên SQL Server Management Studio / `sqlcmd`.
 
-Xem hướng dẫn tạo database, nhập dữ liệu mẫu và chuyển dữ liệu bằng file SQL tại
-`docs/SQL-EXPRESS-SETUP.md`.
+ASP.NET Core ánh xạ biến môi trường `ConnectionStrings__DefaultConnection` thành khóa cấu hình `ConnectionStrings:DefaultConnection`. Production phải cấp biến này; ứng dụng sẽ dừng với lỗi cấu hình an toàn nếu giá trị bị thiếu hoặc rỗng.
+
+Xem thêm hướng dẫn thiết lập SQL Express tại `docs/SQL-EXPRESS-SETUP.md` và báo cáo Nhóm 3 tại `docs/BaoCao_Website_ThuVienTrucTuyen_Nhom3.docx`.
 
 OAuth/SMTP chỉ được bật khi secret tồn tại. Ví dụ:
 
@@ -62,8 +61,7 @@ dotnet user-secrets set "Email:Smtp:FromName" "LibraryHub" --project src/Library
 
 Xem quy trình Gmail và cách xác minh thư thật trong `docs/EMAIL-SETUP.md`.
 
-Không seed tài khoản hoặc mật khẩu mặc định. Tạo tài khoản đầu tiên qua Identity API,
-xác thực email, sau đó gán role `Administrator` bằng quy trình quản trị có kiểm soát.
+Khi khởi động trên môi trường có CSDL quan hệ, `InitialAccountSeeder` tự động đồng bộ role Identity, mã quyền RBAC, ảnh danh mục mặc định và các tài khoản demo nội bộ phục vụ kiểm thử/đồ án (`admin@library.com`, `librarian@library.com`, `reader@library.com`, `docgia@gmail.com`). Hãy đổi mật khẩu hoặc tắt seed tài khoản demo trước khi vận hành thực tế.
 
 ## Kiểm chứng
 

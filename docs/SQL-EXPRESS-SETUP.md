@@ -1,16 +1,18 @@
 # SQL Server Express cho LibraryHub.Next
 
-## Cấu hình hiện tại
+> **Cách nhanh nhất cho máy mới:** Chạy script idempotent [database/LibraryHubNext_Full_Schema_And_Data.sql](../database/LibraryHubNext_Full_Schema_And_Data.sql) trong SSMS hoặc `sqlcmd` để tạo đầy đủ **45 bảng** (44 bảng ứng dụng + `__EFMigrationsHistory`) cùng **8 danh mục & 32 đầu sách mẫu (ảnh WebP cục bộ)**.
 
-- Server: `ADMIN\SQLEXPRESS`
+## Cấu hình mẫu
+
+- Server: `<TEN_MAY>\SQLEXPRESS` hoặc `(localdb)\MSSQLLocalDB` *(thay theo máy thực tế; trước đây máy phát triển dùng `ADMIN\SQLEXPRESS`)*
 - Database ứng dụng: `LibraryHubNext`
 - Database integration test: `LibraryHubNext_IntegrationTests`
 - Xác thực: Windows Authentication (`Trusted_Connection=True`)
 
-Connection string phát triển:
+Connection string phát triển mẫu:
 
 ```text
-Server=ADMIN\SQLEXPRESS;Database=LibraryHubNext;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;Encrypt=False
+Server=(localdb)\MSSQLLocalDB;Database=LibraryHubNext;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;
 ```
 
 `Encrypt=False` chỉ phù hợp cho SQL Express trên máy phát triển. Khi triển khai thật,

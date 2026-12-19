@@ -7,8 +7,14 @@ TestResults/
 coverage/
 work/
 migration-data/
+publish/
+LibraryHub_Publish.zip
 src/LibraryHub.Web/wwwroot/uploads/*
 !src/LibraryHub.Web/wwwroot/uploads/.gitkeep
-
+!src/LibraryHub.Web/wwwroot/uploads/categories/
+!src/LibraryHub.Web/wwwroot/uploads/editorial/
+!src/LibraryHub.Web/wwwroot/uploads/book-covers/
+src/LibraryHub.Web/wwwroot/uploads/book-covers/*
+!src/LibraryHub.Web/wwwroot/uploads/book-covers/seed-*.webp
 !src/LibraryHub.Web/wwwroot/uploads/*.jpg
 

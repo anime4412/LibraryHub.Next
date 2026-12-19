@@ -22,7 +22,7 @@ Managed centrally via `Directory.Packages.props`:
 | `Microsoft.AspNetCore.Authentication.Google` | `10.0.9` | Optional Google OAuth 2.0 reader authentication |
 | `Microsoft.AspNetCore.Authentication.Facebook` | `10.0.9` | Optional Facebook OAuth reader authentication |
 | `QRCoder` | `1.6.0` | Server-side SVG QR generation for slips, reader cards, books, and EMVCo VietQR |
-| `System.Security.Cryptography.Pkcs` | `10.0.13` | Explicitly pinned cryptographic dependency to eliminate NU1902/NU1903 CVE warnings |
+| `System.Security.Cryptography.Pkcs` | `10.0.13` | Explicitly pinned cryptographic dependency *(lưu ý: gói `Identity` `10.0.9` vẫn còn cảnh báo `NU1902`/`NU1903` đang được cho phép qua `WarningsNotAsErrors`, cần nâng bản vá khi đưa lên production)* |
 
 ## Frontend Libraries (`src/LibraryHub.Web/wwwroot/lib/`)
 
@@ -51,7 +51,7 @@ Managed centrally via `Directory.Packages.props`:
 
 | Service | Provider / Implementation | Purpose |
 |---|---|---|
-| Database & Migrations | SQL Server + EF Core Code First (`6` migrations) | Automated schema migration (`Database.MigrateAsync()`) & seeding on startup |
+| Database & Migrations | SQL Server + EF Core Code First (`7` migrations) | Automated schema migration (`Database.MigrateAsync()`) & demo seeding (`InitialAccountSeeder`) on startup |
 | Real-Time Messaging | ASP.NET Core SignalR | Live notifications (`/hubs/notifications`) & support ticket chat (`/hubs/support`) |
 | Scheduled Background Jobs | `PickupExpirationWorker` (`BackgroundService`) | Runs every 5 minutes to cancel expired pickups/reservations and flag overdue loans |
 | Caching & Compression | `IMemoryCache` (`CatalogReadCache`), Brotli & Gzip | Sub-millisecond catalog snapshot searches + static/dynamic response compression |

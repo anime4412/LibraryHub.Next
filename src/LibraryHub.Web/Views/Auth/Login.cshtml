@@ -23,11 +23,11 @@
             }
             <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
             <input name="ReturnUrl" type="hidden" value="@Model.ReturnUrl" />
-            <label>Email<input asp-for="Email" autocomplete="email" /></label>
+            <label>Email<input asp-for="Email" type="email" autocomplete="email" required /></label>
             <span asp-validation-for="Email" class="field-error"></span>
             <label>Mật khẩu
                 <span class="password-field">
-                    <input asp-for="Password" autocomplete="current-password" />
+                    <input asp-for="Password" autocomplete="current-password" required />
                     <button class="password-toggle" type="button" data-password-toggle aria-label="Hiện mật khẩu">Hiện</button>
                 </span>
             </label>

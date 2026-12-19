@@ -2,11 +2,12 @@
 
 ## 1. Vị trí và cấu trúc
 
-- Mã nguồn: `D:\User\NET107_TB02149_LAB\SOF1022_NHOM1_SD2003_Ver2\LibraryHub.Next`
+- Nhóm thực hiện: **Nhóm 3 — Lớp SD22302**
 - Solution: `LibraryHub.Next.slnx`
 - Startup project: `src\LibraryHub.Web\LibraryHub.Web.csproj`
-- Database ứng dụng: `LibraryHubNext` trên `ADMIN\SQLEXPRESS`
-- Database integration test: `LibraryHubNext_IntegrationTests` trên `ADMIN\SQLEXPRESS`
+- Database ứng dụng (nhánh `main`): `LibraryHubNext` trên SQL Server / LocalDB (`(localdb)\MSSQLLocalDB` hoặc instance SQL Express của máy)
+- Script khởi tạo CSDL đầy đủ (45 bảng + 8 danh mục, 32 đầu sách mẫu): `database\LibraryHubNext_Full_Schema_And_Data.sql`
+- Database integration test: `LibraryHubNext_IntegrationTests`
 
 ```text
 src/
@@ -24,16 +25,16 @@ migration/                    ETL dữ liệu cũ và công cụ copy upload
 ## 2. Yêu cầu môi trường
 
 - Windows 10/11.
-- Visual Studio 2022 17.14 trở lên, workload **ASP.NET and web development**.
-- .NET 10 SDK phù hợp với `global.json`.
-- SQL Server Express instance `ADMIN\SQLEXPRESS`.
+- Visual Studio 2026 (hoặc Visual Studio Code + C# Dev Kit), workload **ASP.NET and web development**.
+- .NET 10 SDK (`net10.0`, C# 14).
+- Microsoft SQL Server 2019/2022 hoặc SQL Server LocalDB (`(localdb)\MSSQLLocalDB`).
 - EF Core CLI: `dotnet tool install --global dotnet-ef` nếu máy chưa có.
 
 OAuth, SMTP, thanh toán thật và object storage không được bật trong cấu hình mặc
 định. Chỉ cấu hình chúng bằng User Secrets, biến môi trường hoặc secret manager;
 không ghi secret vào `appsettings*.json`.
 
-## 3. Mở và chạy bằng Visual Studio 2022
+## 3. Mở và chạy bằng Visual Studio 2026
 
 1. Mở Visual Studio, chọn **Open a project or solution**.
 2. Chọn `LibraryHub.Next.slnx`.
@@ -50,7 +51,6 @@ Profile mặc định mở `https://localhost:49239` và `http://localhost:49240
 ## 4. Migration, build và test
 
 ```powershell
-cd D:\User\NET107_TB02149_LAB\SOF1022_NHOM1_SD2003_Ver2\LibraryHub.Next
 dotnet restore
 dotnet ef database update --project src/LibraryHub.Infrastructure --startup-project src/LibraryHub.Web
 dotnet build LibraryHub.Next.slnx --configuration Release
@@ -59,10 +59,10 @@ dotnet test tests/LibraryHub.IntegrationTests/LibraryHub.IntegrationTests.csproj
 dotnet run --project src/LibraryHub.Web
 ```
 
-Connection string dùng cho bàn giao:
+Ví dụ connection string dùng cho LocalDB hoặc SQL Express (thay `<TEN_MAY>\SQLEXPRESS` bằng instance của bạn):
 
 ```text
-Server=ADMIN\SQLEXPRESS;Database=LibraryHubNext;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;Encrypt=False
+Server=(localdb)\MSSQLLocalDB;Database=LibraryHubNext;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;
 ```
 
 ## 5. Tài khoản và phân quyền
@@ -73,11 +73,9 @@ Reader tự tạo tài khoản tại `/register`. Mật khẩu phải dài tối
 có ít nhất một chữ cái và một chữ số. Đăng ký tạo đồng thời
 `AspNetUsers`, role Identity `Reader` và hồ sơ `Readers`.
 
-Database `LibraryHubNext` mới trên SQL Express không được seed tài khoản hoặc mật khẩu
-demo. Tạo tài khoản qua luồng đăng ký/Identity và cấp quyền Administrator bằng quy trình
-quản trị có kiểm soát. Không chép các mật khẩu demo LocalDB cũ sang database này.
+Trên nhánh `main`, `InitialAccountSeeder` tự động khởi tạo role Identity, mã quyền RBAC, ảnh danh mục mặc định và các tài khoản demo phục vụ trình diễn đồ án (`admin@library.com`, `librarian@library.com`, `reader@library.com`, `docgia@gmail.com`).
 
-Đổi mật khẩu demo trước khi dùng ngoài máy phát triển.
+Đổi toàn bộ mật khẩu demo và tắt quick-login trước khi dùng ngoài môi trường phát triển/demo.
 
 ### Staff
 
@@ -96,10 +94,10 @@ bổ sung công cụ provisioning có audit log và bắt buộc đổi mật kh
 ### Admin
 
 Admin là tài khoản Identity nội bộ có role `Administrator` và
-`AccountKind = Administrator`. Không seed mật khẩu mặc định. Tạo bằng quy trình
-provisioning riêng của môi trường, sau đó bắt buộc đổi mật khẩu. Role này bỏ qua
-kiểm tra permission nghiệp vụ nhưng vẫn chịu authentication, lockout và chính
-sách mật khẩu.
+`AccountKind = Administrator`. Trong môi trường demo đồ án, tài khoản được đồng bộ qua
+`InitialAccountSeeder`; với production cần thay mật khẩu ngay và tách quy trình
+provisioning riêng. Role này bỏ qua kiểm tra permission nghiệp vụ nhưng vẫn chịu
+authentication, lockout và chính sách mật khẩu.
 
 ## 6. Chức năng theo vai trò
 

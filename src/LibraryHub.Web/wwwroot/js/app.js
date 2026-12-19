@@ -385,6 +385,42 @@ document.querySelectorAll('.quick-login-item-form').forEach((qlForm) => {
   hiddenTargets.forEach((el) => observer.observe(el));
 })();
 
+// Kiểm tra dữ liệu phía client cho mật khẩu, xác nhận mật khẩu và SĐT Việt Nam
+const applyClientValidation = (input) => {
+  if (!(input instanceof HTMLInputElement)) return;
+  input.setCustomValidity("");
+  const value = input.value;
+  if (input.dataset.passwordRule === "true" && value.length > 0) {
+    const hasLetter = /\p{L}/u.test(value);
+    const hasDigit = /\d/.test(value);
+    if (value.length < 8 || !hasLetter || !hasDigit) {
+      input.setCustomValidity("Mật khẩu phải có ít nhất 8 ký tự, gồm tối thiểu một chữ cái và một chữ số.");
+    }
+  }
+  const matchSelector = input.dataset.matchPassword;
+  if (matchSelector && value.length > 0) {
+    const form = input.closest("form");
+    const target = form?.querySelector(matchSelector) || document.querySelector(matchSelector);
+    if (target && value !== target.value) {
+      input.setCustomValidity("Mật khẩu nhập lại không khớp.");
+    }
+  }
+  if (input.validity.patternMismatch && input.title) {
+    input.setCustomValidity(input.title);
+  }
+};
+
+document.querySelectorAll('[data-password-rule="true"], [data-match-password], input[pattern]').forEach((input) => {
+  input.addEventListener("input", () => applyClientValidation(input));
+  input.addEventListener("blur", () => applyClientValidation(input));
+});
+document.querySelectorAll('[data-password-rule="true"]').forEach((pwInput) => {
+  pwInput.addEventListener("input", () => {
+    const form = pwInput.closest("form");
+    form?.querySelectorAll("[data-match-password]").forEach(applyClientValidation);
+  });
+});
+
 document.addEventListener("submit", event => {
   if (event.defaultPrevented) return;
   const form = event.target;
@@ -393,7 +429,12 @@ document.addEventListener("submit", event => {
     event.preventDefault();
     return;
   }
-  if (!form.checkValidity()) return;
+  form.querySelectorAll('[data-password-rule="true"], [data-match-password], input[pattern]').forEach(applyClientValidation);
+  if (!form.checkValidity()) {
+    event.preventDefault();
+    form.reportValidity();
+    return;
+  }
   form.dataset.submitting = "true";
   LibraryHub.setBusy(form.querySelector('button[type="submit"], input[type="submit"]'), true);
 });

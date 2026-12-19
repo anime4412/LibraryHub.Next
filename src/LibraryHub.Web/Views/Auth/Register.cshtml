@@ -10,9 +10,9 @@
         <h2>Tạo tài khoản</h2>
         <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
         <input asp-for="ReturnUrl" type="hidden" />
-        <label class="span-2">Họ và tên<input asp-for="FullName" autocomplete="name" /></label>
+        <label class="span-2">Họ và tên<input asp-for="FullName" autocomplete="name" required minlength="2" maxlength="120" /></label>
         <span asp-validation-for="FullName" class="field-error span-2"></span>
-        <label class="span-2">Email<input asp-for="Email" autocomplete="email" /></label>
+        <label class="span-2">Email<input asp-for="Email" type="email" autocomplete="email" required /></label>
         <span asp-validation-for="Email" class="field-error span-2"></span>
         <div class="password-help span-2">
             <strong>Yêu cầu mật khẩu</strong>
@@ -20,28 +20,28 @@
         </div>
         <label>Mật khẩu
             <span class="password-field">
-                <input asp-for="Password" autocomplete="new-password" />
+                <input asp-for="Password" autocomplete="new-password" required minlength="8" data-password-rule="true" />
                 <button class="password-toggle" type="button" data-password-toggle aria-label="Hiện mật khẩu">Hiện</button>
             </span>
         </label>
         <label>Nhập lại mật khẩu
             <span class="password-field">
-                <input asp-for="ConfirmPassword" autocomplete="new-password" />
+                <input asp-for="ConfirmPassword" autocomplete="new-password" required minlength="8" data-match-password="#Password" />
                 <button class="password-toggle" type="button" data-password-toggle aria-label="Hiện mật khẩu">Hiện</button>
             </span>
         </label>
         <span asp-validation-for="Password" class="field-error"></span>
         <span asp-validation-for="ConfirmPassword" class="field-error"></span>
-        <label>Số điện thoại<input asp-for="Phone" autocomplete="tel" /></label>
+        <label>Số điện thoại<input asp-for="Phone" type="tel" autocomplete="tel" pattern="^(0|\+84)(3|5|7|8|9)\d{8}$" title="Số điện thoại Việt Nam gồm 10 số bắt đầu bằng 03/05/07/08/09 hoặc +84..." /></label>
         <label>Kiểu độc giả
-            <select asp-for="ReaderType">
+            <select asp-for="ReaderType" required>
                 <option value="@ReaderType.Student">Sinh viên</option>
                 <option value="@ReaderType.Teacher">Giảng viên</option>
                 <option value="@ReaderType.Guest">Khách</option>
             </select>
         </label>
         <span asp-validation-for="Phone" class="field-error"></span>
-        <label class="span-2">Địa chỉ<textarea asp-for="Address" rows="2"></textarea></label>
+        <label class="span-2">Địa chỉ<textarea asp-for="Address" rows="2" maxlength="300"></textarea></label>
         <button class="button span-2" type="submit">Tạo tài khoản</button>
         <p class="span-2 auth-links">Đã có tài khoản? <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">Đăng nhập</a></p>
     </form>

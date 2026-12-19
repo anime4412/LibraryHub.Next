@@ -15,7 +15,7 @@
             <span>Email từ @Model.ProviderDisplayName</span>
             <strong>@Model.Email</strong>
         </div>
-        <label>Họ và tên<input asp-for="DisplayName" autocomplete="name" /></label>
+        <label>Họ và tên<input asp-for="DisplayName" autocomplete="name" required minlength="2" maxlength="120" /></label>
         <span asp-validation-for="DisplayName" class="field-error"></span>
         <label>Kiểu độc giả
             <select asp-for="ReaderType">
