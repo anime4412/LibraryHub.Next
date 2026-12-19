@@ -279,6 +279,11 @@ public sealed class BorrowReminderEmailService(
     private string PublicBaseUrl()
     {
         var configured = config["Email:PublicBaseUrl"]?.Trim().TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(configured) && !configured.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+            return configured;
+        var renderUrl = Environment.GetEnvironmentVariable("RENDER_EXTERNAL_URL")?.Trim().TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(renderUrl))
+            return renderUrl;
         return string.IsNullOrWhiteSpace(configured) ? "http://localhost:5080" : configured;
     }
 

@@ -671,7 +671,7 @@ public sealed class AuthController(
         if (!await signIn.CanSignInAsync(user))
         {
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-            TempData["Error"] = "Tài khoản hiện chưa được phép đăng nhập. Hãy xác thực email hoặc liên hệ quản trị viên.";
+            TempData["Error"] = "Tài khoản hiện chưa được phép đăng nhập. Vui lòng liên hệ quản trị viên để được hỗ trợ.";
             return RedirectToAction(nameof(Login), new { returnUrl });
         }
 

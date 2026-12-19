@@ -59,7 +59,7 @@ public static class InitialBlogSeeder
             BookId = bookSelfHelp?.Id,
             IsPinned = true,
             ViewCount = 42,
-            LikeCount = 12,
+            LikeCount = 2,
             MessageCount = 4,
             CreatedAt = now.AddHours(-18),
             LastActivityAt = now.AddMinutes(-24)
@@ -76,7 +76,7 @@ public static class InitialBlogSeeder
             BookId = bookSciFi?.Id,
             IsPinned = false,
             ViewCount = 29,
-            LikeCount = 8,
+            LikeCount = 2,
             MessageCount = 3,
             CreatedAt = now.AddHours(-10),
             LastActivityAt = now.AddMinutes(-45)
@@ -93,7 +93,7 @@ public static class InitialBlogSeeder
             BookId = bookTech?.Id,
             IsPinned = false,
             ViewCount = 35,
-            LikeCount = 9,
+            LikeCount = 2,
             MessageCount = 3,
             CreatedAt = now.AddHours(-6),
             LastActivityAt = now.AddHours(-1)
@@ -110,7 +110,7 @@ public static class InitialBlogSeeder
             BookId = bookClassic?.Id,
             IsPinned = false,
             ViewCount = 19,
-            LikeCount = 5,
+            LikeCount = 1,
             MessageCount = 3,
             CreatedAt = now.AddHours(-3),
             LastActivityAt = now.AddMinutes(-15)

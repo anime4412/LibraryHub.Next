@@ -9,7 +9,7 @@ public sealed class QuickHelpService : IQuickHelpService
         new("extension", "Gia hạn", "Mở chi tiết sách đang mượn và gửi yêu cầu trước ngày hết hạn.", "/me/borrows"),
         new("reservation", "Đặt trước", "Đặt trước khi sách hết và chờ thông báo sẵn sàng.", "/me/reservations"),
         new("fine", "Khoản phạt", "Xem lý do, chi tiết và trạng thái thanh toán.", "/me/fines"),
-        new("account", "Tài khoản", "Xác minh email, SĐT/địa chỉ hoặc đổi mật khẩu.", "/me/profile")
+        new("account", "Tài khoản", "Cập nhật SĐT/địa chỉ, xem thẻ QR độc giả hoặc đổi mật khẩu.", "/me/profile")
     ];
     public IReadOnlyList<QuickHelpTopic> GetTopics() => Topics;
 }

@@ -15,7 +15,9 @@
     var activeBorrowCount = Model.Borrows
         .Where(x => x.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension)
         .Sum(x => x.Details.Sum(y => y.Quantity - y.ReturnedQuantity));
-    var dueSoonDeadline = DateTimeOffset.UtcNow.AddDays(3);
+    var dueSoonHours = Math.Clamp(Model.DueSoonReminderHours, 1, 168);
+    var dueSoonLabel = dueSoonHours % 24 == 0 ? $"{dueSoonHours / 24} ngày" : $"{dueSoonHours} giờ";
+    var dueSoonDeadline = DateTimeOffset.UtcNow.AddHours(dueSoonHours);
     var urgentReturnCount = Model.Borrows
         .Where(x => x.Status is BorrowStatus.Borrowing or BorrowStatus.Overdue or BorrowStatus.PendingExtension)
         .Sum(x => x.Details.Where(d => d.ReturnedQuantity < d.Quantity && (x.Status == BorrowStatus.Overdue || (d.DueAt.HasValue && d.DueAt.Value <= dueSoonDeadline)))
@@ -89,12 +91,12 @@
                 <a class="metric bento-card metric-link @(urgentReturnCount > 0 ? "bento-urgent" : null)" href="/me/borrows">
                     <span>Sách cần trả gấp</span>
                     <strong>@urgentReturnCount</strong>
-                    <small>@(urgentReturnCount > 0 ? "sắp đến hạn trong 3 ngày hoặc quá hạn" : "không có sách quá hạn")</small>
+                    <small>@(urgentReturnCount > 0 ? $"sắp đến hạn trong {dueSoonLabel} hoặc quá hạn" : "không có sách quá hạn")</small>
                 </a>
                 <div class="metric bento-card bento-reputation">
                     <span>Điểm uy tín độc giả</span>
                     <strong>@reputationScore<small class="score-cap">/100</small></strong>
-                    <small>chuỗi @Model.Reader.ConsecutiveLoginDays ngày đọc · @Model.UnreadNotifications thông báo mới</small>
+                    <small>chuỗi @Model.Reader.ConsecutiveLoginDays ngày đọc · 90 + 2×chuỗi − 15×quá hạn − 15 (nếu nợ phạt)</small>
                 </div>
                 <a class="metric bento-card metric-link @(outstandingFine > 0 ? "bento-warning" : null)" href="/me/fines">
                     <span>Tiền phạt</span>
@@ -191,7 +193,7 @@
                                     @if (item.Status == BorrowStatus.Borrowing && detail.ReturnedQuantity < detail.Quantity)
                                     {
                                         <form class="inline-form api-form" data-endpoint="/api/v1/borrows/details/@detail.Id/extension" data-method="POST" data-success="Đã gửi yêu cầu gia hạn.">
-                                            <input name="days" type="number" min="1" value="3" aria-label="Số ngày gia hạn" />
+                                            <input name="days" type="number" min="1" max="@Model.MaxExtensionDays" value="@Math.Min(3, Model.MaxExtensionDays)" aria-label="Số ngày gia hạn" />
                                             <input name="reason" value="Cần thêm thời gian đọc" aria-label="Lý do gia hạn" />
                                             <button class="button button-small" type="submit">Xin gia hạn</button>
                                         </form>
@@ -412,7 +414,7 @@
                     <div class="digital-card-info">
                         <div class="digital-card-top">
                             <span class="digital-card-brand">LIBRARYHUB · MEMBER PASS</span>
-                            <span class="digital-card-badge">@(Model.Reader.IsVerified ? "Đã xác minh" : "Chưa xác minh")</span>
+                            <span class="digital-card-badge">@(Model.Reader.IsVerified ? "Thẻ đang hoạt động" : "Chờ kích hoạt")</span>
                         </div>
                         <h3>@Model.Reader.FullName</h3>
                         <p class="digital-card-code">@Model.Reader.ReaderCode · @Model.Reader.Type.ToVietnamese()</p>
@@ -447,7 +449,7 @@
                         <span><small>Loại độc giả</small><strong>@Model.Reader.Type.ToVietnamese()</strong></span>
                         <span><small>Ngày đăng ký</small><strong>@Model.Reader.RegisteredOn.ToString("dd/MM/yyyy")</strong></span>
                         <span><small>Hạn thẻ</small><strong>@Model.Reader.ExpiresOn.ToString("dd/MM/yyyy")</strong></span>
-                        <span><small>Trạng thái email</small><strong>@(Model.Reader.EmailConfirmed ? "Đã xác thực" : "Chưa xác thực")</strong></span>
+                        <span><small>Trạng thái thẻ</small><strong>@(Model.Reader.IsVerified ? "Đang hoạt động" : "Chờ kích hoạt")</strong></span>
                     </div>
                     <button class="button span-2" type="submit">Lưu hồ sơ</button>
                 </form>

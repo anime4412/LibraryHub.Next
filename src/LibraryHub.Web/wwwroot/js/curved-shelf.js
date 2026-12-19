@@ -103,7 +103,7 @@
     ctx.fillStyle = pal[1];
     ctx.textAlign = 'center';
     ctx.font = '600 13px "Be Vietnam Pro", "Inter Tight", sans-serif';
-    ctx.fillText('LIBRARYHUB · ARCHIVE EDITION', c.width / 2, 70);
+    ctx.fillText('LIBRARYHUB · ONLINE EDITION', c.width / 2, 70);
 
     if (book.isNew) {
       ctx.fillStyle = '#F59E0B';
@@ -150,7 +150,7 @@
 
     ctx.font = '600 12px "Be Vietnam Pro", "Inter Tight", sans-serif';
     ctx.fillStyle = pal[2];
-    ctx.fillText(`${book.year || 'ARCHIVE'} · ${book.category || ''}`.toUpperCase(), c.width / 2, c.height - 62);
+    ctx.fillText(`${book.year || 'ONLINE'} · ${book.category || ''}`.toUpperCase(), c.width / 2, c.height - 62);
     return c.toDataURL('image/png');
   }
 
@@ -179,7 +179,7 @@
 
     const foot = document.createElement('div');
     foot.className = 'vhs-sp-foot';
-    const surname = String(book.author || 'ARCHIVE').trim().split(/\s+/).pop().toUpperCase().slice(0, 10);
+    const surname = String(book.author || 'LIBRARYHUB').trim().split(/\s+/).pop().toUpperCase().slice(0, 10);
     const authorSpan = document.createElement('span');
     authorSpan.className = 'vhs-sp-author';
     authorSpan.textContent = surname;
@@ -201,7 +201,7 @@
 
     const kicker = document.createElement('span');
     kicker.className = 'vhs-cv-fb-kicker';
-    kicker.textContent = 'LIBRARYHUB · ARCHIVE';
+    kicker.textContent = 'LIBRARYHUB · ONLINE';
 
     const title = document.createElement('strong');
     title.className = 'vhs-cv-fb-title';
@@ -217,7 +217,7 @@
     author.textContent = String(book.author || '').slice(0, 28);
     const yearCat = document.createElement('span');
     yearCat.className = 'vhs-cv-fb-year';
-    yearCat.textContent = `${book.year || 'ARCHIVE'} · ${String(book.category || '').slice(0, 18)}`.toUpperCase();
+    yearCat.textContent = `${book.year || 'ONLINE'} · ${String(book.category || '').slice(0, 18)}`.toUpperCase();
     meta.append(author, yearCat);
 
     inner.append(kicker, title, rule, meta);

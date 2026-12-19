@@ -52,7 +52,9 @@ public sealed record ReaderSpaceViewModel(
     string CurrentSection,
     IReadOnlyList<int>? FeaturedBookIds = null,
     IReadOnlyList<Book>? AvailableBooksForShowcase = null,
-    VietQrOptions? VietQr = null);
+    VietQrOptions? VietQr = null,
+    int DueSoonReminderHours = 48,
+    int MaxExtensionDays = 7);
 
 public sealed record ReaderReservationRow(Reservation Reservation, Book Book);
 public sealed record ReaderHistoryRow(ReadingHistory History, Book Book);
@@ -64,7 +66,8 @@ public sealed record BookPageViewModel(
     IReadOnlyList<BookCommentRow> Comments,
     bool IsFavorite = false,
     int? CurrentRating = null,
-    ReadingHistory? ReadingProgress = null);
+    ReadingHistory? ReadingProgress = null,
+    int BorrowPeriodDays = 14);
 public sealed record BookCommentRow(BookComment Comment, Reader Reader, int LikeCount);
 
 public sealed record AnalyticsTrendPoint(string Label, int Borrows, int Returns);

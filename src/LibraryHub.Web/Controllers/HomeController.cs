@@ -228,6 +228,7 @@ public sealed class HomeController(
                 .Select(x => (int?)x.Id).SingleOrDefaultAsync(ct)
             : null;
 
+        var snapshot = await catalogCache.GetSnapshotAsync(db, ct);
         return View(new BookPageViewModel(
             book,
             ratingStats?.Avg ?? 0,
@@ -241,7 +242,8 @@ public sealed class HomeController(
             readerId.HasValue
                 ? await db.ReadingHistories.AsNoTracking()
                     .SingleOrDefaultAsync(x => x.BookId == id && x.ReaderId == readerId.Value, ct)
-                : null));
+                : null,
+            snapshot.Settings.BorrowPeriodDays));
     }
 
     private static readonly HashSet<string> ValidReaderSections = new(StringComparer.OrdinalIgnoreCase)
@@ -339,9 +341,12 @@ public sealed class HomeController(
             ? configuration.GetSection(VietQrOptions.Section).Get<VietQrOptions>() ?? new VietQrOptions()
             : null;
 
+        var settingsSnapshot = await catalogCache.GetSnapshotAsync(db, ct);
         return View(new ReaderSpaceViewModel(
             reader, borrows, reservations, fines, reading, notifications, favorites,
-            unreadNotifications, section, featuredBookIds, showcaseBooks, vietQr));
+            unreadNotifications, section, featuredBookIds, showcaseBooks, vietQr,
+            settingsSnapshot.Settings.DueSoonReminderHours,
+            settingsSnapshot.Settings.MaxExtensionDays));
     }
 
     [HttpGet("/readers/{id:int}")]

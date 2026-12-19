@@ -1,87 +1,79 @@
-# LibraryHub.Next
+# LibraryHub.Online — Hệ thống Quản lý Thư viện Trực tuyến (Cloud Deploy)
 
-Bản viết lại hệ thống thư viện theo modular monolith trên .NET 10, ASP.NET Core MVC,
-EF Core 10/SQL Server, Identity, SignalR và API `/api/v1`.
+Phiên bản triển khai trực tuyến của hệ thống thư viện trên **.NET 10, ASP.NET Core MVC, EF Core 10 / PostgreSQL (Neon), ASP.NET Core Identity, SignalR, Docker (Render)**, tích hợp kệ sách 3D tương tác, Blog & phòng thảo luận thời gian thực, thanh toán VietQR (SePay / Casso) và **Trợ lý AI Gemini** truyền phát trực tiếp (SSE).
 
-## Vì sao vẫn dùng .NET + Razor/MVC
+- **Trang web đang chạy:** https://libraryhub-online.onrender.com/
+- **Kho mã nguồn:** https://github.com/anime4412/LibraryHub.Next (nhánh **`online`**)
 
-Hệ thống là CRUD nghiệp vụ cỡ vừa, không cần scale độc lập frontend/backend. Một
-modular monolith giúp đội hiện tại phát triển nhanh, transaction mượn–trả nhất quán
-và chỉ có một pipeline deploy. Razor render nhanh, ít JavaScript; các vùng cần tương
-tác dùng API + SignalR. So với React/Vue + Web API, lựa chọn này giảm một repository,
-một hệ auth và chi phí đồng bộ contract, nhưng vẫn giữ khả năng tách SPA sau này vì
-mọi thao tác ghi đã nằm dưới `/api/v1`.
+---
 
-## Cấu trúc
+## 1. Phân biệt các nhánh Git
+
+| Nhánh | Mục đích | Cơ sở dữ liệu & Triển khai | Điểm khác biệt chính |
+|---|---|---|---|
+| **`online`** *(nhánh này)* | Triển khai web trực tuyến trên Render | **PostgreSQL (Neon)** + Docker | Có **Trợ lý AI Gemini (SSE)**, **Blog & Phòng thảo luận SignalR + mục Tim bạn thích**, **Kệ sách 3D**, **đăng nhập nhanh phục vụ demo** |
+| **`main`** | Bản đồ án chạy cục bộ (Nhóm 3) | **SQL Server / LocalDB** | 6 MVC Controller, 2 SignalR Hub, kèm script SQL đầy đủ và bộ tài liệu/báo cáo |
+
+---
+
+## 2. Tính năng nổi bật
+
+- **Trang chủ kệ sách 3D (`/`):** Kệ sách cong 3D tương tác kéo/cuộn/phím mũi tên, tự nhận diện sách mới lên kệ, xem trước bìa 3D, đồng bộ giao diện Sáng / Tối toàn trang.
+- **Kho sách (`/catalog`, `/books`) & Chi tiết sách (`/books/{id}`):** Tìm kiếm thông minh tiếng Việt không dấu/lỗi chính tả nhẹ, lọc theo thể loại/tác giả/còn sẵn, xem giá bìa niêm yết, thời hạn mượn tiêu chuẩn, đánh giá sao, bình luận, yêu thích, đặt trước và gợi ý đọc sách bằng Gemini AI.
+- **Trợ lý Thư viện AI (`GEMINI AI · TRỰC TUYẾN`):** Truyền phát SSE (`/api/v1/help/chat/stream`), đọc chính xác danh mục và quy định từ hệ thống, hỗ trợ kiểm tra phiếu mượn/hạn trả/điểm uy tín cho độc giả đã đăng nhập, nút `+ Giỏ` ngay trong khung chat, và nút chuyển sang **Yêu cầu hỗ trợ** gặp nhân viên thật.
+- **Blog & Phòng thảo luận riêng (`/blog`, `/blog/{id}`):** Mỗi bài viết mở sẵn một phòng chat trực tuyến qua SignalR, đính kèm sách trong kho, tải ảnh minh họa nén WebP, thả tim thật lưu riêng vào mục **Tim bạn thích**, lọc theo chủ đề/tìm kiếm/đã thích, ghim/khóa/sửa/xóa bài.
+- **Không gian độc giả (`/me/*`):** Tổng quan & điểm uy tín độc giả (kèm công thức minh bạch), giỏ mượn, phiếu mượn + mã QR nhận/trả sách, gia hạn trực tuyến, đặt trước, thanh toán phạt VietQR (SePay / Casso), lịch sử đọc, sách yêu thích, thông báo, thẻ độc giả điện tử có mã QR.
+- **Quản trị & Thủ thư (`/admin/*`):** Quản lý kho sách, danh mục, vòng đời sách, duyệt phiếu mượn/trả/gia hạn, xử lý phạt & đối soát VietQR Webhook, gửi email nhắc sắp đến hạn/quá hạn tự động, quản lý độc giả/nhân sự, phân quyền RBAC, kiểm duyệt bình luận, hỗ trợ real-time và nhật ký kiểm toán.
+- **Đường dẫn chuyển hướng:** `/help` tự động chuyển hướng sang `/blog`. Đường dẫn đăng nhập/đăng ký là `/login` và `/register`.
+
+---
+
+## 3. Cấu trúc mã nguồn
 
 ```text
 src/
-  LibraryHub.Domain/          Entity, enum, invariant
-  LibraryHub.Application/     Use case mượn/trả/phạt/quyền, interface
-  LibraryHub.Infrastructure/  EF Core, Identity, SMTP, persistence
-  LibraryHub.Web/             MVC, API v1, SignalR, worker, design system
-tests/LibraryHub.UnitTests/   Test nghiệp vụ trọng yếu
-docs/                         Kiến trúc, ERD, thay đổi và migration
-migration/                    SQL ETL + copy upload
+  LibraryHub.Domain/          Entity, enum, domain rules & SystemSettings
+  LibraryHub.Application/     Use case mượn/trả/gia hạn/phạt/đặt trước/quyền
+  LibraryHub.Infrastructure/  EF Core (Npgsql/PostgreSQL), Identity, SMTP, persistence
+  LibraryHub.Web/             MVC, API v1, SignalR, Gemini AI, Blog, VietQR, Razor UI
+tests/
+  LibraryHub.UnitTests/       Kiểm thử đơn vị nghiệp vụ, chatbot & PostgreSQL
+  LibraryHub.IntegrationTests/ Kiểm thử tích hợp (cần chuỗi kết nối phù hợp)
+Dockerfile                    Build & đóng gói chạy trên Render
 ```
 
-## Chạy local
+---
 
-Yêu cầu: .NET 10 SDK và một SQL Server local có database phát triển.
+## 4. Chạy local & Triển khai Render
 
-Đặt connection string local trong .NET User Secrets; không ghi nó vào
-`appsettings*.json`, `.env.example` hoặc README:
+### Biến môi trường chính
 
-```powershell
-cd LibraryHub.Next
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "[CHUOI_KET_NOI_LOCAL]" --project src/LibraryHub.Web
-dotnet restore
-dotnet ef database update --project src/LibraryHub.Infrastructure --startup-project src/LibraryHub.Web
-dotnet run --project src/LibraryHub.Web
-```
+| Khóa cấu hình / Env | Vai trò |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | Chuỗi kết nối PostgreSQL (Neon hoặc PostgreSQL local) |
+| `Gemini__ApiKey` *(hoặc `GEMINI_API_KEY`)* | Khóa API Google Gemini cho Trợ lý AI & phân tích sách |
+| `Gemini__Model` | Model Gemini chính (mặc định `gemini-flash-lite-latest`) |
+| `Email__PublicBaseUrl` | URL công khai dùng trong liên kết email nhắc hạn (tự fallback sang `RENDER_EXTERNAL_URL` nếu chạy trên Render) |
+| `Email__Smtp__*` | Cấu hình SMTP gửi email nhắc hạn & đặt lại mật khẩu |
+| `Payments__VietQr__*` | Cấu hình tài khoản nhận VietQR và `WebhookApiKey` cho SePay/Casso |
+| `Authentication__Google__*`, `Authentication__Facebook__*` | OAuth đăng nhập ngoài (chỉ bật khi cấu hình đủ khóa) |
 
-ASP.NET Core ánh xạ biến môi trường `ConnectionStrings__DefaultConnection` thành
-khóa cấu hình `ConnectionStrings:DefaultConnection`. Production phải cấp biến này;
-ứng dụng sẽ dừng với lỗi cấu hình an toàn nếu giá trị bị thiếu hoặc rỗng.
+*Không commit mật khẩu, API key hoặc chuỗi kết nối thật vào Git.*
 
-Xem hướng dẫn tạo database, nhập dữ liệu mẫu và chuyển dữ liệu bằng file SQL tại
-`docs/SQL-EXPRESS-SETUP.md`.
-
-OAuth/SMTP chỉ được bật khi secret tồn tại. Ví dụ:
-
-```powershell
-dotnet user-secrets set "Email:Smtp:Host" "smtp.gmail.com" --project src/LibraryHub.Web
-dotnet user-secrets set "Email:Smtp:Port" "587" --project src/LibraryHub.Web
-dotnet user-secrets set "Authentication:Google:ClientId" "..." --project src/LibraryHub.Web
-dotnet user-secrets set "Authentication:Google:ClientSecret" "..." --project src/LibraryHub.Web
-dotnet user-secrets set "Email:Smtp:Username" "..." --project src/LibraryHub.Web
-dotnet user-secrets set "Email:Smtp:Password" "..." --project src/LibraryHub.Web
-dotnet user-secrets set "Email:Smtp:FromAddress" "..." --project src/LibraryHub.Web
-dotnet user-secrets set "Email:Smtp:FromName" "LibraryHub" --project src/LibraryHub.Web
-```
-
-Xem quy trình Gmail và cách xác minh thư thật trong `docs/EMAIL-SETUP.md`.
-
-Không seed tài khoản hoặc mật khẩu mặc định. Tạo tài khoản đầu tiên qua Identity API,
-xác thực email, sau đó gán role `Administrator` bằng quy trình quản trị có kiểm soát.
-
-## Kiểm chứng
+### Build & Kiểm thử
 
 ```powershell
 dotnet build LibraryHub.Next.slnx --configuration Release
 dotnet test tests/LibraryHub.UnitTests/LibraryHub.UnitTests.csproj --configuration Release
-dotnet test tests/LibraryHub.IntegrationTests/LibraryHub.IntegrationTests.csproj --configuration Release
 ```
 
-Kết quả kiểm thử cuối và hướng dẫn demo nằm trong `docs/HANDOVER.md`.
+---
 
-## Di trú
+## 5. Tài khoản demo & Lưu ý bảo mật
 
-1. Backup DB và `wwwroot/uploads`; thu hồi toàn bộ OAuth/SMTP secret cũ.
-2. Tạo DB mới bằng EF migration.
-3. Chỉnh tên DB nguồn/đích trong `migration/01-migrate-data.sql`, chạy trên bản sao.
-4. Chạy các truy vấn đối soát ở cuối script.
-5. Chạy `migration/02-copy-uploads.ps1` trước với `-WhatIf`, sau đó mới copy thật.
-6. Thực hiện UAT và cutover theo `docs/MIGRATION.md`.
-
-Không chạy ETL trực tiếp trên DB production ở lần đầu.
+- Hệ thống seed sẵn các vai trò mẫu qua `InitialAccountSeeder.cs` để phục vụ trình bày đồ án:
+  - Quản trị viên: `admin@library.com`
+  - Thủ thư: `librarian@library.com`
+  - Độc giả: `reader@library.com`, `docgia@gmail.com`
+- Bản demo `online` hiện bật nút **Đăng nhập nhanh (1 chạm)** trên thanh điều hướng và `/login` để thuận tiện trình bày (mật khẩu demo nằm trong mã nguồn `InitialAccountSeeder.cs`, không ghi trực tiếp trong README). Khi triển khai vận hành thực tế cần tắt tính năng đăng nhập nhanh, đổi toàn bộ mật khẩu mặc định và bật biến môi trường riêng trên máy chủ.
+- Đăng ký độc giả mới tại `/register` kích hoạt tài khoản ngay để trải nghiệm liền mạch (không bắt buộc xác minh email SMTP); luồng liên kết OAuth bên ngoài vẫn kiểm tra trạng thái xác thực email của nhà cung cấp để bảo vệ tài khoản.

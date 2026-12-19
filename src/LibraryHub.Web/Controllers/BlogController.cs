@@ -33,8 +33,24 @@ public sealed class BlogController(LibraryDbContext db) : Controller
             .Where(x => !x.IsDeleted)
             .ToListAsync(ct);
 
+        var allActiveIds = allActivePosts.Select(x => x.Id).ToList();
+        var messageCountMap = allActiveIds.Count == 0
+            ? new Dictionary<int, int>()
+            : await db.BlogChatMessages.AsNoTracking()
+                .Where(x => !x.IsDeleted && allActiveIds.Contains(x.BlogPostId))
+                .GroupBy(x => x.BlogPostId)
+                .Select(g => new { PostId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.PostId, x => x.Count, ct);
+        var likeCountMap = allActiveIds.Count == 0
+            ? new Dictionary<int, int>()
+            : await db.BlogPostLikes.AsNoTracking()
+                .Where(x => allActiveIds.Contains(x.BlogPostId))
+                .GroupBy(x => x.BlogPostId)
+                .Select(g => new { PostId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.PostId, x => x.Count, ct);
+
         var totalPosts = allActivePosts.Count;
-        var totalMessages = await db.BlogChatMessages.AsNoTracking().CountAsync(x => !x.IsDeleted, ct);
+        var totalMessages = messageCountMap.Values.Sum();
 
         var likedOrderMap = currentAccountId.HasValue
             ? (await db.BlogPostLikes.AsNoTracking()
@@ -72,7 +88,7 @@ public sealed class BlogController(LibraryDbContext db) : Controller
         var orderedPosts = liked
             ? filteredList.OrderByDescending(x => likedOrderMap.GetValueOrDefault(x.Id)).ThenByDescending(x => x.LastActivityAt).ToList()
             : cleanSort == "popular"
-                ? filteredList.OrderByDescending(x => x.IsPinned).ThenByDescending(x => x.LikeCount).ThenByDescending(x => x.MessageCount).ThenByDescending(x => x.LastActivityAt).ToList()
+                ? filteredList.OrderByDescending(x => x.IsPinned).ThenByDescending(x => likeCountMap.GetValueOrDefault(x.Id)).ThenByDescending(x => messageCountMap.GetValueOrDefault(x.Id)).ThenByDescending(x => x.LastActivityAt).ToList()
                 : filteredList.OrderByDescending(x => x.IsPinned).ThenByDescending(x => x.LastActivityAt).ThenByDescending(x => x.Id).ToList();
 
         var likedPostsEntities = currentAccountId.HasValue
@@ -117,8 +133,8 @@ public sealed class BlogController(LibraryDbContext db) : Controller
                 p.IsPinned,
                 p.IsChatLocked,
                 p.ViewCount,
-                p.LikeCount,
-                p.MessageCount,
+                likeCountMap.GetValueOrDefault(p.Id),
+                messageCountMap.GetValueOrDefault(p.Id),
                 likedOrderMap.ContainsKey(p.Id),
                 p.CreatedAt,
                 p.LastActivityAt,
@@ -186,16 +202,49 @@ public sealed class BlogController(LibraryDbContext db) : Controller
                                      .Take(15)
                                      .ToListAsync(ct);
 
+        var likerAccountIds = recentLikersRaw.Select(x => x.AccountId).Distinct().ToList();
+        var readerNames = likerAccountIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await db.Readers.AsNoTracking()
+                .Where(r => !r.IsDeleted && likerAccountIds.Contains(r.UserAccountId))
+                .Select(r => new { r.UserAccountId, r.FullName })
+                .ToDictionaryAsync(x => x.UserAccountId, x => x.FullName, ct);
+        var staffNames = likerAccountIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await (from sa in db.StaffAccounts.AsNoTracking()
+                     join e in db.Employees.AsNoTracking() on sa.EmployeeId equals e.Id
+                     where !e.IsDeleted && likerAccountIds.Contains(sa.UserAccountId)
+                     select new { sa.UserAccountId, e.FullName })
+                .ToDictionaryAsync(x => x.UserAccountId, x => x.FullName, ct);
+
+        string ResolveAccountDisplayName(Guid accId, string? fallback)
+        {
+            if (readerNames.TryGetValue(accId, out var rName) && !string.IsNullOrWhiteSpace(rName))
+                return rName.Trim();
+            if (staffNames.TryGetValue(accId, out var sName) && !string.IsNullOrWhiteSpace(sName))
+                return sName.Trim();
+            return string.IsNullOrWhiteSpace(fallback) ? "Thành viên LibraryHub" : fallback.Trim();
+        }
+
         var recentLikers = recentLikersRaw
             .Select(x => new BlogLikerView(
                 x.AccountId,
-                string.IsNullOrWhiteSpace(x.DisplayName) ? "Thành viên LibraryHub" : x.DisplayName.Trim(),
+                ResolveAccountDisplayName(x.AccountId, x.DisplayName),
                 RoleLabelFor(x.AccountKind),
                 x.CreatedAt,
                 currentAccountId.HasValue && x.AccountId == currentAccountId.Value))
             .OrderByDescending(x => x.IsMe)
             .ThenByDescending(x => x.LikedAt)
             .ToList();
+
+        var actualLikeCount = await db.BlogPostLikes.AsNoTracking().CountAsync(l => l.BlogPostId == id, ct);
+        var actualMessageCount = await db.BlogChatMessages.AsNoTracking().CountAsync(m => m.BlogPostId == id && !m.IsDeleted, ct);
+        if (post.LikeCount != actualLikeCount || post.MessageCount != actualMessageCount)
+        {
+            post.LikeCount = actualLikeCount;
+            post.MessageCount = actualMessageCount;
+            await db.SaveChangesAsync(ct);
+        }
 
         var isLikedByMe = recentLikers.Any(x => x.IsMe)
             || (currentAccountId.HasValue && await db.BlogPostLikes.AsNoTracking()

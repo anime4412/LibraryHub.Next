@@ -65,7 +65,9 @@
                 </span>
             </a>
 
-            <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="Mở trình đơn" aria-controls="main-navigation" aria-expanded="false">☰</button>
+            <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="Mở trình đơn" aria-controls="main-navigation" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
 
             <nav id="main-navigation" aria-label="Điều hướng chính">
                 <a class="@(path == "/" ? "active" : null)" href="/">TRANG CHỦ</a>
@@ -105,7 +107,9 @@
                         <span id="header-cart-badge" class="cart-badge" hidden>0</span>
                     </a>
                 }
-                <button class="icon-button theme-toggle-btn" id="theme-toggle" type="button" aria-label="Đổi giao diện Sáng/Tối" title="Đổi giao diện">◐</button>
+                <button class="icon-button theme-toggle-btn" id="theme-toggle" type="button" aria-label="Đổi giao diện Sáng/Tối" title="Đổi giao diện">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>
+                </button>
                 @if (isAuth)
                 {
                     <span class="user-chip">@User.Identity!.Name</span>
@@ -223,7 +227,7 @@
             </div>
         </div>
         <div class="shell pp-footer-bottom">
-            <span>© @DateTime.UtcNow.Year LibraryHub Archive. Phát triển trên ASP.NET Core .NET 10.</span>
+            <span>© @DateTime.UtcNow.Year LibraryHub Online. Phát triển trên ASP.NET Core .NET 10.</span>
             <span><a href="/#catalog">Kho sách</a> · <a href="/blog">Blog độc giả</a> · <a href="/support">Liên hệ</a></span>
         </div>
     </footer>

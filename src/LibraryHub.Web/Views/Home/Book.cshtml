@@ -44,6 +44,8 @@
             <div><dt>Số trang</dt><dd>@book.PageCount</dd></div>
             <div><dt>Vị trí</dt><dd>@book.Shelf?.Code</dd></div>
             <div><dt>ISBN</dt><dd>@book.Isbn</dd></div>
+            <div><dt>Giá bìa niêm yết</dt><dd>@book.Price.ToString("N0")đ</dd></div>
+            <div><dt>Thời hạn mượn</dt><dd>@Model.BorrowPeriodDays ngày</dd></div>
         </dl>
         <div id="book-message" class="alert" hidden></div>
         @if (User.IsInRole("Staff") || User.IsInRole("Administrator"))
@@ -141,7 +143,6 @@
     }
 </section>
 @section Scripts {
-    <script src="~/js/borrow-cart.js" asp-append-version="true"></script>
     <script src="~/js/book-page.js" asp-append-version="true"></script>
     <script type="module" src="~/js/catalog-effects.js" asp-append-version="true"></script>
 }

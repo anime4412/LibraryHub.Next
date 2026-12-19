@@ -198,7 +198,9 @@ public sealed class BorrowService(
     public async Task<int> ProcessOverdueAndDueSoonAsync(CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        var dueSoonCutoff = now.AddDays(2);
+        var settings = await store.GetSettingsAsync(cancellationToken);
+        var dueSoonHours = Math.Clamp(settings.DueSoonReminderHours, 1, 168);
+        var dueSoonCutoff = now.AddHours(dueSoonHours);
         var candidates = await store.FindActiveDueOrOverdueBorrowsAsync(dueSoonCutoff, cancellationToken);
         if (candidates.Count == 0) return 0;
 
@@ -261,7 +263,7 @@ public sealed class BorrowService(
                 slip.Reader.UserAccountId,
                 NotificationType.BorrowDueSoon,
                 "Sách sắp đến hạn trả",
-                $"Phiếu {slip.Code} sắp đến hạn trả trong 48 giờ tới.",
+                $"Phiếu {slip.Code} sắp đến hạn trả trong {dueSoonHours} giờ tới.",
                 $"/me/borrows/{slip.Id}",
                 $"borrow-duesoon:{slip.Id}",
                 cancellationToken);

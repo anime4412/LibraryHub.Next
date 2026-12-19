@@ -15,6 +15,7 @@
   const STORAGE_KEY = "lh_chatbot_history_v4";
   const ACTION_LABELS = {
     "/": "Trang chủ",
+    "/catalog": "Kho sách",
     "/#catalog": "Kho sách",
     "/me": "Tổng quan & uy tín",
     "/me/cart": "Giỏ mượn sách",
@@ -62,7 +63,7 @@
           role: "model",
           text: "Xin chào! Mình là **Trợ lý Thư viện AI**. Bạn có thể trò chuyện tự nhiên để tìm sách theo tâm trạng, hỏi nội dung sách, kiểm tra hạn trả/điểm uy tín của bạn, hoặc bấm **Yêu cầu hỗ trợ** để nhắn trực tiếp nhân viên.",
           books: [],
-          actions: ["/#catalog", "/blog"],
+          actions: ["/catalog", "/blog"],
           followUps: [
             "Tâm trạng hôm nay hơi mệt, gợi ý sách chữa lành",
             "Kho sách có cuốn nào về lập trình đáng đọc?",
@@ -96,6 +97,21 @@
       .replaceAll("'", "&#39;");
   }
 
+  function normalizePlainMath(text) {
+    return String(text ?? "")
+      .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
+      .replace(/\\text\{([^}]*)\}/g, "$1")
+      .replace(/\\mathrm\{([^}]*)\}/g, "$1")
+      .replace(/\\times\b/g, "×")
+      .replace(/\\cdot\b/g, "·")
+      .replace(/\\div\b/g, "÷")
+      .replace(/\\leq\b|\\le\b/g, "≤")
+      .replace(/\\geq\b|\\ge\b/g, "≥")
+      .replace(/\\neq\b|\\ne\b/g, "≠")
+      .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1 / $2)")
+      .replace(/\\([(){}[\]%_])/g, "$1");
+  }
+
   function formatInlineMarkdown(escapedLine) {
     return escapedLine
       .replace(/`(\[[^\]`\n]+\]\(\/[a-zA-Z0-9\-_/#?=&.%]*\))`/g, "$1")
@@ -106,7 +122,7 @@
   }
 
   function formatReplyText(text) {
-    const clean = String(text ?? "").replace(/\r\n/g, "\n");
+    const clean = normalizePlainMath(String(text ?? "").replace(/\r\n/g, "\n"));
     if (!clean.trim()) return "";
 
     const lines = clean.split("\n");
@@ -455,7 +471,7 @@
       const reply = payload?.reply;
       botMsg.text = reply?.answer || "Trợ lý AI Gemini hiện đang tạm bận hoặc gián đoạn kết nối. Bạn hãy thử lại sau vài giây nhé.";
       botMsg.books = Array.isArray(reply?.books) ? reply.books : [];
-      botMsg.actions = Array.isArray(reply?.suggestedActions) ? reply.suggestedActions : ["/support", "/#catalog"];
+      botMsg.actions = Array.isArray(reply?.suggestedActions) ? reply.suggestedActions : ["/support", "/catalog"];
       botMsg.followUps = [];
       botMsg.ai = false;
       botMsg.streaming = false;
@@ -565,7 +581,7 @@
       if (error?.name === "AbortError") return;
       botMsg.text = "Trợ lý AI Gemini hiện đang tạm quá tải hoặc mất kết nối. Bạn có thể bấm **Thử lại** ngay hoặc gửi **Yêu cầu hỗ trợ** cho nhân viên.";
       botMsg.books = [];
-      botMsg.actions = ["/support", "/#catalog"];
+      botMsg.actions = ["/support", "/catalog"];
       botMsg.followUps = [];
       botMsg.ai = false;
       botMsg.streaming = false;

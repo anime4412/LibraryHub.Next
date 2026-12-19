@@ -262,29 +262,22 @@ public sealed partial class GeminiChatbotService(
                 var truncatedOrIncomplete = streamInterrupted
                     || IsSuspiciouslyTruncated(candidateClean, finishReason, queryAnalysis);
 
-                if (!string.IsNullOrWhiteSpace(candidateClean) && (!truncatedOrIncomplete || emittedLength > 0))
+                if (!string.IsNullOrWhiteSpace(candidateClean) && !truncatedOrIncomplete)
                 {
-                    // If stream broke mid-flight after emitting bytes or failed truncating check before emitting,
-                    // if nothing was emitted yet we retry/failover cleanly; only commit if usable.
-                    if (!truncatedOrIncomplete)
-                    {
-                        finalRawAnswer = rawAttempt;
-                        completed = true;
-                        break;
-                    }
-
-                    if (emittedLength == 0)
-                    {
-                        logger.LogWarning(
-                            "Gemini stream response looked truncated on model {Model} (len={Len}, finishReason={Reason}, interrupted={Interrupted}); retrying.",
-                            model, candidateClean.Length, finishReason ?? "none", streamInterrupted);
-                        suppressStreamingDeltas = false;
-                        continue;
-                    }
-
                     finalRawAnswer = rawAttempt;
                     completed = true;
                     break;
+                }
+
+                if (truncatedOrIncomplete)
+                {
+                    logger.LogWarning(
+                        "Gemini stream response looked truncated on model {Model} (len={Len}, emitted={Emitted}, finishReason={Reason}, interrupted={Interrupted}); trying next attempt/model.",
+                        model, candidateClean.Length, emittedLength, finishReason ?? "none", streamInterrupted);
+                    if (string.IsNullOrWhiteSpace(finalRawAnswer) || candidateClean.Length > ExtractAnswerAndFollowUps(finalRawAnswer).CleanAnswer.Length)
+                        finalRawAnswer = rawAttempt;
+                    suppressStreamingDeltas = true;
+                    continue;
                 }
 
                 if (emittedLength == 0)
@@ -319,8 +312,15 @@ public sealed partial class GeminiChatbotService(
 
         if (!completed)
         {
-            yield return new AiChatStreamEvent("error", Reply: BuildAiUnavailableReply(readerId.HasValue));
-            yield break;
+            if (ExtractAnswerAndFollowUps(finalRawAnswer).CleanAnswer.Length >= 80)
+            {
+                completed = true;
+            }
+            else
+            {
+                yield return new AiChatStreamEvent("error", Reply: BuildAiUnavailableReply(readerId.HasValue));
+                yield break;
+            }
         }
 
         var (cleanAnswer, followUps) = ExtractAnswerAndFollowUps(finalRawAnswer);
@@ -348,6 +348,18 @@ public sealed partial class GeminiChatbotService(
             return true;
 
         if ((analysis.IsBookDiscoveryQuery || analysis.IsStrictConstraint) && trimmed.Length < 25)
+            return true;
+
+        // Guard against mid-sentence truncation where Gemini ends right after a dangling intro word/colon.
+        var lastChar = trimmed[^1];
+        if (lastChar is ':' or ',' or ';' or '-' && trimmed.Length < 140)
+            return true;
+        if (trimmed.Length < 120
+            && (trimmed.EndsWith(" về", StringComparison.OrdinalIgnoreCase)
+                || trimmed.EndsWith(" là", StringComparison.OrdinalIgnoreCase)
+                || trimmed.EndsWith(" gồm", StringComparison.OrdinalIgnoreCase)
+                || trimmed.EndsWith(" như sau", StringComparison.OrdinalIgnoreCase)
+                || trimmed.EndsWith(" và", StringComparison.OrdinalIgnoreCase)))
             return true;
 
         return false;
@@ -586,7 +598,7 @@ public sealed partial class GeminiChatbotService(
     private static AiChatbotReply BuildAiUnavailableReply(bool isReaderAuthenticated) =>
         new(
             "Trợ lý AI Gemini hiện đang tạm quá tải hoặc chưa thể kết nối. Bạn hãy bấm **Thử lại** sau vài giây, hoặc bấm **Yêu cầu hỗ trợ** để nhắn trực tiếp cho nhân viên thư viện nhé.",
-            isReaderAuthenticated ? ["/support", "/#catalog"] : ["/support", "/login"],
+            isReaderAuthenticated ? ["/support", "/catalog"] : ["/support", "/login"],
             [],
             PoweredByAi: false,
             FollowUps: [],
@@ -871,6 +883,7 @@ public sealed partial class GeminiChatbotService(
         sb.AppendLine("- Nếu người dùng đặt điều kiện lọc cụ thể (chữ cái đầu, tác giả, thể loại, tình trạng còn/hết, số lượng N cuốn): PHẢI kiểm tra chính xác từng ký tự/thuộc tính theo kho sách bên dưới. Ví dụ: 'The Dark Forest' bắt đầu bằng chữ 'T', KHÔNG phải chữ 'D'. Nếu trong kho chỉ có X cuốn hoặc 0 cuốn thỏa điều kiện, hãy nói rõ sự thật và KHÔNG điền thêm sách không khớp điều kiện.");
         sb.AppendLine("- Chỉ khẳng định sách 'có trong kho LibraryHub' nếu sách nằm trong danh mục kho bên dưới. Mỗi lần nhắc tên một cuốn sách trong kho, LUÔN dùng định dạng Markdown `[Tên sách](/books/ID)` trực tiếp (KHÔNG bọc dấu `` ` `` quanh link và KHÔNG ghi `[ID:...]`) kèm tác giả và số bản còn lại.");
         sb.AppendLine("- Không tiết lộ cái kết (spoiler). Định dạng gọn gàng với gạch đầu dòng và in đậm từ khóa quan trọng.");
+        sb.AppendLine("- TUYỆT ĐỐI KHÔNG dùng cú pháp LaTeX ($$, $, \\text{}, \\times, \\frac). Viết công thức bằng chữ tiếng Việt và ký hiệu thường (ví dụ: `Điểm uy tín = 90 + (2 × chuỗi ngày đọc) - (15 × phiếu quá hạn) - (15 nếu còn nợ phạt)`, giới hạn 20–100).");
         sb.AppendLine("- Đường dẫn chuẩn trong hệ thống: / (Trang chủ & Kệ 3D), /catalog (Kho sách), /blog (Blog & Phòng thảo luận), /me (Tổng quan & Điểm uy tín), /me/cart (Giỏ mượn), /me/borrows (Phiếu mượn), /me/reservations (Đặt trước), /me/fines (Khoản phạt), /support (Hỗ trợ nhân viên).");
         sb.AppendLine("- BẮT BUỘC dòng cuối cùng của mỗi câu trả lời luôn viết đúng chính tả:");
         sb.AppendLine("  [FOLLOWUPS: Câu hỏi gợi ý 1 | Câu hỏi gợi ý 2 | Câu hỏi gợi ý 3]");
@@ -1126,8 +1139,8 @@ public sealed partial class GeminiChatbotService(
         if (q.Contains("phat") || q.Contains("tien")) list.Add("/me/fines");
         if (q.Contains("ho tro") || q.Contains("nhan vien")) list.Add("/support");
         if (q.Contains("blog") || q.Contains("thao luan") || q.Contains("dien dan") || q.Contains("review")) list.Add("/blog");
-        if (books.Count == 0 && !list.Contains("/#catalog", StringComparer.OrdinalIgnoreCase))
-            list.Add("/#catalog");
+        if (books.Count == 0 && !list.Contains("/catalog", StringComparer.OrdinalIgnoreCase))
+            list.Add("/catalog");
         return list.Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
     }
 }

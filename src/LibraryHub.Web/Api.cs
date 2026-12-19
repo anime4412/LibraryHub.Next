@@ -1585,6 +1585,9 @@ public static class Api
             if (profileErrors.Count > 0) return ValidationProblem(profileErrors);
 
             item.FullName = VietnameseValidation.Normalize(request.FullName);
+            var linkedAccount = await db.Users.SingleOrDefaultAsync(u => u.Id == item.UserAccountId, ct);
+            if (linkedAccount is not null)
+                linkedAccount.DisplayName = item.FullName;
             item.DateOfBirth = request.DateOfBirth;
             item.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Replace(" ", "");
             item.Address = request.Address?.Trim();
@@ -2201,23 +2204,55 @@ public static class Api
             }
             await db.SaveChangesAsync(ct);
 
-            var recentLikers = await (from l in db.BlogPostLikes.AsNoTracking()
-                                      join u in db.Users.AsNoTracking() on l.AccountId equals u.Id
-                                      where l.BlogPostId == id
-                                      orderby l.Id descending
-                                      select new
-                                      {
-                                          accountId = l.AccountId,
-                                          displayName = string.IsNullOrWhiteSpace(u.DisplayName) ? "Thành viên LibraryHub" : u.DisplayName,
-                                          roleLabel = u.AccountKind == AccountKind.Administrator
-                                              ? "Quản trị viên"
-                                              : u.AccountKind == AccountKind.Internal
-                                                  ? "Thủ thư"
-                                                  : "Độc giả",
-                                          likedAt = l.CreatedAt
-                                      })
-                                      .Take(15)
-                                      .ToListAsync(ct);
+            var realLikeCount = await db.BlogPostLikes.AsNoTracking().CountAsync(l => l.BlogPostId == id, ct);
+            if (post.LikeCount != realLikeCount)
+            {
+                post.LikeCount = realLikeCount;
+                await db.SaveChangesAsync(ct);
+            }
+
+            var recentLikersRaw = await (from l in db.BlogPostLikes.AsNoTracking()
+                                         join u in db.Users.AsNoTracking() on l.AccountId equals u.Id
+                                         where l.BlogPostId == id
+                                         orderby l.Id descending
+                                         select new
+                                         {
+                                             accountId = l.AccountId,
+                                             fallbackName = u.DisplayName,
+                                             roleLabel = u.AccountKind == AccountKind.Administrator
+                                                 ? "Quản trị viên"
+                                                 : u.AccountKind == AccountKind.Internal
+                                                     ? "Thủ thư"
+                                                     : "Độc giả",
+                                             likedAt = l.CreatedAt
+                                         })
+                                         .Take(15)
+                                         .ToListAsync(ct);
+            var likerIds = recentLikersRaw.Select(x => x.accountId).Distinct().ToList();
+            var rNames = likerIds.Count == 0
+                ? new Dictionary<Guid, string>()
+                : await db.Readers.AsNoTracking()
+                    .Where(r => !r.IsDeleted && likerIds.Contains(r.UserAccountId))
+                    .Select(r => new { r.UserAccountId, r.FullName })
+                    .ToDictionaryAsync(x => x.UserAccountId, x => x.FullName, ct);
+            var sNames = likerIds.Count == 0
+                ? new Dictionary<Guid, string>()
+                : await (from sa in db.StaffAccounts.AsNoTracking()
+                         join e in db.Employees.AsNoTracking() on sa.EmployeeId equals e.Id
+                         where !e.IsDeleted && likerIds.Contains(sa.UserAccountId)
+                         select new { sa.UserAccountId, e.FullName })
+                    .ToDictionaryAsync(x => x.UserAccountId, x => x.FullName, ct);
+            var recentLikers = recentLikersRaw.Select(x => new
+            {
+                x.accountId,
+                displayName = rNames.TryGetValue(x.accountId, out var rn) && !string.IsNullOrWhiteSpace(rn)
+                    ? rn.Trim()
+                    : sNames.TryGetValue(x.accountId, out var sn) && !string.IsNullOrWhiteSpace(sn)
+                        ? sn.Trim()
+                        : string.IsNullOrWhiteSpace(x.fallbackName) ? "Thành viên LibraryHub" : x.fallbackName.Trim(),
+                x.roleLabel,
+                x.likedAt
+            }).ToList();
 
             var myLikedPosts = await (from l in db.BlogPostLikes.AsNoTracking()
                                       join p in db.BlogPosts.AsNoTracking() on l.BlogPostId equals p.Id

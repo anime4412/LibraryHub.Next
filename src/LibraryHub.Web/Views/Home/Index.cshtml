@@ -124,7 +124,7 @@
             <span class="vhs-mask-item vhs-title">@(shelfBooks.FirstOrDefault()?.title ?? "LibraryHub")</span>
         </div>
         <div class="vhs-mask-wrap" id="vhsSubWrap">
-            <span class="vhs-mask-item vhs-subtitle vhs-lbl">@(shelfBooks.FirstOrDefault()?.author ?? "ARCHIVE") / @(shelfBooks.FirstOrDefault()?.category ?? "SÁCH")</span>
+            <span class="vhs-mask-item vhs-subtitle vhs-lbl">@(shelfBooks.FirstOrDefault()?.author ?? "LIBRARYHUB") / @(shelfBooks.FirstOrDefault()?.category ?? "SÁCH")</span>
         </div>
         <div class="vhs-rule" aria-hidden="true"></div>
         <div class="vhs-mask-wrap" id="vhsYearWrap">
@@ -164,15 +164,15 @@
         <div class="vhs-cursor-ring"></div>
         <div class="vhs-cursor-dot"></div>
         <div class="vhs-cursor-label">
-            <span>OPEN</span>
-            <span class="vhs-cursor-sub">開く</span>
+            <span>MỞ</span>
+            <span class="vhs-cursor-sub">XEM SÁCH</span>
         </div>
     </div>
 
     <!-- Full-Screen Ink-Bleed Detail Sheet -->
     <div class="vhs-detail" id="vhsDetailSheet" aria-hidden="true">
         <div class="vhs-detail-header">
-            <button type="button" class="vhs-box vhs-lbl vhs-detail-close" id="vhsDetailClose">CLOSE / 閉じる</button>
+            <button type="button" class="vhs-box vhs-lbl vhs-detail-close" id="vhsDetailClose">ĐÓNG</button>
             <div class="vhs-lbl vhs-detail-brand">LIBRARYHUB · CHI TIẾT TÁC PHẨM</div>
         </div>
         <div class="vhs-detail-body">
@@ -546,7 +546,6 @@
     <script>
         window.__LIBRARYHUB_SHELF_BOOKS__ = @Html.Raw(shelfBooksJson);
     </script>
-    <script src="~/js/borrow-cart.js" asp-append-version="true"></script>
     <script src="~/js/curved-shelf.js" asp-append-version="true"></script>
     <script type="module" src="~/js/catalog-effects.js" asp-append-version="true"></script>
 }
