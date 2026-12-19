@@ -23,7 +23,10 @@
                 <p>Dữ liệu tổng hợp trực tiếp từ hệ thống · Kỳ phân tích @Model.FromDate.ToString("dd/MM/yyyy") – @Model.ToDate.ToString("dd/MM/yyyy").</p>
             </div>
             <div class="action-row">
-                <a class="button button-small button-secondary" href="/admin/audit-logs">Nhật ký kiểm toán</a>
+                @if (User.IsInRole("Administrator"))
+                {
+                    <a class="button button-small button-secondary" href="/admin/audit-logs">Nhật ký kiểm toán</a>
+                }
                 <a class="button" href="/admin/circulation">Xử lý phiếu mượn</a>
             </div>
         </div>
@@ -104,7 +107,7 @@
 
         <div class="admin-grid" style="margin-top:1.2rem">
             <div class="panel"><div class="panel-head"><h2>Phiếu mới nhất</h2><a href="/admin/circulation">Quản lý →</a></div>
-                @foreach(var item in Model.Recent){<div class="loan-row"><div><strong>@item.Code</strong><span>@item.Reader?.FullName · @item.TotalBooks cuốn · @(item.RequestedAt.ToLocalTime().ToString("dd/MM HH:mm"))</span></div><span class="status">@item.Status.ToVietnamese()</span></div>}
+                @foreach(var item in Model.Recent){<a class="loan-row" href="/admin/circulation?q=@Uri.EscapeDataString(item.Code)"><div><strong>@item.Code</strong><span>@item.Reader?.FullName · @item.TotalBooks cuốn · @(item.RequestedAt.ToLocalTime().ToString("dd/MM HH:mm"))</span></div><span class="status">@item.Status.ToVietnamese()</span></a>}
                 @if (Model.Recent.Count == 0) { <p class="empty-inline">Chưa có phiếu mượn.</p> }
             </div>
             <div class="panel attention"><span class="eyebrow">Cần chú ý</span><h2>@(Model.PendingApproval + Model.PendingExtension + Model.OpenTickets) việc đang chờ</h2>
@@ -123,7 +126,7 @@
         </div>
         @if (User.IsInRole("Administrator"))
         {
-            <section class="panel portal-section admin-broadcast-card" style="margin-top:1.2rem">
+            <section id="broadcast-notifications" class="panel portal-section admin-broadcast-card" style="margin-top:1.2rem">
                 <div class="panel-head"><div><span class="eyebrow">Thông báo hàng loạt</span><h2>Phát thông báo tới toàn bộ độc giả</h2></div></div>
                 <div id="broadcast-message" class="alert" hidden></div>
                 <form id="broadcast-form" class="admin-form form-grid broadcast-form-grid">

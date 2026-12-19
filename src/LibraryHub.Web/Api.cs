@@ -1445,7 +1445,7 @@ public static class Api
 
     private static void MapAdministration(RouteGroupBuilder api)
     {
-        var employees = api.MapGroup("/employees").RequireAuthorization("InternalOnly");
+        var employees = api.MapGroup("/employees").RequireAuthorization("AdministratorOnly");
         WithPermission(employees.MapGet("/", async (LibraryDbContext db) => Results.Ok(await db.Employees.AsNoTracking()
             .Where(x => !x.IsDeleted).Include(x => x.Position).OrderBy(x => x.FullName).ToListAsync())),
             PermissionCodes.EmployeeView);

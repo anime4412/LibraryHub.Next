@@ -65,6 +65,13 @@ public sealed class Stage3Controller(
     }
 
     [Authorize(Policy = "InternalOnly")]
+    [HttpGet("/admin/notifications")]
+    public IActionResult AdminNotifications() =>
+        User.IsInRole("Administrator")
+            ? LocalRedirect("/admin#broadcast-notifications")
+            : LocalRedirect("/notifications");
+
+    [Authorize(Policy = "AdministratorOnly")]
     [HttpGet("/admin/employees")]
     public async Task<IActionResult> Employees(string? q, EmploymentStatus? status, int page = 1)
     {

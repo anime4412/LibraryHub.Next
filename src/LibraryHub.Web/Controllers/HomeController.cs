@@ -623,11 +623,6 @@ public sealed class HomeController(
             await db.Reservations.AsNoTracking().CountAsync(x => x.Status == ReservationStatus.Waiting
                 || x.Status == ReservationStatus.Approved || x.Status == ReservationStatus.ReadyToBorrow, ct),
             await db.BorrowSlips.AsNoTracking().Include(x => x.Reader)
-                .Where(x => x.Status == BorrowStatus.PendingApproval
-                    || x.Status == BorrowStatus.ApprovedAwaitingPickup
-                    || x.Status == BorrowStatus.Borrowing
-                    || x.Status == BorrowStatus.Overdue
-                    || x.Status == BorrowStatus.PendingExtension)
                 .OrderByDescending(x => x.RequestedAt).Take(8).ToListAsync(ct),
             await (from detail in db.BorrowDetails.AsNoTracking()
                 join slip in db.BorrowSlips.AsNoTracking() on detail.BorrowSlipId equals slip.Id

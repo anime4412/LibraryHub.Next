@@ -60,7 +60,7 @@ public static class PermissionCodes
         BookCreate, BookEdit, BookSuspend, BookRestore, BookCompleteMaintenance,
         BorrowApprove, BorrowConfirmPickup, BorrowApproveExtension, BorrowConfirmReturn,
         ReservationManage, SupportClaim,
-        EmployeeView, ReaderView, ReaderEdit, ReportView,
+        ReaderView, ReaderEdit, ReportView,
         CatalogView, CatalogManage
     ], StringComparer.OrdinalIgnoreCase);
 
