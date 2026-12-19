@@ -6,7 +6,7 @@
         "borrows" => "Phiếu mượn",
         "reservations" => "Đặt trước",
         "fines" => "Khoản phạt",
-        "history" => "Lịch sử đọc",
+        "history" => "Lịch sử phiếu mượn",
         "favorites" => "Sách yêu thích",
         "notifications" => "Thông báo",
         "profile" => "Hồ sơ độc giả",
@@ -61,10 +61,12 @@
     <aside class="side-nav" aria-label="Không gian độc giả">
         <a class="@(Model.CurrentSection == "overview" ? "active" : null)" href="/me">Tổng quan</a>
         <a class="@(Model.CurrentSection == "cart" ? "active" : null)" href="/me/cart">Giỏ mượn</a>
-        <a class="@(Model.CurrentSection == "borrows" ? "active" : null)" href="/me/borrows">Phiếu mượn</a>
+        <a class="@(Model.CurrentSection == "borrows" ? "active" : null)" href="/me/borrows">
+            Phiếu mượn @if (Model.Borrows.Count > 0) { <span class="nav-count">@Model.Borrows.Count</span> }
+        </a>
         <a class="@(Model.CurrentSection == "reservations" ? "active" : null)" href="/me/reservations">Đặt trước</a>
         <a class="@(Model.CurrentSection == "fines" ? "active" : null)" href="/me/fines">Khoản phạt</a>
-        <a class="@(Model.CurrentSection == "history" ? "active" : null)" href="/me/history">Lịch sử đọc</a>
+        <a class="@(Model.CurrentSection == "history" ? "active" : null)" href="/me/history">Lịch sử phiếu mượn</a>
         <a class="@(Model.CurrentSection == "favorites" ? "active" : null)" href="/me/favorites">Yêu thích</a>
         <a class="@(Model.CurrentSection == "notifications" ? "active" : null)" href="/me/notifications">
             Thông báo @if (Model.UnreadNotifications > 0) { <span class="nav-count">@Model.UnreadNotifications</span> }
@@ -137,8 +139,14 @@
                     @if (Model.Borrows.Count == 0)
                     {
                         <div class="empty-action">
-                            <p>Bạn chưa có phiếu mượn nào.</p>
-                            <a class="button button-small" href="/#catalog">Khám phá sách</a>
+                            <p>Bạn không có phiếu mượn nào đang xử lý.</p>
+                            <div class="action-row">
+                                <a class="button button-small" href="/catalog">Khám phá sách</a>
+                                @if (Model.BorrowHistory.Count > 0)
+                                {
+                                    <a class="button button-small button-secondary" href="/me/history">Lịch sử phiếu mượn (@Model.BorrowHistory.Count)</a>
+                                }
+                            </div>
                         </div>
                     }
                 </section>
@@ -165,7 +173,7 @@
         @if (Model.CurrentSection == "borrows")
         {
             <section class="panel portal-section">
-                <div class="panel-head"><div><span class="eyebrow">Mượn và trả</span><h2>Phiếu mượn của tôi</h2></div><span>@Model.Borrows.Count phiếu</span></div>
+                <div class="panel-head"><div><span class="eyebrow">Mượn và trả</span><h2>Phiếu mượn đang xử lý</h2></div><span>@Model.Borrows.Count phiếu</span></div>
                 @foreach (var item in Model.Borrows)
                 {
                     var step = StepIndex(item.Status);
@@ -224,7 +232,16 @@
                 }
                 @if (Model.Borrows.Count == 0)
                 {
-                    <div class="empty-action"><p>Bạn chưa có phiếu mượn.</p><a class="button button-small" href="/#catalog">Tìm sách để mượn</a></div>
+                    <div class="empty-action">
+                        <p>Hiện không có phiếu mượn nào đang chờ duyệt hoặc đang mượn.</p>
+                        <div class="action-row">
+                            <a class="button button-small" href="/catalog">Tìm sách để mượn</a>
+                            @if (Model.BorrowHistory.Count > 0)
+                            {
+                                <a class="button button-small button-secondary" href="/me/history">Xem lịch sử phiếu mượn (@Model.BorrowHistory.Count)</a>
+                            }
+                        </div>
+                    </div>
                 }
             </section>
         }
@@ -344,19 +361,85 @@
 
         @if (Model.CurrentSection == "history")
         {
+            var returnedHistory = Model.BorrowHistory.Where(x => x.Status is BorrowStatus.Returned or BorrowStatus.Completed).ToList();
+            var cancelledHistory = Model.BorrowHistory.Where(x => x.Status is BorrowStatus.Cancelled or BorrowStatus.CanceledDueToTimeout).ToList();
+            var issueHistory = Model.BorrowHistory.Where(x => x.Status == BorrowStatus.LostOrDamaged).ToList();
+            var filteredHistory = Model.HistoryFilter switch
+            {
+                "returned" => returnedHistory,
+                "cancelled" => cancelledHistory,
+                "issue" => issueHistory,
+                _ => Model.BorrowHistory.ToList()
+            };
             <section class="panel portal-section">
-                <div class="panel-head"><div><span class="eyebrow">Tiến độ</span><h2>Lịch sử đọc</h2></div></div>
-                @foreach (var row in Model.ReadingHistory)
-                {
-                    var percent = row.History.TotalPages > 0 ? Math.Clamp(row.History.CurrentPage * 100 / row.History.TotalPages, 0, 100) : 0;
-                    <div class="history-row">
-                        <div><strong><a href="/books/@row.Book.Id">@row.Book.Title</a></strong><span>Trang @row.History.CurrentPage/@row.History.TotalPages · @row.History.LastReadAt.ToLocalTime().ToString("dd/MM/yyyy")</span></div>
-                        <div class="progress" aria-label="Đã đọc @percent phần trăm"><i style="width:@percent%"></i></div>
+                <div class="panel-head">
+                    <div>
+                        <span class="eyebrow">Lưu trữ giao dịch</span>
+                        <h2>Lịch sử phiếu mượn</h2>
                     </div>
-                }
-                @if (Model.ReadingHistory.Count == 0)
+                    <span>@filteredHistory.Count / @Model.BorrowHistory.Count phiếu</span>
+                </div>
+                <div class="history-filter-bar" role="tablist" aria-label="Lọc lịch sử phiếu mượn" style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.25rem 0 1rem">
+                    <a class="quick-chip @(Model.HistoryFilter == "all" ? "active" : null)" href="/me/history">Tất cả (@Model.BorrowHistory.Count)</a>
+                    <a class="quick-chip @(Model.HistoryFilter == "returned" ? "active" : null)" href="/me/history?status=returned">Đã trả &amp; Hoàn tất (@returnedHistory.Count)</a>
+                    <a class="quick-chip @(Model.HistoryFilter == "cancelled" ? "active" : null)" href="/me/history?status=cancelled">Đã hủy (@cancelledHistory.Count)</a>
+                    <a class="quick-chip @(Model.HistoryFilter == "issue" ? "active" : null)" href="/me/history?status=issue">Mất hoặc hư hỏng (@issueHistory.Count)</a>
+                </div>
+                @foreach (var item in filteredHistory)
                 {
-                    <div class="empty-action"><p>Chưa có lịch sử đọc. Bạn có thể lưu tiến độ tại trang chi tiết sách.</p><a class="button button-small" href="/#catalog">Chọn một cuốn sách</a></div>
+                    var step = StepIndex(item.Status);
+                    var isAborted = item.Status is BorrowStatus.Cancelled or BorrowStatus.CanceledDueToTimeout or BorrowStatus.LostOrDamaged;
+                    var closedAt = item.ReturnedAt ?? item.UpdatedAt;
+                    <details class="record-row" id="borrow-@item.Id">
+                        <summary>
+                            <div>
+                                <strong>@item.Code</strong>
+                                <span>@item.TotalBooks cuốn · Tạo @item.RequestedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")@(item.ReturnedAt.HasValue ? $" · Trả {item.ReturnedAt.Value.ToLocalTime():dd/MM/yyyy HH:mm}" : $" · Cập nhật {closedAt.ToLocalTime():dd/MM/yyyy HH:mm}")</span>
+                            </div>
+                            <span class="status status-@item.Status.ToString().ToLowerInvariant()">@item.Status.ToVietnamese()</span>
+                        </summary>
+                        <div class="record-details">
+                            <ol class="borrow-stepper @(isAborted ? "is-aborted" : null)" aria-label="Tiến trình phiếu @item.Code">
+                                <li class="@(step >= 1 ? "done" : null) @(step == 1 ? "current" : null)"><span>Đã gửi yêu cầu</span></li>
+                                <li class="@(step >= 2 ? "done" : null) @(step == 2 ? "current" : null)"><span>Thủ thư đã duyệt</span></li>
+                                <li class="@(step >= 3 ? "done" : null) @(step == 3 ? "current" : null)"><span>Đang đọc</span></li>
+                                <li class="@(step >= 4 ? "done current" : null)"><span>Đã hoàn trả</span></li>
+                            </ol>
+                            @foreach (var detail in item.Details)
+                            {
+                                <div class="detail-line">
+                                    <div>
+                                        <strong><a href="/books/@detail.BookId">@(detail.Book?.Title ?? $"Sách #{detail.BookId}")</a></strong>
+                                        <span>Đã trả @detail.ReturnedQuantity/@detail.Quantity · Hạn @(detail.DueAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "chưa xác định")</span>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.Note))
+                            {
+                                <p class="empty-inline" style="margin:.6rem 0 0"><strong>Ghi chú:</strong> @item.Note</p>
+                            }
+                            @if (item.Status == BorrowStatus.LostOrDamaged)
+                            {
+                                <div class="action-row" style="margin-top:.75rem">
+                                    <a class="button button-small button-secondary" href="/me/fines">Xem khoản phạt liên quan</a>
+                                </div>
+                            }
+                        </div>
+                    </details>
+                }
+                @if (filteredHistory.Count == 0)
+                {
+                    <div class="empty-action">
+                        <p>@(Model.BorrowHistory.Count == 0 ? "Bạn chưa có phiếu mượn nào đã hoàn tất, đã hủy hoặc phát sinh mất/hư hỏng." : "Không có phiếu nào thuộc bộ lọc này.")</p>
+                        @if (Model.HistoryFilter != "all")
+                        {
+                            <a class="button button-small button-secondary" href="/me/history">Xem tất cả lịch sử</a>
+                        }
+                        else
+                        {
+                            <a class="button button-small" href="/me/borrows">Xem phiếu mượn hiện tại</a>
+                        }
+                    </div>
                 }
             </section>
         }

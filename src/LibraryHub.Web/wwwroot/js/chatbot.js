@@ -20,6 +20,7 @@
     "/me": "Tổng quan & uy tín",
     "/me/cart": "Giỏ mượn sách",
     "/me/borrows": "Phiếu mượn của tôi",
+    "/me/history": "Lịch sử phiếu mượn",
     "/me/reservations": "Đặt trước",
     "/me/fines": "Khoản phạt",
     "/me/profile": "Hồ sơ cá nhân",

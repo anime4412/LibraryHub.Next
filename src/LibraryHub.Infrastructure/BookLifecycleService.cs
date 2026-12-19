@@ -286,7 +286,6 @@ public sealed class BookLifecycleService(
                 || db.BookComments.Any(x => x.BookId == bookId)
                 || db.BookFavorites.Any(x => x.BookId == bookId)
                 || db.BookViewHistories.Any(x => x.BookId == bookId)
-                || db.ReadingHistories.Any(x => x.BookId == bookId)
                 || db.ReaderFeaturedBooks.Any(x => x.BookId == bookId))
             .SingleOrDefaultAsync(ct);
 

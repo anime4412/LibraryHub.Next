@@ -38,7 +38,6 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
     public DbSet<BookCommentLike> BookCommentLikes => Set<BookCommentLike>();
     public DbSet<BookRating> BookRatings => Set<BookRating>();
     public DbSet<BookViewHistory> BookViewHistories => Set<BookViewHistory>();
-    public DbSet<ReadingHistory> ReadingHistories => Set<ReadingHistory>();
     public DbSet<ProfileComment> ProfileComments => Set<ProfileComment>();
     public DbSet<ProfileTagPin> ProfileTagPins => Set<ProfileTagPin>();
     public DbSet<CommentReport> CommentReports => Set<CommentReport>();
@@ -196,12 +195,6 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
         });
         b.Entity<BookViewHistory>(x =>
         {
-            x.HasOne<Book>().WithMany().HasForeignKey(y => y.BookId).OnDelete(DeleteBehavior.Restrict);
-            x.HasOne<Reader>().WithMany().HasForeignKey(y => y.ReaderId).OnDelete(DeleteBehavior.NoAction);
-        });
-        b.Entity<ReadingHistory>(x =>
-        {
-            x.HasIndex(y => new { y.BookId, y.ReaderId }).IsUnique();
             x.HasOne<Book>().WithMany().HasForeignKey(y => y.BookId).OnDelete(DeleteBehavior.Restrict);
             x.HasOne<Reader>().WithMany().HasForeignKey(y => y.ReaderId).OnDelete(DeleteBehavior.NoAction);
         });

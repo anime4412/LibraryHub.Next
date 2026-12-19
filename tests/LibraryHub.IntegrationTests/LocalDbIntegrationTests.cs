@@ -849,9 +849,6 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
                 new { parentId = (int?)null, content = "Stage 3 real comment" }, ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK,
             (await reader.PostAsync($"/api/v1/books/{book.Id}/favorite", null, ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent,
-            (await reader.PostAsJsonAsync($"/api/v1/reading/{book.Id}",
-                new { currentPage = 1, totalPages = 1 }, ct)).StatusCode);
         var page = await reader.GetAsync($"/books/{book.Id}", ct);
         Assert.Contains("Stage 3 real comment", await page.Content.ReadAsStringAsync(ct));
 
@@ -860,7 +857,6 @@ public sealed class LocalDbIntegrationTests : IAsyncLifetime
         var readerId = await db.Readers.Where(x => x.Email == ReaderEmail).Select(x => x.Id).SingleAsync(ct);
         Assert.True(await db.BookRatings.AnyAsync(x => x.BookId == book.Id && x.ReaderId == readerId && x.Stars == 5, ct));
         Assert.True(await db.BookFavorites.AnyAsync(x => x.BookId == book.Id && x.ReaderId == readerId, ct));
-        Assert.True(await db.ReadingHistories.AnyAsync(x => x.BookId == book.Id && x.ReaderId == readerId, ct));
     }
 
     [Fact]

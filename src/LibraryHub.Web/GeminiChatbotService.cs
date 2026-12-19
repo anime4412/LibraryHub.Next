@@ -884,7 +884,7 @@ public sealed partial class GeminiChatbotService(
         sb.AppendLine("- Chỉ khẳng định sách 'có trong kho LibraryHub' nếu sách nằm trong danh mục kho bên dưới. Mỗi lần nhắc tên một cuốn sách trong kho, LUÔN dùng định dạng Markdown `[Tên sách](/books/ID)` trực tiếp (KHÔNG bọc dấu `` ` `` quanh link và KHÔNG ghi `[ID:...]`) kèm tác giả và số bản còn lại.");
         sb.AppendLine("- Không tiết lộ cái kết (spoiler). Định dạng gọn gàng với gạch đầu dòng và in đậm từ khóa quan trọng.");
         sb.AppendLine("- TUYỆT ĐỐI KHÔNG dùng cú pháp LaTeX ($$, $, \\text{}, \\times, \\frac). Viết công thức bằng chữ tiếng Việt và ký hiệu thường (ví dụ: `Điểm uy tín = 90 + (2 × chuỗi ngày đọc) - (15 × phiếu quá hạn) - (15 nếu còn nợ phạt)`, giới hạn 20–100).");
-        sb.AppendLine("- Đường dẫn chuẩn trong hệ thống: / (Trang chủ & Kệ 3D), /catalog (Kho sách), /blog (Blog & Phòng thảo luận), /me (Tổng quan & Điểm uy tín), /me/cart (Giỏ mượn), /me/borrows (Phiếu mượn), /me/reservations (Đặt trước), /me/fines (Khoản phạt), /support (Hỗ trợ nhân viên).");
+        sb.AppendLine("- Đường dẫn chuẩn trong hệ thống: / (Trang chủ & Kệ 3D), /catalog (Kho sách), /blog (Blog & Phòng thảo luận), /me (Tổng quan & Điểm uy tín), /me/cart (Giỏ mượn), /me/borrows (Phiếu mượn đang xử lý), /me/history (Lịch sử phiếu mượn), /me/reservations (Đặt trước), /me/fines (Khoản phạt), /support (Hỗ trợ nhân viên).");
         sb.AppendLine("- BẮT BUỘC dòng cuối cùng của mỗi câu trả lời luôn viết đúng chính tả:");
         sb.AppendLine("  [FOLLOWUPS: Câu hỏi gợi ý 1 | Câu hỏi gợi ý 2 | Câu hỏi gợi ý 3]");
         sb.AppendLine();

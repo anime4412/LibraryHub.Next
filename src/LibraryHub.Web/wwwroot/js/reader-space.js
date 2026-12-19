@@ -259,6 +259,20 @@ document.querySelectorAll(".vietqr-submit-form input[name=amount]").forEach((inp
   });
 });
 
+// Auto-open target <details> when navigated via hash like /me/history#borrow-123
+const openHashDetails = () => {
+  if (!window.location.hash) return;
+  try {
+    const target = document.querySelector(window.location.hash);
+    if (target && target.tagName === "DETAILS") {
+      target.open = true;
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  } catch { /* ignore invalid selector */ }
+};
+openHashDetails();
+window.addEventListener("hashchange", openHashDetails);
+
 document.querySelectorAll(".vietqr-mode-toggle").forEach((btn) => {
   btn.addEventListener("click", () => {
     const col = btn.closest(".vietqr-qr-col");

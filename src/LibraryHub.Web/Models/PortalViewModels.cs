@@ -43,13 +43,14 @@ public sealed record DedicatedCatalogPage(
 public sealed record ReaderSpaceViewModel(
     Reader Reader,
     IReadOnlyList<BorrowSlip> Borrows,
+    IReadOnlyList<BorrowSlip> BorrowHistory,
     IReadOnlyList<ReaderReservationRow> Reservations,
     IReadOnlyList<Fine> Fines,
-    IReadOnlyList<ReaderHistoryRow> ReadingHistory,
     IReadOnlyList<Notification> Notifications,
     IReadOnlyList<Book> Favorites,
     int UnreadNotifications,
     string CurrentSection,
+    string HistoryFilter = "all",
     IReadOnlyList<int>? FeaturedBookIds = null,
     IReadOnlyList<Book>? AvailableBooksForShowcase = null,
     VietQrOptions? VietQr = null,
@@ -57,7 +58,6 @@ public sealed record ReaderSpaceViewModel(
     int MaxExtensionDays = 7);
 
 public sealed record ReaderReservationRow(Reservation Reservation, Book Book);
-public sealed record ReaderHistoryRow(ReadingHistory History, Book Book);
 
 public sealed record BookPageViewModel(
     Book Book,
@@ -66,7 +66,6 @@ public sealed record BookPageViewModel(
     IReadOnlyList<BookCommentRow> Comments,
     bool IsFavorite = false,
     int? CurrentRating = null,
-    ReadingHistory? ReadingProgress = null,
     int BorrowPeriodDays = 14);
 public sealed record BookCommentRow(BookComment Comment, Reader Reader, int LikeCount);
 

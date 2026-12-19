@@ -52,7 +52,6 @@ public sealed class AdminController(LibraryDbContext db, IPermissionService perm
                     || db.BookComments.Any(x => x.BookId == b.Id)
                     || db.BookFavorites.Any(x => x.BookId == b.Id)
                     || db.BookViewHistories.Any(x => x.BookId == b.Id)
-                    || db.ReadingHistories.Any(x => x.BookId == b.Id)
                     || db.ReaderFeaturedBooks.Any(x => x.BookId == b.Id)))
                 .Select(b => b.Id)
                 .ToListAsync()).ToHashSet();

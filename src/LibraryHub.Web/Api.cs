@@ -1082,26 +1082,6 @@ public static class Api
             var item = new BookComment { BookId = bookId, ReaderId = readerId.Value, ParentCommentId = r.ParentId, Content = r.Content.Trim() };
             db.Add(item); await db.SaveChangesAsync(ct); return Results.Created($"/api/v1/comments/{item.Id}", item);
         }).RequireAuthorization();
-        api.MapPost("/reading/{bookId:int}", async (int bookId, ReadingRequest r, HttpContext http,
-            LibraryDbContext db, CancellationToken ct) =>
-        {
-            var readerId = await ReaderIdAsync(http.User, db, ct);
-            if (!readerId.HasValue) return Results.Forbid();
-            var pageCount = await db.Books.Where(x => x.Id == bookId && !x.IsDeleted)
-                .Select(x => (int?)x.PageCount).SingleOrDefaultAsync(ct);
-            if (!pageCount.HasValue) return Results.NotFound();
-            var totalPages = r.TotalPages > 0 ? r.TotalPages : pageCount.Value;
-            if (totalPages <= 0 || r.CurrentPage < 1 || r.CurrentPage > totalPages)
-                return ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["currentPage"] = ["Trang hiện tại phải nằm trong tổng số trang."]
-                });
-            var item = await db.ReadingHistories.SingleOrDefaultAsync(
-                x => x.BookId == bookId && x.ReaderId == readerId.Value, ct);
-            item ??= new ReadingHistory { BookId = bookId, ReaderId = readerId.Value, StartedAt = DateTimeOffset.UtcNow };
-            item.CurrentPage = r.CurrentPage; item.TotalPages = totalPages; item.LastReadAt = DateTimeOffset.UtcNow;
-            if (item.Id == 0) db.Add(item); await db.SaveChangesAsync(ct); return Results.NoContent();
-        }).RequireAuthorization();
 
         api.MapPost("/comments/{commentId:int}/like", async (int commentId, HttpContext http,
             LibraryDbContext db, CancellationToken ct) =>
@@ -2789,7 +2769,6 @@ public sealed record CommentReportRequest(int? BookCommentId, int? ProfileCommen
 public sealed record ModerationActionRequest(bool HideComment, int? LockReaderDays, string? Resolution);
 public sealed record RatingRequest(int Stars, string? Review);
 public sealed record CommentRequest(int? ParentId, string Content);
-public sealed record ReadingRequest(int CurrentPage, int TotalPages);
 public sealed record ReaderProfileUpdateRequest(string FullName, string? Phone, string? Address, string? Bio);
 public sealed record TicketRequest(string Subject, string Message);
 public sealed record MessageRequest(string Content);

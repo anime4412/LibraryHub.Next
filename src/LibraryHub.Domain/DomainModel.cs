@@ -534,15 +534,6 @@ public sealed class BookViewHistory : Entity
     public string? SessionId { get; set; }
     public DateTimeOffset ViewedAt { get; set; }
 }
-public sealed class ReadingHistory : Entity
-{
-    public int BookId { get; set; }
-    public int ReaderId { get; set; }
-    public int CurrentPage { get; set; } = 1;
-    public int TotalPages { get; set; }
-    public DateTimeOffset LastReadAt { get; set; }
-    public DateTimeOffset StartedAt { get; set; }
-}
 public sealed class ProfileComment : SoftDeletableEntity
 {
     public int ProfileOwnerId { get; set; }

@@ -239,10 +239,6 @@ public sealed class HomeController(
                 ? await db.BookRatings.AsNoTracking().Where(x => x.BookId == id && x.ReaderId == readerId.Value)
                     .Select(x => (int?)x.Stars).SingleOrDefaultAsync(ct)
                 : null,
-            readerId.HasValue
-                ? await db.ReadingHistories.AsNoTracking()
-                    .SingleOrDefaultAsync(x => x.BookId == id && x.ReaderId == readerId.Value, ct)
-                : null,
             snapshot.Settings.BorrowPeriodDays));
     }
 
@@ -252,9 +248,16 @@ public sealed class HomeController(
         "history", "favorites", "notifications", "profile"
     };
 
+    private static bool IsActiveBorrowStatus(BorrowStatus status) =>
+        status is BorrowStatus.PendingApproval
+            or BorrowStatus.ApprovedAwaitingPickup
+            or BorrowStatus.Borrowing
+            or BorrowStatus.PendingExtension
+            or BorrowStatus.Overdue;
+
     [Authorize]
     [HttpGet("/me/{section?}")]
-    public async Task<IActionResult> ReaderSpace(string section = "overview")
+    public async Task<IActionResult> ReaderSpace(string section = "overview", string? status = null)
     {
         var ct = HttpContext.RequestAborted;
         section = section.Trim().ToLowerInvariant();
@@ -267,11 +270,26 @@ public sealed class HomeController(
         if (reader is null) return Forbid();
 
         var isOverview = section == "overview";
-        var borrows = await db.BorrowSlips.AsNoTracking()
+        var allBorrows = await db.BorrowSlips.AsNoTracking()
             .Include(x => x.Details).ThenInclude(x => x.Book)
             .AsSplitQuery()
             .Where(x => x.ReaderId == reader.Id)
-            .OrderByDescending(x => x.RequestedAt).Take(50).ToListAsync(ct);
+            .OrderByDescending(x => x.RequestedAt).Take(100).ToListAsync(ct);
+
+        var activeBorrows = allBorrows
+            .Where(x => IsActiveBorrowStatus(x.Status))
+            .OrderByDescending(x => x.RequestedAt)
+            .ToList();
+
+        var borrowHistory = allBorrows
+            .Where(x => !IsActiveBorrowStatus(x.Status))
+            .OrderByDescending(x => x.ReturnedAt ?? x.UpdatedAt)
+            .ThenByDescending(x => x.RequestedAt)
+            .ToList();
+
+        var historyFilter = (status ?? "all").Trim().ToLowerInvariant();
+        if (historyFilter is not ("all" or "returned" or "cancelled" or "issue"))
+            historyFilter = "all";
 
         var fines = await db.Fines.AsNoTracking().Include(x => x.Details)
             .Where(x => x.ReaderId == reader.Id)
@@ -285,16 +303,6 @@ public sealed class HomeController(
                 orderby reservation.ReservedAt descending
                 select new ReaderReservationRow(reservation, book))
                 .Take(50).ToListAsync(ct)
-            : [];
-
-        IReadOnlyList<ReaderHistoryRow> reading = (isOverview || section == "history")
-            ? await (
-                from history in db.ReadingHistories.AsNoTracking()
-                join book in db.Books.AsNoTracking() on history.BookId equals book.Id
-                where history.ReaderId == reader.Id
-                orderby history.LastReadAt descending
-                select new ReaderHistoryRow(history, book))
-                .Take(30).ToListAsync(ct)
             : [];
 
         IReadOnlyList<Notification> notifications;
@@ -343,8 +351,8 @@ public sealed class HomeController(
 
         var settingsSnapshot = await catalogCache.GetSnapshotAsync(db, ct);
         return View(new ReaderSpaceViewModel(
-            reader, borrows, reservations, fines, reading, notifications, favorites,
-            unreadNotifications, section, featuredBookIds, showcaseBooks, vietQr,
+            reader, activeBorrows, borrowHistory, reservations, fines, notifications, favorites,
+            unreadNotifications, section, historyFilter, featuredBookIds, showcaseBooks, vietQr,
             settingsSnapshot.Settings.DueSoonReminderHours,
             settingsSnapshot.Settings.MaxExtensionDays));
     }
@@ -382,17 +390,31 @@ public sealed class HomeController(
 
     [Authorize]
     [HttpGet("/me/{section}/{id:int}")]
-    public IActionResult ReaderSpaceItem(string section, int id)
+    public async Task<IActionResult> ReaderSpaceItem(string section, int id)
     {
         section = section.Trim().ToLowerInvariant();
-        var target = section switch
+        string? target;
+        if (section == "borrows")
         {
-            "borrows" => $"/me/borrows#borrow-{id}",
-            "reservations" => $"/me/reservations#reservation-{id}",
-            "fines" => $"/me/fines#fine-{id}",
-            "notifications" => $"/me/notifications#notification-{id}",
-            _ => null
-        };
+            var slipStatus = await db.BorrowSlips.AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(x => (BorrowStatus?)x.Status)
+                .SingleOrDefaultAsync(HttpContext.RequestAborted);
+            target = slipStatus.HasValue && !IsActiveBorrowStatus(slipStatus.Value)
+                ? $"/me/history#borrow-{id}"
+                : $"/me/borrows#borrow-{id}";
+        }
+        else
+        {
+            target = section switch
+            {
+                "history" => $"/me/history#borrow-{id}",
+                "reservations" => $"/me/reservations#reservation-{id}",
+                "fines" => $"/me/fines#fine-{id}",
+                "notifications" => $"/me/notifications#notification-{id}",
+                _ => null
+            };
+        }
         return target is null ? NotFound() : LocalRedirect(target);
     }
 
