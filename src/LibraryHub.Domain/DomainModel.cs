@@ -527,25 +527,11 @@ public sealed class BookRating : Entity
     public int Stars { get; set; }
     public string? Review { get; set; }
 }
-public sealed class BookViewHistory : Entity
-{
-    public int BookId { get; set; }
-    public int? ReaderId { get; set; }
-    public string? SessionId { get; set; }
-    public DateTimeOffset ViewedAt { get; set; }
-}
 public sealed class ProfileComment : SoftDeletableEntity
 {
     public int ProfileOwnerId { get; set; }
     public int AuthorId { get; set; }
     public required string Content { get; set; }
-}
-public sealed class ProfileTagPin : Entity
-{
-    public int ProfileOwnerId { get; set; }
-    public int AuthorId { get; set; }
-    public required string TagKeysJson { get; set; }
-    public string? PresetMessageKey { get; set; }
 }
 public sealed class CommentReport : Entity
 {

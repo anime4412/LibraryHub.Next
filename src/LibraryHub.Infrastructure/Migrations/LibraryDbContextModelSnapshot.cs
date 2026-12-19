@@ -634,46 +634,6 @@ namespace LibraryHub.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("LibraryHub.Domain.BookViewHistory", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("BookId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("ReaderId")
-                        .HasColumnType("integer");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .HasColumnType("bytea");
-
-                    b.Property<string>("SessionId")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset>("ViewedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BookId");
-
-                    b.HasIndex("ReaderId");
-
-                    b.ToTable("BookViewHistories");
-                });
-
             modelBuilder.Entity("LibraryHub.Domain.BorrowDetail", b =>
                 {
                     b.Property<int>("Id")
@@ -1604,47 +1564,6 @@ namespace LibraryHub.Infrastructure.Migrations
                     b.HasIndex("ProfileOwnerId");
 
                     b.ToTable("ProfileComments");
-                });
-
-            modelBuilder.Entity("LibraryHub.Domain.ProfileTagPin", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("AuthorId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("PresetMessageKey")
-                        .HasColumnType("text");
-
-                    b.Property<int>("ProfileOwnerId")
-                        .HasColumnType("integer");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .HasColumnType("bytea");
-
-                    b.Property<string>("TagKeysJson")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AuthorId");
-
-                    b.HasIndex("ProfileOwnerId");
-
-                    b.ToTable("ProfileTagPins");
                 });
 
             modelBuilder.Entity("LibraryHub.Domain.Publisher", b =>
@@ -2644,20 +2563,6 @@ namespace LibraryHub.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("LibraryHub.Domain.BookViewHistory", b =>
-                {
-                    b.HasOne("LibraryHub.Domain.Book", null)
-                        .WithMany()
-                        .HasForeignKey("BookId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("LibraryHub.Domain.Reader", null)
-                        .WithMany()
-                        .HasForeignKey("ReaderId")
-                        .OnDelete(DeleteBehavior.NoAction);
-                });
-
             modelBuilder.Entity("LibraryHub.Domain.BorrowDetail", b =>
                 {
                     b.HasOne("LibraryHub.Domain.Book", "Book")
@@ -2791,21 +2696,6 @@ namespace LibraryHub.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("LibraryHub.Domain.ProfileComment", b =>
-                {
-                    b.HasOne("LibraryHub.Domain.Reader", null)
-                        .WithMany()
-                        .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("LibraryHub.Domain.Reader", null)
-                        .WithMany()
-                        .HasForeignKey("ProfileOwnerId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("LibraryHub.Domain.ProfileTagPin", b =>
                 {
                     b.HasOne("LibraryHub.Domain.Reader", null)
                         .WithMany()
